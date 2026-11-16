@@ -36,7 +36,7 @@ struct Doc {
     bool get(const json::Node& obj, std::string_view key, std::string_view& out, std::string& error,
              Need need = Need::Optional) const;
     bool prop(const json::Node& obj, std::string_view name, std::string_view type, const json::Node*& value,
-              std::string& error) const;
+              std::string& error, bool unique = false) const;
 };
 
 } // namespace framework::tiled

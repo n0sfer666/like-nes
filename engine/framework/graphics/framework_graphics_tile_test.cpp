@@ -30,26 +30,26 @@ Batch batches[CAP];
 
 constexpr RegionId R_SOLID = 3;
 constexpr RegionId R_ONEWAY = 7;
-constexpr RegionId R_LADDER = 11;
+constexpr RegionId R_SLOPE = 11;
 
 TileSet make_set() {
     TileSet set;
     set.region[tm::TILE_SOLID] = R_SOLID;
     set.region[tm::TILE_SOLID | tm::TILE_ONEWAY] = R_ONEWAY;
-    set.region[tm::TILE_LADDER] = R_LADDER;
+    set.region[(tm::TILE_SOLID | tm::TILE_SLOPE)] = R_SLOPE;
     set.rgba = 0x40a0ffffu;
     set.material = 2;
     set.layer = -1;
     return set;
 }
 
-// Одна и та же раскладка на карте любого размера: пол по нижнему краю, лестница столбом и полка из
+// Одна и та же раскладка на карте любого размера: пол по нижнему краю, склона столбом и полка из
 // односторонних тайлов. Содержимое ВИДА поэтому от размера карты не зависит, и разойдись число
 // спрайтов — это culling, а не другая карта.
 tm::TileGrid make_map(uint32_t w, uint32_t h) {
     tm::TileGrid g({fix32::from_int(-64), fix32::from_int(-32)}, fix32::from_int(16), w, h);
     for (uint32_t x = 0; x < w; ++x) g.set(x, h - 1, tm::TILE_SOLID);
-    for (uint32_t y = 0; y < h; ++y) g.set(3, y, tm::TILE_LADDER);
+    for (uint32_t y = 0; y < h; ++y) g.set(3, y, (tm::TILE_SOLID | tm::TILE_SLOPE));
     for (uint32_t x = 5; x < 12 && x < w; ++x) g.set(x, h / 2, tm::TILE_SOLID | tm::TILE_ONEWAY);
     return g;
 }
@@ -113,10 +113,10 @@ void test_geometry_and_regions() {
     tm::TileGrid g = make_map(40, 30);
     draw_tiles(list, g, view_at(fix32::from_int(-64), fix32::from_int(-32)), set);
 
-    // Первый поданный спрайт — лестница в столбце 3 строки 0: обход построчный сверху вниз.
+    // Первый поданный спрайт — склона в столбце 3 строки 0: обход построчный сверху вниз.
     const Sprite& first = list.data()[0];
     const physics::Aabb box = g.tile_bounds(3, 0);
-    check(first.region == R_LADDER, "a tile draws the region its own bits name");
+    check(first.region == R_SLOPE, "a tile draws the region its own bits name");
     check(first.center.x.raw == ((box.min.x + box.max.x).raw / 2) &&
               first.center.y.raw == ((box.min.y + box.max.y).raw / 2),
           "a tile sprite sits at the centre of its own tile box");
@@ -125,16 +125,16 @@ void test_geometry_and_regions() {
           "the tileset owns material, layer and tint");
 
     // Пустой тайл региона не получает вовсе — иначе прозрачный квад занимал бы слот батча.
-    uint32_t solid = 0, oneway = 0, ladder = 0;
+    uint32_t solid = 0, oneway = 0, slope = 0;
     for (uint32_t i = 0; i < list.count(); ++i) {
         const RegionId r = list.data()[i].region;
         solid += r == R_SOLID;
         oneway += r == R_ONEWAY;
-        ladder += r == R_LADDER;
+        slope += r == R_SLOPE;
     }
-    check(solid + oneway + ladder == list.count(), "no tile draws a region the tileset did not name");
+    check(solid + oneway + slope == list.count(), "no tile draws a region the tileset did not name");
     check(oneway == 7, "a one-way tile draws the one-way region, not the solid one");
-    check(ladder == 16, "the ladder column is drawn from top to bottom");
+    check(slope == 16, "the slope column is drawn from top to bottom");
 }
 
 void test_one_material_is_one_draw_call() {
@@ -169,7 +169,7 @@ void test_golden() {
     const TileSet set = make_set();
     SpriteList list(storage, keys, CAP);
     // Карта высотой 32 выбрана не для краткости: полка односторонних тайлов лежит на середине, и
-    // только на такой высоте вид захватывает разом все ТРИ региона — пол, полку и лестницу. Голден
+    // только на такой высоте вид захватывает разом все ТРИ региона — пол, полку и склону. Голден
     // одного региона пинил бы одну ветку таблицы из трёх.
     tm::TileGrid g = make_map(200, 32);
     // Вид НЕ выровнен по сетке и стоит не в начале карты: выровненный не задел бы ни округление

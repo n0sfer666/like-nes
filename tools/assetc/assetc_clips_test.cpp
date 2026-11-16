@@ -87,7 +87,7 @@ void baked(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0x75c9bd832588a973ull, "golden bundle_hash of the clips manifest");
+    check(hash == 0xb95ba18b9890432cull, "golden bundle_hash of the clips manifest");
 }
 
 void refused(const std::string& root, const std::string& json, const std::string& sheet, const std::string& text,
@@ -117,8 +117,8 @@ void refusals(const std::string& root) {
             "sheet refusal names the record line");
     refused(root, json, with(sheet, "box|idle|1|", "box|idle|7|"), MANIFEST, "art/thug.sheet:6: ",
             "sheet refusal names the sheet line");
-    refused(root, with(json, "\"name\": \"hit0\"", "\"name\": \"hit4\""), sheet, MANIFEST, "is not a box",
-            "Aseprite refusal reaches the manifest");
+    refused(root, with(json, "\"name\": \"strike\"", "\"name\": \"bad/name\""), sheet, MANIFEST,
+            "is not a valid named area", "Aseprite refusal reaches the manifest");
 }
 
 } // namespace

@@ -9,14 +9,7 @@
 #include "map_read.hpp"
 #include "platform_args.hpp"
 
-// Отказы пекаря и читателя — отдельной целью от `..._bake_test` по тому же основанию, что у
-// профиля #16: имя упавшей цели в логе CI обязано отличать «раскладка разъехалась» от «порча
-// прошла молча».
-//
-// У пекаря проверяется НОМЕР СТРОКИ, а не только факт отказа: «bad map» ведёт к чтению исходников
-// пекаря, а номер ведёт к правке. У читателя проверяется, что порченая секция не открывается: файл
-// бывает обрезанным, чужим и просто старым, и «прочиталось молча» тут значит чтение за концом
-// отображения.
+// Пекарь называет строку и причину отказа. Читатель отбрасывает повреждённые и устаревшие данные.
 namespace {
 
 int fails = 0;
@@ -27,11 +20,7 @@ struct Case {
     const char* what;
     const char* source;
     int line;
-    // Кусок сообщения, которым пекарь ОБЯЗАН назвать причину. Без него набор вакуумен наполовину:
-    // почти каждый исходник ниже неполон и как карта, поэтому закрытие карты отвергло бы его на той
-    // же последней строке — и «отказано номером строки» сбывалось бы у пекаря, потерявшего саму
-    // проверку. Найдено сломанной реализацией: `slope_words > 9` оставляет набор зелёным, пока
-    // сверяется один номер.
+    // Проверка сообщения отличает причину отказа от общей ошибки карты.
     const char* said;
 };
 
@@ -78,24 +67,16 @@ const Case CASES[] = {
     {"a one-way slope",
      "map | a\ntile_size | 16\norigin | 0 | 0\nlegend | . | empty\n"
      "legend | X | solid | slope_br | oneway\nrow | .X\n", 5, "cannot be one-way"},
-    // Лестница — снова две, и обе про то, что бит остался бы без потребителя. Со склоном лазание
-    // нечем мерить: вертикали у гипотенузы нет. Со сплошным телом без односторонности внутрь тайла
-    // нечем влезть, и карта читалась бы как лестница, работая стеной.
-    {"a ladder slope",
-     "map | a\ntile_size | 16\norigin | 0 | 0\nlegend | . | empty\n"
-     "legend | X | solid | slope_br | ladder\nrow | .X\n", 5, "cannot be a ladder"},
-    {"a solid ladder that is not one-way",
-     "map | a\ntile_size | 16\norigin | 0 | 0\nlegend | . | empty\n"
-     "legend | X | solid | ladder\nrow | .X\n", 5, "must be one-way"},
+    {"duplicate tag", "map | a\nlegend | T | tag=zone | tag=zone\n", 2, "duplicate tile tag"},
+    {"invalid tag", "map | a\nlegend | T | tag=zone/a\n", 2, "invalid tile tag"},
+    {"empty tag", "map | a\nlegend | T | tag=\n", 2, "invalid tile tag"},
 };
 
 // Исходник, который ОБЯЗАН испечься: без него набор отказов зелен вакуумно — пекарь, отвергающий
 // всё подряд, прошёл бы каждый случай выше.
-// Обе законные записи лестницы стоят ЗДЕСЬ, а не отдельным случаем: отказы выше утверждают, чего
-// пекарь не принимает, и сами по себе сбылись бы и у пекаря, не знающего слова `ladder` вовсе.
 const char* VALID =
     "map | field\ntile_size | 16\norigin | 0 | -32\nlegend | . | empty\nlegend | X | solid\n"
-    "legend | H | ladder\nlegend | T | solid | oneway | ladder\n"
+    "legend | H | tag=route\nlegend | T | solid | oneway | tag=entry | tag=route\n"
     "row | .T.\nrow | .H.\nrow | XXX\n";
 
 void check(bool ok, const char* what) {
@@ -160,6 +141,33 @@ void test_reader(const std::vector<uint8_t>& good) {
             ++fails;
         }
     }
+    MapHeader header;
+    MapRow row;
+    std::memcpy(&header, good.data(), sizeof(header));
+    std::memcpy(&row, good.data() + header.maps_offset, sizeof(row));
+    const auto rejects_word = [&](std::size_t offset, uint32_t word, const char* what) {
+        auto corrupted = good;
+        std::memcpy(corrupted.data() + offset, &word, sizeof(word));
+        check(!t.open(corrupted.data(), corrupted.size()), what);
+    };
+    rejects_word(header.maps_offset + offsetof(MapRow, tags_offset), 0, "tags cannot overlap the header");
+    rejects_word(header.maps_offset + offsetof(MapRow, tag_count), 0xffffffffu,
+                 "tag count cannot overflow the section");
+    rejects_word(row.tags_offset + offsetof(TileTagRecord, tile), 9, "tag must address an existing tile");
+    TileTagRecord first_tag;
+    std::memcpy(&first_tag, good.data() + row.tags_offset, sizeof(first_tag));
+    rejects_word(row.tags_offset + offsetof(TileTagRecord, name_offset), first_tag.name_offset + 1,
+                 "tag must reference the start of a string");
+    rejects_word(row.tags_offset + sizeof(TileTagRecord) + offsetof(TileTagRecord, name_offset),
+                 first_tag.name_offset, "duplicate names on one tile are refused");
+
+    auto old = good;
+    old[offsetof(MapHeader, version)] = 1;
+    check(!t.open(old.data(), old.size()) &&
+              std::string(t.last_error()).find("rebuild the bundle from sources") != std::string::npos,
+          "version 1 reports how to rebuild");
+    check(!t.open(old.data(), 2) && std::string(t.last_error()).find("rebuild") == std::string::npos,
+          "truncated data reports damage separately from a legacy version");
     // Обрезанная секция: заголовок обещает больше байт, чем ему дали.
     TileMapTable cut;
     check(!cut.open(good.data(), good.size() - 1), "a truncated section is refused");

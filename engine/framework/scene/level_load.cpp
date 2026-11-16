@@ -17,6 +17,9 @@ bool open_table(const Level& l, const char* name, Table& out, LoadError& error) 
     std::size_t size = 0;
     if (!level_table(l, name, data, size, error)) return false;
     if (out.open(data, size)) return true;
+    if constexpr (requires { out.last_error(); }) {
+        return load_fail(error, LoadFault::BadTable, std::string(name) + ": " + out.last_error());
+    }
     return load_fail(error, LoadFault::BadTable, std::string(name) + " table does not open");
 }
 

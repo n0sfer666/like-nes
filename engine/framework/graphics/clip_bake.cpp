@@ -5,6 +5,7 @@
 
 #include "clip_read.hpp"
 #include "section_bake.hpp"
+#include "text_fields.hpp"
 
 namespace framework::graphics {
 namespace {
@@ -17,16 +18,11 @@ bool refuse(std::string& error, const std::string& message) {
     return false;
 }
 
-bool box_ok(const ClipFrameSrc& f, std::size_t i, const std::string& who, std::string& error) {
-    const ClipBoxSrc& b = f.boxes[i];
-    const uint8_t kind = static_cast<uint8_t>(b.kind);
-    if (kind > static_cast<uint8_t>(BoxKind::Push) || b.index >= box_limit(kind))
-        return refuse(error, who + " has a box of an unknown kind or index");
+bool box_ok(const ClipBoxSrc& b, const std::string& who, std::string& error) {
+    if (!core::ascii_identifier(b.name) || b.name == "pivot")
+        return refuse(error, who + " has an invalid area name");
     if (!clip_rect_ok(b.rect))
         return refuse(error, who + " has a box with a zero or negative side, or one that ends past 32767");
-    for (std::size_t j = 0; j < i; ++j)
-        if (f.boxes[j].kind == b.kind && f.boxes[j].index == b.index)
-            return refuse(error, who + " has the same box twice");
     return true;
 }
 
@@ -42,8 +38,18 @@ bool check_clip(const ClipSrc& c, std::string& error) {
         const std::string who = "frame " + std::to_string(i) + " of clip '" + c.name + "'";
         if (f.w == 0 || f.h == 0) return refuse(error, who + " has a zero side");
         if (f.duration == 0) return refuse(error, who + " lasts zero ticks");
-        for (std::size_t b = 0; b < f.boxes.size(); ++b)
-            if (!box_ok(f, b, who, error)) return false;
+        std::vector<const ClipBoxSrc*> sorted;
+        sorted.reserve(f.boxes.size());
+        for (const ClipBoxSrc& b : f.boxes) {
+            if (!box_ok(b, who, error)) return false;
+            sorted.push_back(&b);
+        }
+        std::sort(sorted.begin(), sorted.end(), [](const ClipBoxSrc* a, const ClipBoxSrc* b) {
+            return a->name < b->name;
+        });
+        for (std::size_t b = 1; b < sorted.size(); ++b)
+            if (sorted[b - 1]->name == sorted[b]->name)
+                return refuse(error, who + " has the same area name twice");
         boxes += f.boxes.size();
         timing.push_back(ClipFrame{0, f.duration, ANIM_EVENT_NONE});
     }
@@ -51,10 +57,6 @@ bool check_clip(const ClipSrc& c, std::string& error) {
     if (clip_period_wide(timing, c.flags) > std::numeric_limits<uint32_t>::max())
         return refuse(error, "clip '" + c.name + "' lasts more than 4294967295 ticks a period");
     return true;
-}
-
-bool box_before(const ClipBoxSrc& a, const ClipBoxSrc& b) {
-    return a.kind < b.kind || (a.kind == b.kind && a.index < b.index);
 }
 
 AnimEvent event_of(core::SectionBuilder& b, const std::string& name, std::vector<std::string>& names,
@@ -76,10 +78,13 @@ void clip_of(core::SectionBuilder& b, const ClipSrc& c, ClipRow& row) {
     for (std::size_t i = 0; i < c.frames.size(); ++i) {
         const ClipFrameSrc& f = c.frames[i];
         std::vector<ClipBoxSrc> sorted = f.boxes;
-        std::sort(sorted.begin(), sorted.end(), box_before);
+        std::sort(sorted.begin(), sorted.end(), [](const ClipBoxSrc& a, const ClipBoxSrc& b) {
+            return a.name < b.name;
+        });
         cels.push_back(ClipCel{f.x, f.y, f.w, f.h, f.anchor_x, f.anchor_y, static_cast<uint16_t>(boxes.size()),
-                               static_cast<uint16_t>(sorted.size())});
-        for (const ClipBoxSrc& s : sorted) boxes.push_back(ClipBox{static_cast<uint8_t>(s.kind), s.index, 0, s.rect});
+                               static_cast<uint16_t>(sorted.size()),
+                               static_cast<uint16_t>(f.rotated ? CLIP_CEL_ROTATED : 0)});
+        for (const ClipBoxSrc& s : sorted) boxes.push_back(ClipBox{b.text(s.name), s.rect});
         frames.push_back(ClipFrame{static_cast<RegionId>(i), f.duration, event_of(b, f.event, names, events)});
     }
     row.name_offset = b.text(c.name);

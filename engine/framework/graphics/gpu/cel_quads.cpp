@@ -1,17 +1,42 @@
 #include "cel_quads.hpp"
 
+#include "graphics_sprite.hpp"
+
 namespace framework::graphics {
 namespace {
 
 float px(fix32 v) { return static_cast<float>(v.raw) / static_cast<float>(fix32::ONE); }
 
+uint8_t compose(uint8_t outer, uint8_t inner) {
+    if ((inner & SPRITE_FLIP_D) != 0) {
+        const uint8_t h = outer & SPRITE_FLIP_H;
+        const uint8_t v = outer & SPRITE_FLIP_V;
+        outer = static_cast<uint8_t>((outer & SPRITE_FLIP_D) | (h == 0 ? 0 : SPRITE_FLIP_V) |
+                                     (v == 0 ? 0 : SPRITE_FLIP_H));
+    }
+    return static_cast<uint8_t>(outer ^ inner);
+}
+
+uint8_t rotation_flip(CelPlace::Rotation rotation) {
+    switch (rotation) {
+    case CelPlace::Rotation::Clockwise: return SPRITE_FLIP_D | SPRITE_FLIP_H;
+    case CelPlace::Rotation::Half: return SPRITE_FLIP_H | SPRITE_FLIP_V;
+    case CelPlace::Rotation::CounterClockwise: return SPRITE_FLIP_D | SPRITE_FLIP_V;
+    case CelPlace::Rotation::None: return 0;
+    }
+    return 0;
+}
+
 } // namespace
 
 bool cel_quad(const ClipCel& cel, const CelPlace& at, TextureSize sheet, render::Quad& out) {
     out = render::Quad{};
-    if (at.zoom < 1 || cel.w == 0 || cel.h == 0 || cel.x > sheet.w || cel.w > sheet.w - cel.x || cel.y > sheet.h ||
-        cel.h > sheet.h - cel.y)
+    if (at.zoom < 1 || cel.w == 0 || cel.h == 0 || (cel.flags & ~CLIP_CEL_FLAGS_ALL) != 0)
         return false;
+    const bool packed_rotated = (cel.flags & CLIP_CEL_ROTATED) != 0;
+    const uint16_t tex_w = packed_rotated ? cel.h : cel.w;
+    const uint16_t tex_h = packed_rotated ? cel.w : cel.h;
+    if (cel.x > sheet.w || tex_w > sheet.w - cel.x || cel.y > sheet.h || tex_h > sheet.h - cel.y) return false;
     const ScreenRect r = cel_screen_rect(cel, at);
     out.x = static_cast<float>(r.x);
     out.y = static_cast<float>(r.y);
@@ -19,9 +44,13 @@ bool cel_quad(const ClipCel& cel, const CelPlace& at, TextureSize sheet, render:
     out.h = static_cast<float>(r.h);
     out.tx = static_cast<float>(cel.x);
     out.ty = static_cast<float>(cel.y);
-    out.tw = static_cast<float>(cel.w);
-    out.th = static_cast<float>(cel.h);
-    out.flip = at.flip_h ? SPRITE_FLIP_H : 0;
+    out.tw = static_cast<float>(tex_w);
+    out.th = static_cast<float>(tex_h);
+    uint8_t placement = rotation_flip(at.rotation);
+    if (at.flip_h) placement = compose(placement, SPRITE_FLIP_H);
+    // A clockwise-packed image is sampled with the inverse screen-to-source mapping D|V.
+    const uint8_t packed = packed_rotated ? (SPRITE_FLIP_D | SPRITE_FLIP_V) : 0;
+    out.flip = compose(packed, placement);
     return true;
 }
 

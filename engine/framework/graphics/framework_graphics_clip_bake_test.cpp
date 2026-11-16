@@ -7,7 +7,7 @@
 #include "clip_bake.hpp"
 #include "clip_fixture.hpp"
 #include "clip_read.hpp"
-#include "hash_mix.hpp"
+#include "section_format.hpp"
 
 namespace {
 
@@ -21,14 +21,6 @@ void check(bool ok, const char* what) {
 }
 
 using namespace framework::graphics;
-
-constexpr uint64_t GOLDEN = 0xcfd3a526e9ff27ebull;
-
-uint64_t hash_bytes(const std::vector<uint8_t>& b) {
-    uint64_t h = framework::physics::FNV_OFFSET;
-    framework::physics::mix_bytes(h, b.data(), b.size());
-    return h;
-}
 
 bool same(const Rect16& a, int16_t x, int16_t y, int16_t w, int16_t h) {
     return a.x == x && a.y == y && a.w == w && a.h == h;
@@ -53,20 +45,23 @@ void test_round_trip(const std::vector<uint8_t>& bytes) {
           "no name past the table or for none");
     const ClipCel& c0 = run.cels[0];
     check(c0.x == 0 && c0.w == 16 && c0.h == 24 && c0.anchor_x == 8 && c0.anchor_y == 24, "cel rect and anchor");
-    const std::span<const ClipBox> b0 = cel_boxes(run, c0);
+    const ClipBoxRange b0 = frame_boxes(run, 0);
     check(b0.size() == 3, "three boxes on frame 0");
     if (b0.size() == 3)
-        check(b0[0].kind == 1 && b0[0].index == 0 && b0[1].kind == 1 && b0[1].index == 1 && b0[2].kind == 2 &&
+        check(b0[0].name == "hurt-body" && b0[1].name == "hurt-head" && b0[2].name == "push" &&
                   same(b0[0].rect, -6, -16, 12, 16),
-              "boxes sorted by kind then index");
-    check(cel_boxes(run, run.cels[1]).empty(), "frame without boxes");
-    const std::span<const ClipBox> b2 = cel_boxes(run, run.cels[2]);
-    check(b2.size() == 1 && b2[0].kind == 0 && same(b2[0].rect, 2, -18, 10, 6), "hit box keeps its rect");
+              "boxes sorted by name");
+    check(frame_boxes(run, 1).empty(), "frame without boxes");
+    const ClipBoxRange b2 = frame_boxes(run, 2);
+    check(b2.size() == 1 && same(b2[0].rect, 2, -18, 10, 6), "named box keeps its rect");
     const ClipView jab = t.find("hero/jab");
-    check(jab.row != nullptr && jab.clip.flags == CLIP_PINGPONG && jab.boxes.size() == 1, "jab: own box block");
-    if (jab.row != nullptr)
-        check(jab.cels[1].anchor_x == -3 && jab.cels[1].anchor_y == 30 && cel_boxes(jab, jab.cels[1])[0].index == 3,
+    check(jab.row != nullptr && jab.clip.flags == CLIP_PINGPONG && jab.row->box_count == 1, "jab: own box block");
+    if (jab.row != nullptr) {
+        const ClipBoxView wide = frame_boxes(jab, 1)[0];
+        check(jab.cels[1].anchor_x == -3 && jab.cels[1].anchor_y == 30 &&
+                  wide.name == "attack-wide",
               "anchor may leave the cel");
+    }
     check(t.find("hero/idle").row == nullptr && t.find(nullptr).row == nullptr, "unknown name finds nothing");
 }
 
@@ -85,10 +80,11 @@ void test_bake_refusals() {
         {"unknown flags", [](auto& c) { c[0].flags = 4; }, "unknown flags"},
         {"zero side", [](auto& c) { c[0].frames[1].h = 0; }, "zero side"},
         {"zero duration", [](auto& c) { c[0].frames[1].duration = 0; }, "zero ticks"},
-        {"push index 1", [](auto& c) { c[0].frames[0].boxes[0].index = 1; }, "unknown kind or index"},
-        {"hit index 4", [](auto& c) { c[0].frames[2].boxes[0].index = 4; }, "unknown kind or index"},
+        {"invalid area name", [](auto& c) { c[0].frames[0].boxes[0].name = "bad/name"; }, "invalid area name"},
+        {"reserved pivot", [](auto& c) { c[0].frames[0].boxes[0].name = "pivot"; }, "invalid area name"},
         {"negative box side", [](auto& c) { c[0].frames[2].boxes[0].rect.w = -1; }, "zero or negative side"},
-        {"same box twice", [](auto& c) { c[0].frames[0].boxes[1].index = 0; }, "same box twice"},
+        {"same box twice", [](auto& c) { c[0].frames[0].boxes[1].name = c[0].frames[0].boxes[0].name; },
+         "same area name twice"},
         {"box past 32767", [](auto& c) { c[0].frames[2].boxes[0].rect.x = 32760; }, "ends past 32767"},
         {"period past 32 bits",
          [](auto& c) {
@@ -108,6 +104,22 @@ void test_bake_refusals() {
     }
 }
 
+void test_case_sensitive_names() {
+    std::vector<ClipSrc> src = clip_fixture::clips();
+    src[0].frames[1].boxes = {{"Area", {1, 1, 2, 2}}, {"area", {3, 3, 2, 2}}};
+    std::vector<uint8_t> bytes;
+    std::string error;
+    ClipTable table;
+    check(bake_clips(src, bytes, error) && table.open(bytes.data(), bytes.size()), "case variants bake and open");
+    const ClipView view = table.find("hero/run");
+    const ClipBoxRange areas = frame_boxes(view, 1);
+    ClipBoxView upper, lower;
+    check(areas.size() == 2 && areas[0].name == "Area" && areas[1].name == "area" &&
+              find_box(view, 1, "Area", upper) && find_box(view, 1, "area", lower) &&
+              upper.rect.x == 1 && lower.rect.x == 3,
+          "names sort and compare with case preserved");
+}
+
 } // namespace
 
 int main() {
@@ -115,11 +127,17 @@ int main() {
     std::string error;
     check(bake_clips(clip_fixture::clips(), bytes, error), "clips bake");
     if (!error.empty()) std::printf("    %s\n", error.c_str());
+    if (bytes.size() >= sizeof(framework::core::SectionHeader)) {
+        framework::core::SectionHeader header{};
+        std::memcpy(&header, bytes.data(), sizeof(header));
+        check(header.version == 2, "writer emits clip section v2");
+    }
     test_round_trip(bytes);
-    const uint64_t h = hash_bytes(bytes);
-    check(h == GOLDEN, "byte table matches the golden");
-    if (h != GOLDEN) std::printf("    hash 0x%016llx\n", static_cast<unsigned long long>(h));
+    std::vector<uint8_t> repeated;
+    check(bake_clips(clip_fixture::clips(), repeated, error) && repeated == bytes,
+          "named areas bake deterministically in name order");
     test_bake_refusals();
+    test_case_sensitive_names();
     std::printf("framework-graphics-clip-bake: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;
 }

@@ -3,25 +3,26 @@
 #include <cstring>
 #include <limits>
 
+#include "section_names.hpp"
+
 namespace framework::graphics {
 namespace {
 
-bool box_ok(const ClipBox& b) {
-    return b.kind <= static_cast<uint8_t>(BoxKind::Push) && b.index < box_limit(b.kind) && b.pad == 0 &&
-           clip_rect_ok(b.rect);
-}
-
-bool box_before(const ClipBox& a, const ClipBox& b) {
-    return a.kind < b.kind || (a.kind == b.kind && a.index < b.index);
-}
-
-bool cel_ok(const ClipCel& c, std::span<const ClipBox> boxes) {
-    if (c.w == 0 || c.h == 0 || uint32_t{c.first_box} + c.box_count > boxes.size()) return false;
+bool cel_ok(const ClipCel& c, std::span<const ClipBox> boxes, const core::SectionNameRanks& ranks,
+            uint32_t& next_box) {
+    if (c.w == 0 || c.h == 0 || (c.flags & ~CLIP_CEL_FLAGS_ALL) != 0 ||
+        c.first_box != next_box || uint32_t{c.first_box} + c.box_count > boxes.size()) return false;
     const std::span<const ClipBox> own = boxes.subspan(c.first_box, c.box_count);
+    std::size_t previous_rank = 0;
     for (std::size_t i = 0; i < own.size(); ++i) {
-        if (!box_ok(own[i])) return false;
-        if (i > 0 && !box_before(own[i - 1], own[i])) return false;
+        if (!clip_rect_ok(own[i].rect)) return false;
+        const auto found = ranks.find(own[i].name_offset);
+        if (found == ranks.end()) return false;
+        const std::size_t rank = found->second;
+        if (i != 0 && rank <= previous_rank) return false;
+        previous_rank = rank;
     }
+    next_box += c.box_count;
     return true;
 }
 
@@ -31,7 +32,8 @@ bool after(uint32_t offset, std::size_t bytes, uint64_t& cursor) {
     return true;
 }
 
-bool row_ok(const core::SectionView& v, const ClipRow& r, uint64_t& cursor) {
+bool row_ok(const core::SectionView& v, const ClipRow& r, uint64_t& cursor,
+            const core::SectionNameRanks& ranks) {
     std::span<const ClipFrame> frames;
     std::span<const ClipCel> cels;
     std::span<const ClipBox> boxes;
@@ -50,8 +52,10 @@ bool row_ok(const core::SectionView& v, const ClipRow& r, uint64_t& cursor) {
     for (const ClipFrame& f : frames)
         if (f.region >= r.frame_count || f.duration == 0 || f.event > r.event_count) return false;
     if (clip_period_wide(frames, r.flags) > std::numeric_limits<uint32_t>::max()) return false;
+    uint32_t next_box = 0;
     for (const ClipCel& c : cels)
-        if (!cel_ok(c, boxes)) return false;
+        if (!cel_ok(c, boxes, ranks, next_box)) return false;
+    if (next_box != boxes.size()) return false;
     return true;
 }
 
@@ -60,13 +64,34 @@ bool row_ok(const core::SectionView& v, const ClipRow& r, uint64_t& cursor) {
 bool ClipTable::open(const void* data, std::size_t size) {
     view_ = core::SectionView{};
     rows_ = nullptr;
-    core::SectionView v;
-    if (!core::open_section(data, size, CLIP_MAGIC, CLIP_VERSION, sizeof(ClipRow), alignof(ClipRow), v))
+    last_error_.clear();
+    uint32_t version = 0;
+    if (!core::section_version(data, size, CLIP_MAGIC, version)) {
+        last_error_ = "malformed clip section";
         return false;
+    }
+    if (version != CLIP_VERSION) {
+        last_error_ = "unsupported clip section version " + std::to_string(version);
+        if (version == 1) last_error_ += "; rebuild the bundle from sources";
+        return false;
+    }
+    core::SectionView v;
+    if (!core::open_section(data, size, CLIP_MAGIC, CLIP_VERSION, sizeof(ClipRow), alignof(ClipRow), v)) {
+        last_error_ = "malformed clip section";
+        return false;
+    }
     const std::span<const ClipRow> rows = v.at<ClipRow>(v.header->rows_offset, v.header->count);
+    core::SectionNameRanks ranks;
+    if (!core::section_name_ranks(v, ranks, "pivot")) {
+        last_error_ = "malformed clip section string pool";
+        return false;
+    }
     uint64_t cursor = v.rows_end;
     for (const ClipRow& r : rows)
-        if (!row_ok(v, r, cursor)) return false;
+        if (!row_ok(v, r, cursor, ranks)) {
+            last_error_ = "malformed clip section contents";
+            return false;
+        }
     view_ = v;
     rows_ = rows.data();
     return true;
@@ -84,7 +109,7 @@ ClipView ClipTable::clip(uint32_t index) const {
     c.row = &r;
     c.clip = Clip{view_.at<ClipFrame>(r.frame_offset, r.frame_count).data(), r.frame_count, r.flags};
     c.cels = view_.at<ClipCel>(r.cel_offset, r.frame_count);
-    c.boxes = view_.at<ClipBox>(r.box_offset, r.box_count);
+    c.boxes_ = view_.at<ClipBox>(r.box_offset, r.box_count);
     c.events = view_.at<uint32_t>(r.event_offset, r.event_count);
     c.strings = view_.strings;
     return c;
@@ -109,27 +134,41 @@ uint64_t clip_period_wide(std::span<const ClipFrame> frames, uint16_t flags) {
     return 2 * total - frames.front().duration - frames.back().duration;
 }
 
-std::span<const ClipBox> cel_boxes(const ClipView& view, const ClipCel& cel) {
-    if (std::size_t{cel.first_box} + cel.box_count > view.boxes.size()) return {};
-    return view.boxes.subspan(cel.first_box, cel.box_count);
-}
-
 const ClipCel* frame_cel(const ClipView& view, uint16_t frame) {
     if (frame >= view.clip.frame_count || view.clip.frames == nullptr) return nullptr;
     const RegionId region = view.clip.frames[frame].region;
     return region < view.cels.size() ? &view.cels[region] : nullptr;
 }
 
-std::span<const ClipBox> frame_boxes(const ClipView& view, uint16_t frame, BoxKind kind) {
+ClipBoxView ClipBoxRange::Iterator::operator*() const {
+    const ClipBox& box = boxes_[index_];
+    const char* name = strings_ == nullptr ? "" : strings_ + box.name_offset;
+    return {name, box.rect};
+}
+
+ClipBoxView ClipBoxRange::operator[](std::size_t index) const {
+    if (index >= boxes_.size()) return {};
+    const ClipBox& box = boxes_[index];
+    const char* name = strings_ == nullptr ? "" : strings_ + box.name_offset;
+    return {name, box.rect};
+}
+
+ClipBoxRange frame_boxes(const ClipView& view, uint16_t frame) {
     const ClipCel* cel = frame_cel(view, frame);
-    if (cel == nullptr) return {};
-    const std::span<const ClipBox> own = cel_boxes(view, *cel);
-    const auto wanted = static_cast<uint8_t>(kind);
-    std::size_t first = 0;
-    while (first < own.size() && own[first].kind < wanted) ++first;
-    std::size_t last = first;
-    while (last < own.size() && own[last].kind == wanted) ++last;
-    return own.subspan(first, last - first);
+    if (cel == nullptr) return ClipBoxRange({}, nullptr);
+    if (std::size_t{cel->first_box} + cel->box_count > view.boxes_.size()) return ClipBoxRange({}, nullptr);
+    return ClipBoxRange(view.boxes_.subspan(cel->first_box, cel->box_count), view.strings);
+}
+
+bool find_box(const ClipView& view, uint16_t frame, std::string_view name, ClipBoxView& out) {
+    for (const ClipBoxView box : frame_boxes(view, frame)) {
+        if (box.name == name) {
+            out = box;
+            return true;
+        }
+    }
+    out = {};
+    return false;
 }
 
 const char* clip_event_name(const ClipView& view, AnimEvent event) {

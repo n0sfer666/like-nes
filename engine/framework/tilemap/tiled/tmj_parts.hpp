@@ -16,6 +16,7 @@ struct Tileset {
     uint32_t first_index = 0;
     std::string name;
     std::vector<std::optional<tilemap::TileFlags>> flags;
+    std::vector<std::vector<std::string>> tags;
 };
 
 struct Placement {

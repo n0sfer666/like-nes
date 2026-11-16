@@ -1,5 +1,7 @@
 #include "aseprite_parts.hpp"
 
+#include "text_fields.hpp"
+
 namespace framework::graphics::clip_import {
 namespace {
 
@@ -42,8 +44,8 @@ bool read_slice(const tiled::Doc& d, const json::Node& s, std::size_t frames, As
         return false;
     out.name = std::string(name);
     out.is_pivot = name == "pivot";
-    if (!out.is_pivot && !box_name(name, out.kind, out.index))
-        return d.fail(s, "slice '" + out.name + "' is not a box; name boxes " + BOX_NAMES + ", or pivot", error);
+    if (!out.is_pivot && !core::ascii_identifier(name))
+        return d.fail(s, "slice '" + out.name + "' is not a valid named area; names use " + BOX_NAMES, error);
     for (const json::Node& k : d.items(*keys)) {
         AseKey key;
         if (!read_key(d, k, out.name, frames, key, error)) return false;

@@ -27,13 +27,14 @@ asset::AssetInput table(const char* name, std::vector<uint8_t> bytes) {
             asset::Residency::Mmap, std::move(bytes), size};
 }
 
-bool bundle(bool missing_texture, asset::BundleView& view) {
+bool bundle(bool missing_texture, asset::BundleView& view, const char* legacy = nullptr) {
     tm::ParsedMap grid;
     grid.name = "room";
     grid.width = 2;
     grid.height = 3;
     grid.tile_size = fix32::from_int(16);
     grid.flags.assign(6, 0);
+    grid.tags["entry_A"] = {0};
     tm::VisualMapSrc visual;
     visual.name = "room";
     visual.width = 2;
@@ -60,8 +61,12 @@ bool bundle(bool missing_texture, asset::BundleView& view) {
     if (!tm::bake_maps(std::span(&grid, 1), tiles, map_error) ||
         !tm::bake_visuals(std::span(&visual, 1), visuals, error) ||
         !tm::bake_objects(std::span(&objects, 1), object_bytes, error)) return false;
-    const auto bytes = asset::write_bundle({table("tilemap", std::move(tiles)),
-        table("visual", std::move(visuals)), table("objects", std::move(object_bytes))});
+    if (legacy && std::strcmp(legacy, "tilemap") == 0) tiles[offsetof(tm::MapHeader, version)] = 1;
+    std::vector<asset::AssetInput> tables{table("tilemap", std::move(tiles)),
+        table("visual", std::move(visuals)), table("objects", std::move(object_bytes))};
+    if (legacy && std::strcmp(legacy, "clips") == 0)
+        tables.push_back(table("clips", {'L', 'N', 'C', 'L', 1, 0, 0, 0}));
+    const auto bytes = asset::write_bundle(std::move(tables));
     alignas(64) static std::array<uint8_t, 32768> storage;
     if (bytes.size() > storage.size()) return false;
     std::memcpy(storage.data(), bytes.data(), bytes.size());
@@ -98,7 +103,8 @@ int main() {
     sc::LoadError error;
     check(bundle(false, view), "the SDK-only fixture bakes without fighters or clips");
     check(sc::load_level(view, "room", level, error) && level.bounds.max_x == fix32::from_int(32) &&
-          level.bounds.max_y == fix32::from_int(48) && level.object_map.objects.size() == 1,
+          level.bounds.max_y == fix32::from_int(48) && level.object_map.objects.size() == 1 &&
+          level.collision && level.collision->has_tag(0, 0, "entry_A"),
           "the complete SDK loader reads maps and textures but leaves game classes and clips to the caller");
     check(!sc::load_clips(level, error) && error.fault == sc::LoadFault::NoTable,
           "explicit clip loading reports the missing optional table");
@@ -115,6 +121,14 @@ int main() {
           "a failed complete load resets all SDK state");
     check(!sc::open_level(view, nullptr, level, error) && error.fault == sc::LoadFault::NoLevel && empty(level),
           "a null level name resets a previously used level");
+    check(bundle(false, view, "tilemap") && !sc::open_level(view, "room", level, error) &&
+              error.fault == sc::LoadFault::BadTable && empty(level) &&
+              std::strstr(error.text, "rebuild the bundle from sources") != nullptr,
+          "the scene loader carries tilemap v1 migration instructions");
+    check(bundle(false, view, "clips") && sc::open_level(view, "room", level, error) &&
+              !sc::load_clips(level, error) && error.fault == sc::LoadFault::BadTable &&
+              std::strstr(error.text, "rebuild the bundle from sources") != nullptr,
+          "the scene loader carries clip v1 migration instructions");
     std::printf("framework-scene-load: %s\n", failures == 0 ? "PASS" : "FAIL");
     return failures == 0 ? 0 : 1;
 }

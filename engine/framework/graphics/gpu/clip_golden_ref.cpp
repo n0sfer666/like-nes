@@ -7,7 +7,11 @@ namespace {
 
 constexpr uint32_t CEL_RGBA = 0x00ffffffu;
 constexpr uint32_t PIVOT_RGBA = 0xffffffffu;
-constexpr uint32_t BOX_RGBA[3] = {0xff0000ffu, 0x00ff00ffu, 0xffff00ffu};
+uint32_t color_for(std::string_view name) {
+    for (const BoxDebugColor& color : PALETTE)
+        if (color.name == name) return color.rgba;
+    return BOX_DEBUG_RGBA;
+}
 
 struct Span {
     int32_t from;
@@ -66,11 +70,11 @@ void draw_overlay(Canvas& c, const ClipFrameSrc& f, const CelPlace& at, bool fli
              along(at.y, -f.anchor_y, f.h - f.anchor_y, at.zoom, false), CEL_RGBA);
     std::vector<ClipBoxSrc> sorted = f.boxes;
     std::stable_sort(sorted.begin(), sorted.end(), [](const ClipBoxSrc& a, const ClipBoxSrc& b) {
-        return a.kind != b.kind ? a.kind < b.kind : a.index < b.index;
+        return a.name < b.name;
     });
     for (const ClipBoxSrc& b : boxes ? sorted : std::vector<ClipBoxSrc>{})
         c.border(along(at.x, b.rect.x, b.rect.x + b.rect.w, at.zoom, flip),
-                 along(at.y, b.rect.y, b.rect.y + b.rect.h, at.zoom, false), BOX_RGBA[static_cast<uint8_t>(b.kind)]);
+                 along(at.y, b.rect.y, b.rect.y + b.rect.h, at.zoom, false), color_for(b.name));
     c.border({at.x - 2, at.x + 3}, {at.y, at.y + 1}, PIVOT_RGBA);
     c.border({at.x, at.x + 1}, {at.y - 2, at.y + 3}, PIVOT_RGBA);
 }

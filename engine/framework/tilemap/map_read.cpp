@@ -1,84 +1,113 @@
 #include "map_read.hpp"
 
+#include <algorithm>
 #include <cstring>
+#include <map>
+
+#include "section_names.hpp"
+#include "tile_flag_words.hpp"
 
 namespace framework::tilemap {
+namespace {
 
-// Проверяется ВСЁ, чем читатель потом пользуется без проверок: границы блоков, ширина и высота,
-// размер тайла и завершающий ноль блоба имён. Секция приезжает из файла, а файл бывает обрезанным,
-// чужим и просто старым — и «прочиталось молча» тут значит чтение за концом отображения.
-bool TileMapTable::open(const void* data, std::size_t size) {
-    header_ = nullptr;
-    rows_ = nullptr;
-    strings_ = nullptr;
-    strings_size_ = 0;
-    if (data == nullptr || size < sizeof(MapHeader)) return false;
-    // База выровнена не по контракту, а по проверке: буфер со сдвигом дал бы невыровненное чтение
-    // заголовка — UB, на strict-align SIGBUS (аудит #21, A·2·6).
-    if (reinterpret_cast<std::uintptr_t>(data) % alignof(MapHeader) != 0) return false;
-    const auto* base = static_cast<const uint8_t*>(data);
-    const auto* h = reinterpret_cast<const MapHeader*>(base);
-    if (std::memcmp(h->magic, MAP_MAGIC, sizeof(h->magic)) != 0) return false;
-    if (h->version != MAP_VERSION) return false;
-    if (h->total_size > size) return false;
-    if (h->maps_offset != sizeof(MapHeader)) return false;
-    const uint64_t rows_end =
-        static_cast<uint64_t>(h->maps_offset) + static_cast<uint64_t>(h->map_count) * sizeof(MapRow);
-    if (rows_end > h->strings_offset || h->strings_offset > h->total_size) return false;
-    const auto* rows = reinterpret_cast<const MapRow*>(base + h->maps_offset);
-    for (uint32_t i = 0; i < h->map_count; ++i) {
-        const MapRow& r = rows[i];
-        if (r.width == 0 || r.height == 0) return false;
-        // Размер тайла проверяется тем же условием, каким его отбивает пекарь: сетка привела бы
-        // нечётный raw к чётному, и карта из бандла молча разъехалась бы с картой из исходника.
-        if (r.tile_size_raw < 2 || (r.tile_size_raw & 1) != 0) return false;
-        const uint64_t bytes =
-            static_cast<uint64_t>(r.width) * r.height * sizeof(TileFlags);
-        if (r.tiles_offset < rows_end || r.tiles_offset + bytes > h->strings_offset) return false;
-        if (r.name_offset >= h->total_size - h->strings_offset) return false;
+bool name_offset_ok(const core::SectionView& section, uint32_t offset) {
+    return offset != 0 && section.text(offset) && section.strings[offset - 1] == '\0' &&
+           section.strings[offset] != '\0';
+}
+
+bool valid_tags(const core::SectionView& section, const MapRow& row, uint64_t tiles_end,
+                std::optional<core::SectionNameRanks>& ranks) {
+    if (row.tag_count == 0) return row.tags_offset == 0;
+    if (row.tags_offset < tiles_end) return false;
+    std::span<const TileTagRecord> tags;
+    if (!section.take(row.tags_offset, row.tag_count, tags)) return false;
+    const uint64_t tile_count = uint64_t{row.width} * row.height;
+    // Validate and rank each pooled name once, even if every tile carries it.
+    if (!ranks && !core::section_name_ranks(section, ranks.emplace())) return false;
+
+    std::pair<uint32_t, std::size_t> previous{};
+    for (const auto& tag : tags) {
+        const auto found = ranks->find(tag.name_offset);
+        if (tag.tile >= tile_count || found == ranks->end()) return false;
+        const auto key = std::pair{tag.tile, found->second};
+        if (key <= previous) return false;
+        previous = key;
     }
-    // Блоб обязан кончаться нулём: имя возвращается указателем на C-строку, и блоб без
-    // завершающего нуля увёл бы `strcmp` за конец секции.
-    const uint32_t blob = h->total_size - h->strings_offset;
-    if (blob == 0 || base[h->total_size - 1] != '\0') return false;
+    return true;
+}
 
-    base_ = base;
-    header_ = h;
+bool valid_rows(const core::SectionView& section, std::span<const MapRow> rows) {
+    if (rows.empty() || section.strings[0] != '\0') return false;
+    uint64_t previous_end = section.rows_end;
+    std::optional<core::SectionNameRanks> ranks;
+    for (const MapRow& row : rows) {
+        const auto tile_count = uint64_t{row.width} * row.height;
+        if (tile_count == 0 || tile_count > MAX_MAP_TILES || row.tile_size_raw < 2 ||
+            (row.tile_size_raw & 1) != 0 || !name_offset_ok(section, row.name_offset)) return false;
+        if (row.tiles_offset < previous_end || row.tiles_offset % alignof(MapRow) != 0) return false;
+        std::span<const TileFlags> flags;
+        if (!section.take(row.tiles_offset, static_cast<uint32_t>(tile_count), flags) ||
+            !std::ranges::all_of(flags, valid_tile_flags)) return false;
+        const uint64_t tiles_end = row.tiles_offset + tile_count * sizeof(TileFlags);
+        if (!valid_tags(section, row, tiles_end, ranks)) return false;
+        previous_end = row.tag_count == 0 ? tiles_end :
+            row.tags_offset + uint64_t{row.tag_count} * sizeof(TileTagRecord);
+    }
+    return true;
+}
+
+} // namespace
+
+bool TileMapTable::open(const void* data, std::size_t size) {
+    *this = TileMapTable{};
+    error_ = "malformed tilemap v2 section";
+    uint32_t version = 0;
+    if (core::section_version(data, size, MAP_MAGIC, version) && version != MAP_VERSION) {
+        error_ = version == 1 ? "tilemap section v1; rebuild the bundle from sources" :
+                                 "unsupported tilemap section version";
+        return false;
+    }
+    core::SectionView section;
+    if (!core::open_section(data, size, MAP_MAGIC, MAP_VERSION, sizeof(MapRow), alignof(MapRow), section))
+        return false;
+    const auto rows = section.at<MapRow>(section.header->rows_offset, section.header->count);
+    if (!valid_rows(section, rows)) return false;
+    section_ = section;
     rows_ = rows;
-    strings_ = reinterpret_cast<const char*>(base + h->strings_offset);
-    strings_size_ = blob;
+    error_ = "";
     return true;
 }
 
 const char* TileMapTable::name(uint32_t index) const {
-    if (header_ == nullptr || index >= header_->map_count) return "";
-    return strings_ + rows_[index].name_offset;
+    return index < rows_.size() ? section_.strings + rows_[index].name_offset : "";
 }
 
 std::optional<TileGrid> TileMapTable::build(uint32_t index) const {
-    if (header_ == nullptr || index >= header_->map_count) return std::nullopt;
-    const MapRow& r = rows_[index];
-    std::optional<TileGrid> out;
-    out.emplace(Vec2{fix32::from_raw(r.origin_x_raw), fix32::from_raw(r.origin_y_raw)},
-                fix32::from_raw(r.tile_size_raw), r.width, r.height);
-    const auto* flags = base_ + r.tiles_offset;
-    // Флаги перекладываются ТАЙЛ ЗА ТАЙЛОМ через `set`, а не блоком в чужие потроха: порядок
-    // `y * width + x` объявлен сеткой, и вторая его запись здесь разъехалась бы с первой молча.
-    // Цена — одна загрузка уровня, а не тик.
-    for (uint32_t y = 0; y < r.height; ++y) {
-        for (uint32_t x = 0; x < r.width; ++x) {
-            TileFlags f = 0;
-            std::memcpy(&f, flags + (static_cast<std::size_t>(y) * r.width + x) * sizeof(TileFlags),
-                        sizeof(TileFlags));
-            out->set(x, y, f);
+    if (index >= rows_.size()) return std::nullopt;
+    const MapRow& row = rows_[index];
+    TileGrid grid(Vec2{fix32::from_raw(row.origin_x_raw), fix32::from_raw(row.origin_y_raw)},
+                  fix32::from_raw(row.tile_size_raw), row.width, row.height);
+    const auto flags = section_.at<TileFlags>(row.tiles_offset, row.width * row.height);
+    std::copy(flags.begin(), flags.end(), grid.flags_.begin());
+    if (row.tag_count != 0) {
+        // Сетка владеет именами, нужными ей после выгрузки секции. Повторы используют одну строку.
+        std::map<uint32_t, uint32_t> offsets;
+        grid.tags_.reserve(row.tag_count);
+        for (const auto& tag : section_.at<TileTagRecord>(row.tags_offset, row.tag_count)) {
+            const auto [it, fresh] = offsets.try_emplace(tag.name_offset, static_cast<uint32_t>(grid.tag_strings_.size()));
+            if (fresh) {
+                grid.tag_strings_.append(section_.strings + tag.name_offset);
+                grid.tag_strings_.push_back('\0');
+            }
+            grid.tags_.push_back({tag.tile, it->second});
         }
     }
-    return out;
+    return grid;
 }
 
 std::optional<TileGrid> TileMapTable::find(const char* name_wanted) const {
-    if (header_ == nullptr || name_wanted == nullptr) return std::nullopt;
-    for (uint32_t i = 0; i < header_->map_count; ++i)
+    if (name_wanted == nullptr) return std::nullopt;
+    for (uint32_t i = 0; i < count(); ++i)
         if (std::strcmp(name(i), name_wanted) == 0) return build(i);
     return std::nullopt;
 }

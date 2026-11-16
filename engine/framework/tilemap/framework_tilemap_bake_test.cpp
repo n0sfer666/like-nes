@@ -30,7 +30,7 @@ void check(bool ok, const char* what) {
 
 using namespace framework::tilemap;
 
-constexpr uint64_t GOLDEN = 0xcd034f07f57b5f8bull;
+constexpr uint64_t GOLDEN = 0x1eea9e151f612a82ull;
 
 // Две карты, а не одна: таблица именованная, и поиск по имени обязан проверяться на наборе, где у
 // него есть выбор. Всё, что можно переставить, у них РАЗНОЕ — ширина не равна высоте, начало по X

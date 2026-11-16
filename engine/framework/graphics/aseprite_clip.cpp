@@ -25,7 +25,7 @@ bool frame_of(const tiled::Doc& d, const AseTag& t, uint32_t i, const AseFrame& 
         if (pivot.x < 0 || pivot.y < 0 || pivot.x > a.src_w || pivot.y > a.src_h)
             return d.fail(*k->at, "the pivot on frame " + std::to_string(i) + " lies outside the frame", error);
     }
-    c = ClipFrameSrc{a.x, a.y, a.w, a.h, 0, 0, a.ticks, t.events[i - t.from], {}};
+    c = ClipFrameSrc{a.x, a.y, a.w, a.h, 0, 0, a.ticks, t.events[i - t.from], {}, a.rotated};
     place(pivot, a.trim, c);
     for (const AseSlice& s : slices) {
         const AseKey* k = s.is_pivot ? nullptr : active(s, t.from, i);
@@ -34,7 +34,7 @@ bool frame_of(const tiled::Doc& d, const AseTag& t, uint32_t i, const AseFrame& 
             return d.fail(*k->at, "slice '" + s.name + "' on frame " + std::to_string(i) + " lies outside the " +
                                       std::to_string(a.src_w) + "x" + std::to_string(a.src_h) + " frame",
                           error);
-        add_box(c, s.kind, s.index, pivot, k->bounds);
+        add_box(c, s.name, pivot, k->bounds);
     }
     return true;
 }

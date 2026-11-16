@@ -18,7 +18,8 @@
 namespace framework::tilemap {
 
 constexpr uint8_t MAP_MAGIC[4] = {'L', 'N', 'T', 'M'};   // like-nes tilemap
-constexpr uint32_t MAP_VERSION = 1;
+constexpr uint32_t MAP_VERSION = 2;
+constexpr uint64_t MAX_MAP_TILES = 1ull << 22;
 
 struct MapHeader {
     uint8_t magic[4];
@@ -42,7 +43,16 @@ struct MapRow {
     uint32_t width;
     uint32_t height;
     uint32_t tiles_offset;
+    uint32_t tags_offset;
+    uint32_t tag_count;
 };
-static_assert(sizeof(MapRow) == 28, "MapRow layout pinned (zero-parse ABI)");
+static_assert(sizeof(MapRow) == 36, "MapRow layout pinned (zero-parse ABI)");
+
+// Метки идут в порядке (индекс тайла, имя). Имена разделяют пул строк с картами.
+struct TileTagRecord {
+    uint32_t tile;
+    uint32_t name_offset;
+};
+static_assert(sizeof(TileTagRecord) == 8, "TileTagRecord layout pinned (zero-parse ABI)");
 
 } // namespace framework::tilemap

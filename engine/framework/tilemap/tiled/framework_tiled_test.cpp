@@ -120,15 +120,22 @@ void test_sections(const Level& level) {
 void test_symmetric_flips(const Level& level) {
     std::string tmj = tiled_fixture::TMJ;
     for (const auto& [from, to] : {std::pair<std::string, std::string>{"0,0,3,0,", "0,0,1073741827,0,"},
+                                   {"0,2147483650,1,4,", "0,2147483650,1,2147483652,"},
                                    {"1,1,1,1]", "1,2147483649,3221225473,1]"},
                                    {"[6,0,0,0,", "[6,2147483648,0,0,"}})
         tmj.replace(tmj.find(from), from.size(), to);
     MemSource src;
     Level flipped;
     std::string error;
-    check(tiled_fixture::import(tmj, src, flipped, error), "flipped solid, one-way and empty cells import");
+    check(tiled_fixture::import(tmj, src, flipped, error), "flipped solid, one-way, tagged and empty cells import");
     if (!error.empty()) std::printf("    %s\n", error.c_str());
     check(flipped.collision.flags == level.collision.flags, "flips leave solid and one-way collision as is");
+    std::vector<uint8_t> original_bytes, flipped_bytes;
+    MapBakeError bake_error;
+    check(bake_maps(std::vector<ParsedMap>{level.collision}, original_bytes, bake_error) &&
+              bake_maps(std::vector<ParsedMap>{flipped.collision}, flipped_bytes, bake_error) &&
+              original_bytes == flipped_bytes,
+          "flips preserve tags and collision together in the baked map");
     check(flipped.visual.layers.size() == 3 && flipped.visual.layers[2].cells == level.visual.layers[2].cells,
           "a flipped empty cell stays empty");
 }

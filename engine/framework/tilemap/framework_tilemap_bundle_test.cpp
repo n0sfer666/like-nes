@@ -25,7 +25,7 @@ const std::string SOURCE =
     "origin | 8 | -16\n"
     "legend | . | empty\n"
     "legend | X | solid\n"
-    "legend | L | ladder\n"
+    "legend | L | tag=ladder\n"
     "row | X.L\n"
     "row | .XX\n";
 

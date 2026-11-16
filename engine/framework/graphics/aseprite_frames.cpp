@@ -20,7 +20,6 @@ bool read_frame(const tiled::Doc& d, const json::Node& f, const tiled::Image& sh
         !read_box(d, f, "sourceSize", true, size, error) ||
         !d.get(f, "duration", ms, error, tiled::Need::Required) || !d.get(f, "rotated", rotated, error))
         return false;
-    if (rotated) return d.fail(f, "a rotated frame is not supported; export the sheet without rotation", error);
     if (!in(r.x, 0, MAX_COORD) || !in(r.y, 0, MAX_COORD) || !in(r.w, 1, MAX_COORD) || !in(r.h, 1, MAX_COORD) ||
         r.x + r.w > static_cast<int64_t>(sheet.width) || r.y + r.h > static_cast<int64_t>(sheet.height))
         return d.fail(f, "'frame' lies outside the " + std::to_string(sheet.width) + "x" +
@@ -28,17 +27,21 @@ bool read_frame(const tiled::Doc& d, const json::Node& f, const tiled::Image& sh
                       error);
     if (!in(size.w, 1, MAX_SIDE) || !in(size.h, 1, MAX_SIDE))
         return d.fail(f, "'sourceSize' must be 1 to 32767 pixels a side", error);
-    if (trim.w != r.w || trim.h != r.h || !in(trim.x, 0, size.w - r.w) || !in(trim.y, 0, size.h - r.h))
+    // Synthetic compatibility convention: `rotated` means the packed rectangle is the
+    // logical cel turned 90 degrees clockwise; frame.w/h are physical and spriteSourceSize is logical.
+    const bool dimensions_match = rotated ? (trim.w == r.h && trim.h == r.w) : (trim.w == r.w && trim.h == r.h);
+    if (!dimensions_match || !in(trim.x, 0, size.w - trim.w) || !in(trim.y, 0, size.h - trim.h))
         return d.fail(f, "'spriteSourceSize' must be the size of 'frame' and lie inside 'sourceSize'", error);
     if (!ticks_of_ms(ms, out.ticks))
         return d.fail(f, "'duration' must be 1 to 1000000 ms and stay under 65536 ticks", error);
     out.x = static_cast<uint16_t>(r.x);
     out.y = static_cast<uint16_t>(r.y);
-    out.w = static_cast<uint16_t>(r.w);
-    out.h = static_cast<uint16_t>(r.h);
+    out.w = static_cast<uint16_t>(trim.w);
+    out.h = static_cast<uint16_t>(trim.h);
     out.trim = Pixel{trim.x, trim.y};
     out.src_w = size.w;
     out.src_h = size.h;
+    out.rotated = rotated;
     return true;
 }
 

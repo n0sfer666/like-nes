@@ -38,10 +38,10 @@ inline std::vector<framework::graphics::ClipSrc> clips() {
     run.texture_guid = 0xA1;
     run.frames = {
         ClipFrameSrc{0, 0, 16, 24, 8, 24, 3, "step",
-                     {ClipBoxSrc{BoxKind::Push, 0, {-4, -20, 8, 20}}, ClipBoxSrc{BoxKind::Hurt, 1, {-6, -24, 12, 8}},
-                      ClipBoxSrc{BoxKind::Hurt, 0, {-6, -16, 12, 16}}}},
+                     {ClipBoxSrc{"push", {-4, -20, 8, 20}}, ClipBoxSrc{"hurt-head", {-6, -24, 12, 8}},
+                      ClipBoxSrc{"hurt-body", {-6, -16, 12, 16}}}},
         ClipFrameSrc{16, 0, 16, 24, 8, 24, 4, "", {}},
-        ClipFrameSrc{32, 0, 16, 24, 8, 24, 3, "step", {ClipBoxSrc{BoxKind::Hit, 0, {2, -18, 10, 6}}}},
+        ClipFrameSrc{32, 0, 16, 24, 8, 24, 3, "step", {ClipBoxSrc{"attack", {2, -18, 10, 6}}}},
     };
     ClipSrc jab;
     jab.name = "hero/jab";
@@ -49,14 +49,14 @@ inline std::vector<framework::graphics::ClipSrc> clips() {
     jab.texture_guid = 0xB2;
     jab.frames = {
         ClipFrameSrc{0, 24, 20, 24, 10, 24, 2, "swing", {}},
-        ClipFrameSrc{20, 24, 20, 24, -3, 30, 5, "", {ClipBoxSrc{BoxKind::Hit, 3, {4, -16, 12, 4}}}},
+        ClipFrameSrc{20, 24, 20, 24, -3, 30, 5, "", {ClipBoxSrc{"attack-wide", {4, -16, 12, 4}}}},
     };
     return {run, jab};
 }
 
 inline FakeSource source() {
     FakeSource s;
-    s.images = {{"brawler.png", {0xB1, 128, 32}}, {"trim.png", {0x7A, 32, 20}}};
+    s.images = {{"brawler.png", {0xB1, 128, 32}}, {"trim.png", {0x7A, 32, 20}}, {"rotated.png", {0x52, 2, 3}}};
     return s;
 }
 
@@ -87,11 +87,11 @@ inline const std::string BRAWLER_JSON = R"({ "frames": [
   ],
   "layers": [ { "name": "body", "opacity": 255, "blendMode": "normal" } ],
   "slices": [
-   { "name": "hurt0", "color": "#0000ffff", "keys": [
+   { "name": "hurt-body", "color": "#0000ffff", "keys": [
      { "frame": 0, "bounds": { "x": 8, "y": 4, "w": 16, "h": 28 } },
      { "frame": 2, "bounds": { "x": 0, "y": 0, "w": 0, "h": 0 } },
      { "frame": 3, "bounds": { "x": 10, "y": 4, "w": 16, "h": 28 } } ] },
-   { "name": "hit0", "color": "#ff0000ff", "keys": [
+   { "name": "strike", "color": "#ff0000ff", "keys": [
      { "frame": 2, "bounds": { "x": 16, "y": 8, "w": 16, "h": 8 } },
      { "frame": 3, "bounds": { "x": 0, "y": 0, "w": 0, "h": 0 } } ] }
   ]
@@ -102,26 +102,26 @@ inline const std::string BRAWLER_SHEET = R"(# the brawler of BRAWLER_JSON, cell 
 image|brawler.png
 grid|32|32
 clip|idle|row=0|from=0|to=1|ticks=6|loop
-box|idle|0|hurt0|-8|-28|16|28
-box|idle|1|hurt0|-8|-28|16|28
+box|idle|0|hurt-body|-8|-28|16|28
+box|idle|1|hurt-body|-8|-28|16|28
 clip|punch|row=0|from=1|to=3|ticks=6
-box|punch|1|hit0|0|-24|16|8
-box|punch|2|hurt0|-6|-28|16|28
+box|punch|1|strike|0|-24|16|8
+box|punch|2|hurt-body|-6|-28|16|28
 event|punch|1|swing
 clip|back|row=0|from=2|to=0|ticks=6|loop
-box|back|0|hit0|0|-24|16|8
-box|back|1|hurt0|-8|-28|16|28
-box|back|2|hurt0|-8|-28|16|28
+box|back|0|strike|0|-24|16|8
+box|back|1|hurt-body|-8|-28|16|28
+box|back|2|hurt-body|-8|-28|16|28
 clip|bob|row=0|from=0|to=3|ticks=6|loop|pingpong
-box|bob|0|hurt0|-8|-28|16|28
-box|bob|1|hurt0|-8|-28|16|28
-box|bob|2|hit0|0|-24|16|8
-box|bob|3|hurt0|-6|-28|16|28
+box|bob|0|hurt-body|-8|-28|16|28
+box|bob|1|hurt-body|-8|-28|16|28
+box|bob|2|strike|0|-24|16|8
+box|bob|3|hurt-body|-6|-28|16|28
 clip|bobr|row=0|from=3|to=0|ticks=6
-box|bobr|0|hurt0|-6|-28|16|28
-box|bobr|1|hit0|0|-24|16|8
-box|bobr|2|hurt0|-8|-28|16|28
-box|bobr|3|hurt0|-8|-28|16|28
+box|bobr|0|hurt-body|-6|-28|16|28
+box|bobr|1|strike|0|-24|16|8
+box|bobr|2|hurt-body|-8|-28|16|28
+box|bobr|3|hurt-body|-8|-28|16|28
 event|bobr|3|step
 )";
 
@@ -139,9 +139,25 @@ inline const std::string TRIM_JSON = R"({ "frames": {
   "slices": [
    { "name": "pivot", "keys": [ { "frame": 0, "bounds": { "x": 6, "y": 10, "w": 2, "h": 2 },
                                   "pivot": { "x": 1, "y": 1 } } ] },
-   { "name": "hit0", "keys": [ { "frame": 0, "bounds": { "x": 7, "y": 11, "w": 9, "h": 2 } } ] }
+   { "name": "strike", "keys": [ { "frame": 0, "bounds": { "x": 7, "y": 11, "w": 9, "h": 2 } } ] }
   ]
  }
 })";
+
+inline const std::string ROTATED_JSON = R"({"frames":[
+ {"filename":"packed 0.ase","frame":{"x":0,"y":0,"w":2,"h":3},"rotated":true,"trimmed":false,
+  "spriteSourceSize":{"x":0,"y":0,"w":3,"h":2},"sourceSize":{"w":3,"h":2},"duration":100}],
+ "meta":{"image":"rotated.png","size":{"w":2,"h":3},
+  "frameTags":[{"name":"turn","from":0,"to":0,"direction":"forward"}],
+  "slices":[
+   {"name":"pivot","keys":[{"frame":0,"bounds":{"x":1,"y":0,"w":1,"h":1},"pivot":{"x":0,"y":1}}]},
+   {"name":"blade","keys":[{"frame":0,"bounds":{"x":0,"y":0,"w":2,"h":1}}]}
+  ]}})";
+
+inline const std::vector<uint8_t> ROTATED_PNG_HEADER = {
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+    0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x03,
+};
 
 } // namespace clip_fixture

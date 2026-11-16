@@ -26,7 +26,7 @@ namespace gr = framework::graphics;
 const char* const PRESET_SRC = "preset | p\naxis | move_x | key:d | key:a\n";
 const char* const MAP_SRC =
     "map | field\ntile_size | 16\norigin | 0 | -32\nlegend | . | empty\nlegend | X | solid\n"
-    "row | .X.\nrow | XXX\n";
+    "legend | T | tag=zone_A | tag=zone-B\nrow | TX.\nrow | XXX\n";
 const char* const ATLAS_SRC = "atlas | 64 | 32\nregion | first | 0 | 0 | 16 | 8 | 8 | 4\n";
 
 // --- пресеты ввода (LNFI) ---
@@ -88,7 +88,14 @@ bool read_maps(const uint8_t* data, size_t size) {
         if (!grid) continue;
         for (uint32_t y = 0; y < grid->height(); ++y) {
             for (uint32_t x = 0; x < grid->width(); ++x) {
-                consume(grid->at(static_cast<int32_t>(x), static_cast<int32_t>(y)));
+                const auto tx = static_cast<int32_t>(x);
+                const auto ty = static_cast<int32_t>(y);
+                consume(grid->at(tx, ty));
+                for (uint32_t n = 0; n < grid->tag_count(tx, ty); ++n) {
+                    const auto name = grid->tag_at(tx, ty, n);
+                    consume_str(name.data());
+                    consume(grid->has_tag(tx, ty, name));
+                }
             }
         }
     }

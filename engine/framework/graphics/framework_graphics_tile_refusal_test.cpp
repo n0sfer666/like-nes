@@ -134,7 +134,7 @@ void test_tint_zero_means_the_common_tone() {
     SpriteList list(storage, keys, CAP);
     tm::TileGrid g({fix32{}, fix32{}}, fix32::from_int(16), 10, 10);
     g.set(1, 1, tm::TILE_SOLID);
-    g.set(2, 1, tm::TILE_LADDER);
+    g.set(2, 1, (tm::TILE_SOLID | tm::TILE_SLOPE));
     draw_tiles(list, g, box(0, 0, 160, 160), set);
     check(list.count() == 2, "control: both kinds really were drawn");
     check(list.data()[0].rgba == 0x40a0ffffu, "a kind with its own tone is drawn with it");

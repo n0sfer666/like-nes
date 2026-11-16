@@ -28,8 +28,8 @@ std::vector<uint8_t> baked(const std::vector<ClipSrc>& clips) {
     return out;
 }
 
-bool rect_is(const ClipBoxSrc& b, BoxKind kind, int16_t x, int16_t y, int16_t w, int16_t h) {
-    return b.kind == kind && b.index == 0 && b.rect.x == x && b.rect.y == y && b.rect.w == w && b.rect.h == h;
+bool rect_is(const ClipBoxSrc& b, std::string_view name, int16_t x, int16_t y, int16_t w, int16_t h) {
+    return b.name == name && b.rect.x == x && b.rect.y == y && b.rect.w == w && b.rect.h == h;
 }
 
 void test_brawler() {
@@ -58,9 +58,9 @@ void test_brawler() {
     check(back.size() == 3 && back[0].x == 64 && back[1].x == 32 && back[2].x == 0, "reverse plays back to front");
     const std::vector<ClipFrameSrc>& punch = ase[1].frames;
     check(punch[0].boxes.empty(), "a key before the tag does not reach into it");
-    check(punch[1].boxes.size() == 1 && rect_is(punch[1].boxes[0], BoxKind::Hit, 0, -24, 16, 8),
-          "hit box flush with the right edge, relative to the pivot");
-    check(punch[2].boxes.size() == 1 && rect_is(punch[2].boxes[0], BoxKind::Hurt, -6, -28, 16, 28),
+    check(punch[1].boxes.size() == 1 && rect_is(punch[1].boxes[0], "strike", 0, -24, 16, 8),
+          "named area flush with the right edge, relative to the pivot");
+    check(punch[2].boxes.size() == 1 && rect_is(punch[2].boxes[0], "hurt-body", -6, -28, 16, 28),
           "a 0x0 key switches a box off, the next key brings it back");
     check(punch[1].event == "swing" && punch[0].event.empty(), "event from tag user data");
     check(ase[4].frames[3].event == "step" && ase[4].frames[3].x == 0, "event follows its frame through reversal");
@@ -82,7 +82,7 @@ void test_trim() {
     const ClipFrameSrc& f1 = out[0].frames[1];
     check(f0.w == 10 && f0.h == 12 && f0.anchor_x == 4 && f0.anchor_y == 3, "anchor is the pivot minus the trim");
     check(f1.anchor_x == 7 && f1.anchor_y == 11 && f1.duration == 15, "pivot key carries on, 250 ms is 15 ticks");
-    check(f0.boxes.size() == 1 && rect_is(f0.boxes[0], BoxKind::Hit, 0, 0, 9, 2), "box at the pivot of a trimmed cel");
+    check(f0.boxes.size() == 1 && rect_is(f0.boxes[0], "strike", 0, 0, 9, 2), "box at the pivot of a trimmed cel");
     const ClipFrameSrc& late = out[1].frames[0];
     check(late.anchor_x == 8 && late.anchor_y == 20 && late.boxes.empty(), "keys before the tag stay out of it");
 }
@@ -121,7 +121,7 @@ void test_bare_pivot() {
     if (out.empty()) return;
     const ClipFrameSrc& f0 = out[0].frames[0];
     check(f0.anchor_x == 5 && f0.anchor_y == 5 && f0.boxes.size() == 1 &&
-              rect_is(f0.boxes[0], BoxKind::Hit, -1, -2, 9, 2),
+              rect_is(f0.boxes[0], "strike", -1, -2, 9, 2),
           "a pivot slice without 'pivot' pins its centre");
 }
 

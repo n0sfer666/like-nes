@@ -1,5 +1,9 @@
 #include "tile_flag_words.hpp"
 
+#include <set>
+
+#include "text_fields.hpp"
+
 namespace framework::tilemap {
 namespace {
 
@@ -24,9 +28,6 @@ const FlagWord FLAG_WORDS[] = {
     // (`solid oneway`): бит живёт рядом с `TILE_SOLID`, а не вместо него, чтобы запрос, спросивший
     // `solid`, платформу видел, а держать её решал по грани хита.
     {"oneway", TILE_ONEWAY},
-    // Лестница — метка РЕЖИМА движения, а не тела (`grid.hpp`): пишется одна (`ladder`) там, где
-    // сквозь неё ходят, и с односторонней площадкой (`solid oneway ladder`) там, где на неё встают.
-    {"ladder", TILE_LADDER},
 };
 
 bool fail(std::string& error, const std::string& message) {
@@ -73,19 +74,29 @@ bool parse_flag_words(std::span<const std::string> words, TileFlags& out, std::s
     // в половине клетки молча не держит, хуже отказа на разборе.
     if ((out & TILE_SLOPE) != 0 && (out & TILE_ONEWAY) != 0)
         return fail(error, "a slope cannot be one-way: its holding face is the hypotenuse");
-    // Лестница на склоне невыразима: лазание мерится ВЕРТИКАЛЬЮ тайла, а у гипотенузы её нет, и
-    // «влез до верха» на клине пришлось бы мерить чем-то третьим.
-    if ((out & TILE_LADDER) != 0 && (out & TILE_SLOPE) != 0)
-        return fail(error, "a slope cannot be a ladder: climbing is measured up a tile");
-    // Сплошная лестница — бит без потребителя: внутрь сплошного тайла залезть нечем. Законна она
-    // ровно в паре с односторонностью — верхняя площадка, что держит сверху и пускает снизу.
-    // Молча такой тайл читался бы как лестница, а работал бы как стена.
-    if ((out & TILE_LADDER) != 0 && (out & TILE_SOLID) != 0 && (out & TILE_ONEWAY) == 0)
-        return fail(error, "a solid ladder must be one-way: nothing climbs inside a full tile");
     // «Пусто вместе с чем-то» — противоречие, а не экзотическая запись: `empty` это отсутствие
     // флагов, и молчаливая победа второго слова означала бы, что смысл строки решает её порядок.
     if (empty_word && words.size() != 1)
         return fail(error, "'empty' means no flags and cannot be combined");
+    return true;
+}
+
+bool valid_tile_flags(TileFlags flags) {
+    constexpr TileFlags MODIFIERS = TILE_SLOPE_BITS | TILE_ONEWAY;
+    const bool slope = (flags & TILE_SLOPE) != 0;
+    const bool oneway = (flags & TILE_ONEWAY) != 0;
+    const bool flipped = (flags & (TILE_SLOPE_FLIP_X | TILE_SLOPE_FLIP_Y)) != 0;
+    return (flags & ~(TILE_SOLID | MODIFIERS)) == 0 &&
+           ((flags & MODIFIERS) == 0 || (flags & TILE_SOLID) != 0) &&
+           !(slope && oneway) && (!flipped || slope);
+}
+
+bool validate_tag_names(std::span<const std::string> names, std::string& error) {
+    std::set<std::string_view> unique;
+    for (const auto& name : names) {
+        if (!core::ascii_identifier(name)) return fail(error, "invalid tile tag '" + name + "'");
+        if (!unique.insert(name).second) return fail(error, "duplicate tile tag '" + name + "'");
+    }
     return true;
 }
 

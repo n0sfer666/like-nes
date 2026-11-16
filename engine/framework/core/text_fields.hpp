@@ -24,6 +24,17 @@
 // байт-детерминированным по составу окружения.
 namespace framework::core {
 
+// Имена меток тайлов и областей кадра сравниваются побайтно.
+constexpr bool ascii_identifier(std::string_view name) {
+    if (name.empty()) return false;
+    for (char c : name) {
+        if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+            c == '_' || c == '.' || c == '-') continue;
+        return false;
+    }
+    return true;
+}
+
 std::string trim(const std::string& s);
 // Поля разделяются `|` и обрезаются по краям: редактор, подчистивший хвостовые пробелы, не должен
 // менять смысл строки.
