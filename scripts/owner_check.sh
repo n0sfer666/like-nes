@@ -166,10 +166,6 @@ head_ "Цена кадра (owner_perf.sh: шаг физики и тик пер�
 BUILD_DIR="$BUILD_DIR" bash scripts/owner_perf.sh 2>&1 | tee -a "$REPORT"
 [ "${PIPESTATUS[0]}" -eq 0 ] || STAGES_FAILED+=("Цена кадра (owner_perf.sh)")
 
-head_ "Цена кадра сети (owner_net_budget.sh: пара пиров по петле, гейт 8 спеки #22)"
-BUILD_DIR="$BUILD_DIR" bash scripts/owner_net_budget.sh 2>&1 | tee -a "$REPORT"
-[ "${PIPESTATUS[0]}" -eq 0 ] || STAGES_FAILED+=("Цена кадра сети (owner_net_budget.sh)")
-
 # Список выводится ИЗ документа (сверяет check_owner_gates.sh), а не пишется здесь: рукописная копия
 # уже разъехалась — звала гейт 9 спеки #17 открытым четыре дня после закрытия и молчала о шести.
 head_ "Ручная половина"

@@ -34,6 +34,12 @@ if(NOT _ln_here STREQUAL _ln_platform)
       "install the sdk component from a ${_ln_here} build of the engine tree")
   return()
 endif()
+set(LIKE_NES_LIBRARY_BUNDLE "${_ln_prefix}/share/like-nes/library.bundle")
+if(NOT EXISTS "${LIKE_NES_LIBRARY_BUNDLE}")
+  set(like-nes_FOUND FALSE)
+  set(like-nes_NOT_FOUND_MESSAGE "like-nes SDK at ${_ln_prefix} is missing share/like-nes/library.bundle")
+  return()
+endif()
 # Префикс без одной библиотеки — отказ find_package с её именем, а не ошибка линкера про
 # неразрешённый символ из неё же.
 foreach(_ln_t IN LISTS _ln_static)
@@ -117,6 +123,5 @@ if(NOT TARGET like-nes::engine)
     INTERFACE_COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 endif()
 
-set(LIKE_NES_LIBRARY_BUNDLE "${_ln_prefix}/share/like-nes/library.bundle")
 
 include("${CMAKE_CURRENT_LIST_DIR}/like_nes_bake.cmake")

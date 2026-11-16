@@ -144,28 +144,4 @@ inline const std::string TRIM_JSON = R"({ "frames": {
  }
 })";
 
-inline const std::string QUEEN_SHEET = R"(image|queen.png
-grid|74|75
-clip|Walk|row=0|from=0|to=2|ticks=6|loop
-clip|Death|row=0|from=3|to=8|ticks=6|loop
-clip|Hit|row=0|from=3|to=3|ticks=6|loop
-clip|Jab|row=0|from=9|to=9|ticks=6|loop
-clip|Hook|row=0|from=10|to=10|ticks=6|loop
-clip|Uppercut|row=0|from=11|to=11|ticks=6|loop
-clip|Jump|row=0|from=12|to=12|ticks=6|loop
-clip|Jump_Attack|row=0|from=13|to=13|ticks=6|loop
-clip|Throw|row=0|from=14|to=14|ticks=6|loop
-clip|Walk+Knuckles|row=0|from=15|to=17|ticks=6|loop
-clip|Hit+Knuckles|row=0|from=18|to=18|ticks=6|loop
-clip|Jab+Knuckles|row=0|from=19|to=19|ticks=6|loop
-clip|Hook+Knuckles|row=0|from=20|to=20|ticks=6|loop
-clip|Uppercut+Knuckles|row=0|from=21|to=21|ticks=6|loop
-clip|Jump+Knuckles|row=0|from=22|to=22|ticks=6|loop
-clip|Jump_Attack+Knuckles|row=0|from=23|to=23|ticks=6|loop
-clip|KnuckleBuster_Charge|row=0|from=24|to=24|ticks=6|loop
-clip|KnuckleBuster_Punch|row=0|from=25|to=25|ticks=6|loop
-clip|Win|row=0|from=26|to=27|ticks=6|loop
-clip|Win_Jump|row=0|from=28|to=28|ticks=6|loop
-)";
-
 } // namespace clip_fixture

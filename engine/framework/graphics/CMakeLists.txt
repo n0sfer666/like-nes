@@ -63,8 +63,8 @@ target_link_libraries(framework_graphics_path_test PRIVATE framework_graphics fr
 # #16: имя упавшей цели в логе CI обязано называть класс поломки.
 #   * ..._atlas_test         — round-trip и голден байтов: доехало ли написанное и цела ли раскладка;
 #   * ..._atlas_refusal_test — ОТКАЗЫ: номер строки у пекаря, порченая секция у читателя;
-#   * ..._atlas_bundle_test  — секция из ЛЕЖАЩЕГО В GIT game.bundle против разбора atlas.txt: доехало
-#     ли испечённое до читателя и перепечён ли бандл после правки исходника.
+#   * ..._atlas_bundle_test  — самодостаточная секция против разбора исходника: доехало ли
+#     испечённое до читателя и правильно ли читатель разворачивает поля.
 add_executable(framework_graphics_atlas_test framework_graphics_atlas_test.cpp)
 target_link_libraries(framework_graphics_atlas_test PRIVATE framework_graphics framework_physics
   platform_core)
@@ -73,12 +73,10 @@ add_executable(framework_graphics_atlas_refusal_test framework_graphics_atlas_re
 target_link_libraries(framework_graphics_atlas_refusal_test PRIVATE framework_graphics
   platform_core)
 
-# asset_core — только здесь: бандл открывается менеджером ассетов, и тянуть его в саму библиотеку
-# значило бы связать нарезку с форматом хранения. Направление зависимостей цело — инвариант 1 спеки
-# #14 запрещает обратное ребро, от подсистем к слою.
+# Тест сам печёт малую секцию и передаёт её читателю: зависимость от менеджера ассетов здесь не
+# нужна, а инвариант 1 спеки #14 запрещает обратное ребро от подсистем к слою.
 add_executable(framework_graphics_atlas_bundle_test framework_graphics_atlas_bundle_test.cpp)
-target_link_libraries(framework_graphics_atlas_bundle_test PRIVATE framework_graphics asset_core
-  platform_core)
+target_link_libraries(framework_graphics_atlas_bundle_test PRIVATE framework_graphics platform_core)
 
 # Отладочная отрисовка (шаг E) — ДВЕ цели по тому же основанию, что у нарезки выше: геометрия и
 # голден потока квадов отдельно от ОТКАЗОВ (переполнение буфера, вырожденный отрезок, атлас без

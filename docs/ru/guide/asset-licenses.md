@@ -1,4 +1,4 @@
-<!-- en-sha256: cea950c9324527beb171bdac442ed04e52b6ee49ce766313aeb88042d7d36141 -->
+<!-- en-sha256: caef6dc80d8cf0db4136ddebdc0a10ef0fe578a9395aa863bbf82eccfc70f57f -->
 
 # Лицензии ассетов
 
@@ -72,16 +72,7 @@ changes = "recoloured, cut to 16 px tiles"
   с игрой.
 - `credits.txt` — по строке на пак, для бейка игрой:
 
-<!-- snippet: games/neon-rumble/assets/credits.txt -->
-```text
-# Credits of the third-party assets, one pack per credit line.
-# Generated from LICENSES.toml by scripts/check_asset_licenses.py --write; do not edit.
-credit | chewbatrij | Chewbatrij | CC0-1.0 | https://opengameart.org/sites/default/files/punchingqueen_gfx.zip
-credit | monogram | Vinícius Menézio (@vmenezio) | CC0-1.0 | https://datagoblin.itch.io/monogram
-credit | puffolotti-bad-company | Puffolotti | CC0-1.0 | https://opengameart.org/content/bad-company-assorted-military-thugs-universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | puffolotti-up2 | Puffolotti | CC0-1.0 | https://opengameart.org/content/universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | warped-city | ansimuz | CC0-1.0 | https://opengameart.org/content/warped-city
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/credits.txt)
 <!-- /snippet -->
 
 Ни один из них не правится руками. Проверка сравнивает их с тем, что произвёл бы `--write`, и

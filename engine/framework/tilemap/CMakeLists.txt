@@ -41,20 +41,18 @@ target_link_libraries(framework_tilemap_ladder_test PRIVATE framework_tilemap pl
 #   * ..._bake_test — round-trip и голден байтов (согласованы ли пекарь с читателем и не поехала ли
 #     раскладка);
 #   * ..._refusal_test — отказы пекаря НОМЕРОМ СТРОКИ и отказы читателя на порченой секции;
-#   * ..._bundle_test — секция из ЛЕЖАЩЕГО В GIT game.bundle против разбора tilemap.txt (доехало ли
-#     испечённое до сетки, и перепечён ли бандл после правки исходника).
+#   * ..._bundle_test — самодостаточная секция против разбора исходника (доехало ли испечённое до
+#     сетки и правильно ли читатель разворачивает флаги).
 add_executable(framework_tilemap_bake_test framework_tilemap_bake_test.cpp)
 target_link_libraries(framework_tilemap_bake_test PRIVATE framework_tilemap platform_core)
 
 add_executable(framework_tilemap_refusal_test framework_tilemap_refusal_test.cpp)
 target_link_libraries(framework_tilemap_refusal_test PRIVATE framework_tilemap platform_core)
 
-# asset_core — только здесь: бандл открывается менеджером ассетов, и тянуть его в саму библиотеку
-# значило бы связать карту с форматом хранения. Направление зависимостей это не ломает — инвариант 1
-# спеки #14 запрещает обратное ребро, от подсистем к слою.
+# Тест сам печёт малую секцию и передаёт её читателю: зависимость от менеджера ассетов здесь не
+# нужна, а инвариант 1 спеки #14 запрещает обратное ребро от подсистем к слою.
 add_executable(framework_tilemap_bundle_test framework_tilemap_bundle_test.cpp)
-target_link_libraries(framework_tilemap_bundle_test PRIVATE framework_tilemap asset_core
-  platform_core)
+target_link_libraries(framework_tilemap_bundle_test PRIVATE framework_tilemap platform_core)
 
 add_executable(framework_tilemap_visual_test framework_tilemap_visual_test.cpp)
 target_link_libraries(framework_tilemap_visual_test PRIVATE framework_tilemap)

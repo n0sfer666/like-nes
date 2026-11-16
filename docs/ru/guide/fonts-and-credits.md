@@ -1,4 +1,4 @@
-<!-- en-sha256: 239f0413e6eae11eee330834a8754d55d2e5fbdbd2b576da2a6fd5c18a925d1c -->
+<!-- en-sha256: 5db328624e7717b8da22b50c043afc459025176db88a73e71085345fefa1c285 -->
 
 # Шрифты и титры
 
@@ -77,85 +77,20 @@ Menézio). Neon Rumble поставляет его без изменений.
 проверяет, что текстура атласа того размера, которого ждёт строка шрифта, и превращает каждый пак
 в блок текста:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-open -->
-```cpp
-bool Credits::open(const asset::BundleView& bundle) {
-    const uint8_t* data = nullptr;
-    size_t size = 0;
-    if (!read_table(bundle, "fonts", data, size) || !fonts.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: fonts table: does not open\n");
-        return false;
-    }
-    font = fonts.find(Credits::FONT);
-    if (font.row == nullptr) {
-        std::fprintf(stderr, "neon-rumble: no font %s in the fonts table\n", Credits::FONT);
-        return false;
-    }
-    const asset::LookupFault f = asset::raw_rgba8(bundle, font.row->texture_guid, atlas);
-    if (f != asset::LookupFault::Ok || atlas.width != font.row->page_w || atlas.height != font.row->page_h) {
-        std::fprintf(stderr, "neon-rumble: font atlas %016llx: %s\n",
-                     static_cast<unsigned long long>(font.row->texture_guid),
-                     f != asset::LookupFault::Ok ? asset::lookup_fault_name(f) : "size differs from the font page");
-        return false;
-    }
-    if (!read_table(bundle, "credits", data, size) || !table.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: credits table: does not open\n");
-        return false;
-    }
-    blocks = compose(table);
-    return true;
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L37-L62)
 <!-- /snippet -->
 
 Страница вмещает столько целых паков, сколько влезает по высоте игрового поля 384×216 под
 заголовком, так что пак никогда не разрывается между двумя страницами:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-pages -->
-```cpp
-void CreditsQuads::paginate(const Credits& credits, const Frame& f) {
-    first_.assign(1, 0);
-    const auto most = static_cast<uint32_t>(credits.blocks.size() > 0 ? credits.blocks.size() : 1);
-    char text[64];
-    title_text(text, most, most);
-    const int32_t title = static_cast<int32_t>(layout_text(credits.font, text, f.width, places_).lines) + 1;
-    const int32_t rows = f.line_px > 0 ? (f.bottom - f.top) / f.line_px - title : 0;
-    int32_t used = 0;
-    for (uint32_t i = 0; i < credits.blocks.size(); ++i) {
-        const auto lines = static_cast<int32_t>(layout_text(credits.font, credits.blocks[i], f.width, places_).lines);
-        if (used > 0 && used + lines > rows) {
-            first_.push_back(i);
-            used = 0;
-        }
-        used += lines + 1;
-    }
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L81-L97)
 <!-- /snippet -->
 
 Каждый кадр она раскладывает заголовок с номером страницы `n/N`, а затем паки страницы в том же
 масштабе, что и уровень. Ниже нижнего поля может уйти только пак выше пустой страницы; его глифы
 там не рисуются и идут в dropped:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-layout -->
-```cpp
-void CreditsQuads::draw(const Credits& credits, std::string_view text, const Frame& f, TextPen& pen,
-                        Layers& layers, LayerStats& st, uint32_t font_texture, CreditStats& out) {
-    const TextStats t = layout_text(credits.font, text, f.width, places_);
-    uint32_t kept = 0;
-    for (uint32_t i = 0; i < t.placed; ++i)
-        if (pen.y + places_[i].y * static_cast<int32_t>(f.scale) + f.line_px <= f.bottom) places_[kept++] = places_[i];
-    const TextQuadStats q = text_quads(credits.font, {places_.data(), kept}, pen, quads_);
-    layers.append(st, {quads_.data(), q.quads}, font_texture);
-    out.lines += t.lines;
-    out.glyphs += t.placed;
-    out.unknown += t.unknown;
-    out.quads += q.quads;
-    out.dropped += t.dropped + (t.placed - kept) + q.dropped;
-    pen.y += static_cast<int32_t>(t.lines + 1) * f.line_px;
-    pen.rgba = BODY_RGBA;
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L101-L116)
 <!-- /snippet -->
 
 `--headless` раскладывает все страницы для окна 960×540 и печатает итог:

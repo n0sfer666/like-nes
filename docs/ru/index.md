@@ -1,4 +1,4 @@
-<!-- en-sha256: 6a3ad9b861591a10422f9ec329f907855e52ad18bf1ec15c98aa5fbbd2b48e6f -->
+<!-- en-sha256: d8d4a0e61442f6033294c0597b00fe7a20370fcc757d671d8ad561e2b575d987 -->
 
 # Документация like-nes
 
@@ -17,7 +17,7 @@
   - [Первый запуск](getting-started/first-run.md)
 - **Руководство** — страница на подсистему. Каждая врезка кода взята либо из программы в
   [`docs/examples/`](../examples/), которую CI собирает и запускает на трёх операционных
-  системах, либо из игры в [`games/neon-rumble/`](../../games/neon-rumble/), которую CI собирает
+  системах, либо из игры в [`games/neon-rumble/`](https://github.com/n0sfer666/like-nes/tree/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble), которую CI собирает
   против поставленного SDK на тех же трёх.
   - [Тик и расписание](guide/tick-and-schedule.md)
   - [Детерминизм и арифметика с фиксированной точкой](guide/determinism.md)

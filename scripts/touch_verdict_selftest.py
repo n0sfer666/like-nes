@@ -121,17 +121,14 @@ def selftest():
     with tempfile.TemporaryDirectory(prefix='touch-verdict-') as work:
         trace = Path(work) / 'touch.log'
         trace.write_text(symmetric, encoding='utf-8')
-        for script, extra, expected in [('ios_touch_verdict.py', [], 0),
-                                        ('touch_verdict.py', [str(root / 'example_ugly_game/assets/touch.txt')], 1)]:
-            result = subprocess.run([sys.executable, str(root / 'scripts' / script), str(trace), 'R', *extra],
+        layout_file = Path(work) / 'touch.txt'
+        layout_file.write_text(LAYOUT, encoding='utf-8')
+        for script, expected in [('ios_touch_verdict.py', 0), ('touch_verdict.py', 1)]:
+            result = subprocess.run([sys.executable, str(root / 'scripts' / script),
+                                     str(trace), 'R', str(layout_file)],
                                     capture_output=True, text=True, encoding='utf-8')
             if result.returncode != expected or ('PASS' if expected == 0 else 'FAIL') not in result.stdout:
                 fails.append(f'CLI {script}: {result.returncode}, {result.stdout}, {result.stderr}')
-    for path in ('example_ugly_game/assets/touch.txt', 'games/neon-rumble/controls/touch.txt'):
-        actual = parse_layout((root / path).read_text(encoding='utf-8'))
-        bad, _ = verdict('\n'.join(gesture(1, actual) + gesture(3, actual)), 'R', actual)
-        if bad:
-            fails.append(f'{path}: {bad}')
     for failure in fails:
         print(f'[touch] selftest FAIL: {failure}')
     print(f'[touch] selftest: {len(passes) + 3} pass + {len(fixtures) + 2} broken traces + '

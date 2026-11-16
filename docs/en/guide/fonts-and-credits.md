@@ -77,85 +77,20 @@ The game opens both tables from the bundle once, before the menu, which is drawn
 checks that the atlas texture has the size the font row expects, and turns every pack into a block
 of text:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-open -->
-```cpp
-bool Credits::open(const asset::BundleView& bundle) {
-    const uint8_t* data = nullptr;
-    size_t size = 0;
-    if (!read_table(bundle, "fonts", data, size) || !fonts.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: fonts table: does not open\n");
-        return false;
-    }
-    font = fonts.find(Credits::FONT);
-    if (font.row == nullptr) {
-        std::fprintf(stderr, "neon-rumble: no font %s in the fonts table\n", Credits::FONT);
-        return false;
-    }
-    const asset::LookupFault f = asset::raw_rgba8(bundle, font.row->texture_guid, atlas);
-    if (f != asset::LookupFault::Ok || atlas.width != font.row->page_w || atlas.height != font.row->page_h) {
-        std::fprintf(stderr, "neon-rumble: font atlas %016llx: %s\n",
-                     static_cast<unsigned long long>(font.row->texture_guid),
-                     f != asset::LookupFault::Ok ? asset::lookup_fault_name(f) : "size differs from the font page");
-        return false;
-    }
-    if (!read_table(bundle, "credits", data, size) || !table.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: credits table: does not open\n");
-        return false;
-    }
-    blocks = compose(table);
-    return true;
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L37-L62)
 <!-- /snippet -->
 
 A page holds as many whole packs as fit the height of the 384×216 play area under the title, so a
 pack never breaks between two pages:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-pages -->
-```cpp
-void CreditsQuads::paginate(const Credits& credits, const Frame& f) {
-    first_.assign(1, 0);
-    const auto most = static_cast<uint32_t>(credits.blocks.size() > 0 ? credits.blocks.size() : 1);
-    char text[64];
-    title_text(text, most, most);
-    const int32_t title = static_cast<int32_t>(layout_text(credits.font, text, f.width, places_).lines) + 1;
-    const int32_t rows = f.line_px > 0 ? (f.bottom - f.top) / f.line_px - title : 0;
-    int32_t used = 0;
-    for (uint32_t i = 0; i < credits.blocks.size(); ++i) {
-        const auto lines = static_cast<int32_t>(layout_text(credits.font, credits.blocks[i], f.width, places_).lines);
-        if (used > 0 && used + lines > rows) {
-            first_.push_back(i);
-            used = 0;
-        }
-        used += lines + 1;
-    }
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L81-L97)
 <!-- /snippet -->
 
 Each frame it lays out the title with the page number `n/N` and then the packs of the page, scaled
 the same as the level. Only a pack taller than an empty page can still reach below the bottom
 margin; its glyphs there are not drawn and count as dropped:
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-layout -->
-```cpp
-void CreditsQuads::draw(const Credits& credits, std::string_view text, const Frame& f, TextPen& pen,
-                        Layers& layers, LayerStats& st, uint32_t font_texture, CreditStats& out) {
-    const TextStats t = layout_text(credits.font, text, f.width, places_);
-    uint32_t kept = 0;
-    for (uint32_t i = 0; i < t.placed; ++i)
-        if (pen.y + places_[i].y * static_cast<int32_t>(f.scale) + f.line_px <= f.bottom) places_[kept++] = places_[i];
-    const TextQuadStats q = text_quads(credits.font, {places_.data(), kept}, pen, quads_);
-    layers.append(st, {quads_.data(), q.quads}, font_texture);
-    out.lines += t.lines;
-    out.glyphs += t.placed;
-    out.unknown += t.unknown;
-    out.quads += q.quads;
-    out.dropped += t.dropped + (t.placed - kept) + q.dropped;
-    pen.y += static_cast<int32_t>(t.lines + 1) * f.line_px;
-    pen.rgba = BODY_RGBA;
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp#L101-L116)
 <!-- /snippet -->
 
 `--headless` lays out every page for a 960×540 window and prints the totals:

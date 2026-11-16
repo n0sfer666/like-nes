@@ -25,42 +25,7 @@
 отдельными вызовами игры. Neon Rumble гоняет уровень так; тела новой волны порождает игра по фактам,
 которые вернул `step_waves`:
 
-<!-- snippet: games/neon-rumble/src/rumble_wave.cpp#wave-step -->
-```cpp
-void Wave::step(br::BodyPool& pool, const br::Seats& seats, br::BrawlWorld world, std::span<br::Command> commands,
-                br::HitEvents& events) {
-    world.level = &level;
-    world.platform = platform.world ? &*platform.world : nullptr;
-    const br::DepthFloor reached = platform.reach(*world.floor, level, waves.cleared);
-    world.floor = &reached;
-    br::note_living(pool, living);
-    ai.tokens.capacity = token_budget[players(seats)];
-    ai::step_ai(ai, pool, world, tick, foe_brain(), commands);
-    throw_knives(ai.brains, pool, sections, world);
-    ++tick;
-    br::step_stage(pool, std::span<const br::Command>(commands.data(), pool.count), world, camera, seats, sections,
-                   events, platform.movers.get(), platform.ropes ? &*platform.ropes : nullptr);
-    br::step_deaths(pool, living, deaths);
-    took = br::step_checkpoints(progress, pool, seats, level);
-    was_arena = camera.arena;
-    was_wave = waves.wave;
-    br::step_waves(waves, camera, pool, world.kinds, seats, level, br::WaveRules{WAVE_LULL}, facts, world.zone);
-    spawned_count = 0;
-    for (uint32_t i = 0; i < facts.count; ++i) {
-        const br::EntId id = pool.spawn(foes[facts.starts[i]]);
-        if (id == br::EntId{}) {
-            ++facts.dropped;
-            continue;
-        }
-        if (!ai::add_brain(ai.brains, id, foe_start(foes[facts.starts[i]].kind))) {
-            pool.despawn(id);
-            ++facts.dropped;
-            continue;
-        }
-        spawned[spawned_count++] = id;
-    }
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_wave.cpp#L60-L92)
 <!-- /snippet -->
 
 ## Камера
@@ -135,17 +100,7 @@ Neon Rumble берёт корпус 8 × 32 половинного размер�
 арены зачищены. Игра, которой нужно знать, впереди ли ещё драка, зовёт её, а не держит свою копию.
 Neon Rumble расширяет улицу до конца platform-секции, только когда арен не осталось:
 
-<!-- snippet: games/neon-rumble/src/rumble_platform.cpp#platform-reach -->
-```cpp
-br::DepthFloor Platform::reach(const br::DepthFloor& floor, const sc::LevelObjects& level, int16_t cleared) const {
-    br::DepthFloor out = floor;
-    if (!world) return out;
-    if (br::next_arena(level, cleared) != nullptr) return out;
-    for (const sc::Section& s : level.sections)
-        if (s.mode == sc::SectionMode::Platform) out.band.x1 = framework::max_fix(out.band.x1, s.area.rect.x1);
-    return out;
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_platform.cpp#L51-L58)
 <!-- /snippet -->
 
 ## Чекпоинты

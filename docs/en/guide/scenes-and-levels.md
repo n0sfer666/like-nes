@@ -55,36 +55,7 @@ The game submits scene commands from its own code, **after** `run`, by a tick th
 "the level is over" or "the load failed" is read from the state, not sent from a system. Neon
 Rumble submits them after the step:
 
-<!-- snippet: games/neon-rumble/src/rumble_window.cpp#flow-keys -->
-```cpp
-LayerStats step_menu(Flow& flow, Hotseat& hotseat, input::GamepadSource& pads, const WindowKeys& keys, Screen& screen,
-                     const Credits& credits, const ViewportFit& fit, uint32_t tick) {
-    Menu& menu = flow.menu();
-    if (keys.hit(WindowKeys::UP)) menu.move(-1);
-    if (keys.hit(WindowKeys::DOWN)) menu.move(1);
-    const bool enter = keys.hit(WindowKeys::ENTER);
-    if (keys.hit(WindowKeys::CREDITS) || (enter && menu.item == MenuItem::Credits)) ++screen.shown;
-    pads.poll(hotseat.engine());
-    hotseat.engine().drain();
-    flow.run(tick);
-    if (enter && menu.item != MenuItem::Credits) flow.enter();
-    return screen.menu(menu, credits, fit, tick);
-}
-
-LayerStats step_level(Flow& flow, Play& play, Hotseat& hotseat, input::GamepadSource& pads, const WindowKeys& keys,
-                      Screen& screen, const Credits& credits, const ViewportFit& fit, uint32_t tick, bool feedback) {
-    if (keys.hit(WindowKeys::OVERLAY)) screen.overlay = !screen.overlay;
-    if (keys.hit(WindowKeys::CREDITS)) ++screen.shown;
-    pads.poll(hotseat.engine());
-    if (hotseat.tick(play.scene.ticks + 1, play.brawl.players)) {
-        flow.run(tick);
-        if (feedback) hit_feedback(play.brawl, hotseat);
-        report_step(play.brawl, play.scene.ticks);
-    }
-    if (keys.hit(WindowKeys::ESCAPE)) flow.leave();
-    return screen.level(play, hotseat, credits, fit, tick);
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_window.cpp#L43-L69)
 <!-- /snippet -->
 
 ## Loading a level
@@ -213,31 +184,7 @@ schedule of a scene keeps pointers to its systems' data. Neon Rumble therefore k
 the fighters, the fight and the scene together in one heap object, `Play`, and loads it only on
 entry:
 
-<!-- snippet: games/neon-rumble/src/rumble_play.cpp#level-enter -->
-```cpp
-std::unique_ptr<Play> enter_level(const asset::BundleView& bundle, const char* name, bool waves, std::string& error) {
-    auto play = std::make_unique<Play>();
-    StageError load;
-    if (!load_stage(bundle, name, play->level, load)) {
-        error = load.text;
-        return nullptr;
-    }
-    for (uint32_t i = 0; i < FIGHTERS; ++i)
-        if (!play->fighters[i].open(play->level, ROSTER[i].fighter)) {
-            error = std::string("fighter ") + ROSTER[i].fighter + " does not open";
-            return nullptr;
-        }
-    if (!play->brawl.open(play->level, play->fighters, waves)) {
-        error = std::string("brawl of level ") + name + " does not open";
-        return nullptr;
-    }
-    if (!play->scene.init(play->brawl)) {
-        error = "schedule of the level does not build";
-        return nullptr;
-    }
-    return play;
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_play.cpp#L9-L30)
 <!-- /snippet -->
 
 The scene's `Schedule` and `user` must live while the scene is on the stack **or in the queue**.
@@ -245,31 +192,7 @@ Until `apply()` a queued `replace` needs both: the stack still holds the old sce
 already holds the new one. Neon Rumble releases its
 level in `apply()`, once the menu is on top again:
 
-<!-- snippet: games/neon-rumble/src/rumble_flow.cpp#flow-apply -->
-```cpp
-bool Flow::open() {
-    std::string error;
-    if (!sc::load_viewport_settings(bundle_, viewport_, error)) {
-        std::fprintf(stderr, "neon-rumble: %s\n", error.c_str());
-        return false;
-    }
-    const sc::SceneResult r = stack_.push(menu_.stack_scene());
-    if (r != sc::SceneResult::Ok) {
-        std::fprintf(stderr, "neon-rumble: menu scene: %s\n", sc::scene_reason(r));
-        return false;
-    }
-    return apply();
-}
-
-bool Flow::apply() {
-    stack_.apply();
-    const void* top = stack_.top() == nullptr ? nullptr : stack_.top()->user;
-    if (top == bound_) return false;
-    bound_ = top;
-    if (top == &menu_) play_.reset();
-    return true;
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_flow.cpp#L16-L37)
 <!-- /snippet -->
 
 ## The menu of Neon Rumble
@@ -283,19 +206,7 @@ from the bundle.
 When the load is refused, the game stays in the menu, shows the text of the refusal above the
 items and prints it to stdout as a `menu:` line:
 
-<!-- snippet: games/neon-rumble/src/rumble_flow.cpp#flow-leave -->
-```cpp
-void Flow::leave() {
-    const sc::SceneResult r = stack_.replace(menu_.stack_scene());
-    if (r != sc::SceneResult::Ok) std::fprintf(stderr, "neon-rumble: back to the menu: %s\n", sc::scene_reason(r));
-}
-
-void Flow::refuse(const std::string& error) {
-    menu_.error = error;
-    std::printf("neon-rumble: menu: %s\n", error.c_str());
-    std::fflush(stdout);
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_flow.cpp#L67-L76)
 <!-- /snippet -->
 
 `--level <name>` sets the level of the menu items, and `--wave` selects the `wave` item. A headless

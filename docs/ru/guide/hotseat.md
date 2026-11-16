@@ -1,4 +1,4 @@
-<!-- en-sha256: 40ba0d32550070dd8e061020fbca6eba5b2d7620f8f4a858f87351a3cd2bc49d -->
+<!-- en-sha256: 24134a0407da0ef51d8ee92c19b60b9977736c0d26c75cfc00c70c4897168988 -->
 
 # Хотсит
 
@@ -36,24 +36,7 @@
 Neon Rumble сажает игрока 1 на клавиатуру при открытии и читает обоих игроков каждый тик.
 Отсутствующий игрок получает пустую команду, а действие выхода освобождает место:
 
-<!-- snippet: games/neon-rumble/src/rumble_hotseat.cpp#hotseat-tick -->
-```cpp
-bool Hotseat::tick(uint32_t t, Players& out) {
-    engine_.drain();
-    lobby_.update(engine_.device());
-    for (uint32_t p = 0; p < out.size(); ++p) {
-        const int player = static_cast<int>(p);
-        const input::InputFrame& f = engine_.resolve(t, player);
-        out[p] = lobby_.present(player) ? command_of(engine_.buffer(player)) : PlayerCommand{};
-        if (lobby_.present(player) && f.action_pressed(LEAVE)) {
-            lobby_.leave(player);
-            out[p] = PlayerCommand{};
-        }
-    }
-    report(t);
-    return !lobby_.paused();
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_hotseat.cpp#L50-L64)
 <!-- /snippet -->
 
 | действие | игрок 1 | игрок 2 | пад, любой игрок |
@@ -92,15 +75,7 @@ present`; отключённый пад печатает `P2 lost the pad, pause
 ввод каждого места в команду его тела и оставляет всем остальным телам пустую команду; какую атаку
 значит нажатие, выбирает игра (см. [Тело и удары](bodies-and-hits.md#тик-драки)).
 
-<!-- snippet: games/neon-rumble/src/rumble_brawl.cpp#seat-step -->
-```cpp
-std::array<br::BrawlInput, br::SEATS> inputs{};
-for (uint32_t p = 0; p < br::SEATS; ++p) inputs[p] = players[p].input;
-br::step_seats(seats, pool, inputs, entry_points(*this));
-remember(*this, 0);
-std::array<br::Command, br::POOL_CAPACITY> commands{};
-br::seat_commands(seats, pool, inputs, commands);
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_brawl.cpp#L146-L151)
 <!-- /snippet -->
 
 ## Вход в идущий уровень
@@ -113,30 +88,7 @@ br::seat_commands(seats, pool, inputs, commands);
    до которой камера ещё может дойти;
 3. новое тело неуязвимо **120** тиков (`ENTRY_IMMUNE`), две секунды.
 
-<!-- snippet: games/neon-rumble/src/rumble_wave.cpp#wave-entry -->
-```cpp
-void Wave::entry(std::span<br::Body, br::SEATS> at, const br::DepthFloor& level_floor) const {
-    const br::DepthFloor floor = platform.reach(level_floor, level, waves.cleared);
-    const framework::scene::Checkpoint* cp = br::find_checkpoint(level, progress.checkpoint);
-    const framework::Vec2 lead{at[PLAYER].pos.x, at[PLAYER].pos.z};
-    for (br::Body& b : at) {
-        b.immune = ENTRY_IMMUNE;
-        if (cp == nullptr) continue;
-        const fix32 x = cp->mark.at.x + (b.pos.x - lead.x);
-        const fix32 z = framework::clamp_fix(cp->mark.at.y + (b.pos.z - lead.y), floor.band.z0, floor.band.z1);
-        if (!on_floor(floor, x, z)) continue;
-        b.pos.x = x;
-        b.pos.z = z;
-    }
-    const fix32 half = framework::max_fix(fix32{}, framework::graphics::view_zone_half(zone).x - fix32::from_int(ENTRY_MARGIN));
-    const fix32 lo = framework::max_fix(camera.center.x - half, floor.band.x0);
-    const fix32 hi = framework::min_fix(camera.center.x + half, floor.band.x1);
-    for (br::Body& b : at) {
-        const fix32 x = framework::clamp_fix(b.pos.x, lo, hi);
-        if (on_floor(floor, x, b.pos.z)) b.pos.x = x;
-    }
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_wave.cpp#L36-L56)
 <!-- /snippet -->
 
 Когда эта точка внутри platform-секции и уже занята тайлом или другим телом, движок ставит новичка в

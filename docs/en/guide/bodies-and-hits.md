@@ -60,22 +60,7 @@ of a brawler follows:
 Neon Rumble builds the commands of its two players in the game and hands the whole pool to the step.
 The strike of a player is picked from its buttons; enemies already have theirs from the AI:
 
-<!-- snippet: games/neon-rumble/src/rumble_brawl.cpp#brawl-step -->
-```cpp
-for (uint32_t i = 0; i < pool.count; ++i) {
-    const br::Body& b = pool.bodies[i];
-    if (b.team == 0 && b.kind < br::SEATS)
-        commands[i].strike = strike_of(players[b.kind].attack, kinds.moves[b.kind], b);
-}
-const br::BrawlWorld world{kinds.types, &floor, hit_rules, nullptr, nullptr, viewport.zone};
-if (!wave.on) {
-    br::step_brawl(pool, std::span<const br::Command>(commands.data(), pool.count), world, events);
-    return;
-}
-const uint32_t before = pool.count;
-wave.step(pool, seats, world, commands, events);
-remember(*this, before);
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_brawl.cpp#L154-L166)
 <!-- /snippet -->
 
 ## When a hit lands
@@ -159,7 +144,7 @@ Then one `move | <name> | hit0` .. `hit3` line per hit box of a move:
 The `adler` of Neon Rumble walks at 2 and 1, runs at 3, jumps at 6 with gravity 0.5, has depth 6,
 100 hp and the chain `jab jab kick`; its `jab` is `light`, damage 6, depth 8, hitstop 4, hitstun 10,
 knock 1 and 0 — see
-[`games/neon-rumble/fighters/adler.fighter`](../../../games/neon-rumble/fighters/adler.fighter):
+[`games/neon-rumble/fighters/adler.fighter`](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/fighters/adler.fighter):
 
 ```text
 move | jab | hit0
@@ -175,29 +160,5 @@ with a line of text, for example `unknown key 'speeed_x'`, `… is outside the r
 accepts`, `type must be light, heavy, launch, grab or throw`, `chain must name 1 to 8 moves` or
 `move 'jab' plays two clips`. Neon Rumble opens each fighter like this:
 
-<!-- snippet: games/neon-rumble/src/rumble_kinds.cpp#kind-open -->
-```cpp
-bool open_kind(const Level& level, const Fighter& f, br::Archetype& out, int32_t& hp) {
-    const std::string table = std::string(f.name) + "_fighter";
-    const uint8_t* data = nullptr;
-    size_t size = 0;
-    if (!read_table(level, table.c_str(), data, size)) return false;
-    br::FighterTable t;
-    if (!t.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: %s table: does not open\n", table.c_str());
-        return false;
-    }
-    if (std::string(t.sheet()) != f.name) {
-        std::fprintf(stderr, "neon-rumble: %s: sheet %s is not %s\n", table.c_str(), t.sheet(), f.name);
-        return false;
-    }
-    std::string error;
-    if (!br::make_archetype(t, f.clips, out, error)) {
-        std::fprintf(stderr, "neon-rumble: %s: %s\n", table.c_str(), error.c_str());
-        return false;
-    }
-    hp = static_cast<int32_t>(t.hp());
-    return true;
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_kinds.cpp#L17-L38)
 <!-- /snippet -->

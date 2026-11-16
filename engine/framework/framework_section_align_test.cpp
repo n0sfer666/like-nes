@@ -15,22 +15,18 @@
 #include "preset_bake.hpp"
 #include "preset_format.hpp"
 #include "presets.hpp"
-#include "profile_bake.hpp"
-#include "profile_format.hpp"
-#include "profile_read.hpp"
 
-// Выравнивание БАЗЫ у четырёх читателей zero-parse секций (аудит #21, A·2·6). Каждый принимает
+// Выравнивание БАЗЫ у трёх нейтральных читателей zero-parse секций (аудит #21, A·2·6). Каждый принимает
 // `const void*` и приводит его к заголовку со своим `alignof`, а выровненность держалась на
 // незаписанном контракте «payload бандла выровнен на PAYLOAD_ALIGN»: первый же вызывающий с буфером
 // со сдвигом получал бы невыровненное чтение — UB, на strict-align SIGBUS, — а голдены сходились бы.
 // Одна цель над модулями, а не строка в каждом refusal-тесте: дефект — одна и та же строка в четырёх
-// файлах, и утверждение о нём одно.
+// файлах, и утверждение о нём одно. Профиль движения принадлежит игровому kit и здесь не проверяется.
 namespace {
 
 namespace in = framework::input;
 namespace tl = framework::tilemap;
 namespace gr = framework::graphics;
-namespace ch = framework::character;
 
 int fails = 0;
 
@@ -40,12 +36,6 @@ const char* MAP =
     "map | field\ntile_size | 16\norigin | 0 | -32\nlegend | . | empty\nlegend | X | solid\n"
     "row | .X.\nrow | XXX\n";
 const char* ATLAS = "atlas | 64 | 32\nregion | first | 0 | 0 | 16 | 8 | 8 | 4\n";
-const char* PROFILE =
-    "profile | player\nmax_speed | 340\nground_accel | 2400\nground_decel | 3200\n"
-    "air_accel | 1600\nair_decel | 900\ngravity_rise | 1200\ngravity_fall | 2400\n"
-    "max_fall_speed | 900\njump_height | 64\nmin_jump_height | 16\ncoyote_ticks | 6\n"
-    "buffer_ticks | 6\ncorner_correction | 4\nground_snap | 8\nmax_slope | 1\nclimb_speed | 120\n"
-    "ladder_regrab_ticks | 8\n";
 
 // Секция кладётся по каждому сдвигу от 0 до `alignof` заголовка включительно, и открыться обязаны
 // ровно кратные. Оба конца — позитивный контроль: без нуля отказ на сдвиге 1 читался бы и как
@@ -82,7 +72,7 @@ int main(int argc, char** argv) {
     platform::Args utf8_argv(argc, argv);
     std::printf("section readers refuse a misaligned base\n");
 
-    std::vector<uint8_t> preset, map, atlas, profile;
+    std::vector<uint8_t> preset, map, atlas;
     in::PresetBakeError preset_err;
     const bool preset_ok = in::bake_presets(PRESET, preset, preset_err);
     check_shifts<in::PresetHeader, in::PresetTable>("preset", preset_ok, preset);
@@ -94,10 +84,6 @@ int main(int argc, char** argv) {
     gr::AtlasBakeError atlas_err;
     const bool atlas_ok = gr::bake_atlas(ATLAS, atlas, atlas_err);
     check_shifts<gr::AtlasHeader, gr::AtlasTable>("atlas", atlas_ok, atlas);
-
-    ch::ProfileBakeError profile_err;
-    const bool profile_ok = ch::bake_profiles(PROFILE, profile, profile_err);
-    check_shifts<ch::MoveHeader, ch::ProfileTable>("profile", profile_ok, profile);
 
     std::printf("framework-section-align: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;

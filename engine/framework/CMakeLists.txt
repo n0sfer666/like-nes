@@ -18,8 +18,7 @@ add_subdirectory(replay)
 add_subdirectory(scene)
 add_subdirectory(kinematic)
 
-# Выравнивание базы у ЧЕТЫРЁХ читателей секций (аудит #21, A·2·6) — одной целью над модулями:
-# дефект один и тот же строкой в каждом читателе, и цель на модуль утверждала бы его четырежды.
+# Одно утверждение выравнивания базы у нейтральных zero-parse читателей, без игровых форматов.
 add_executable(framework_section_align_test framework_section_align_test.cpp)
 target_link_libraries(framework_section_align_test PRIVATE framework_input framework_graphics
-  kit_platformer framework_character framework_tilemap platform_core)
+  framework_tilemap platform_core)

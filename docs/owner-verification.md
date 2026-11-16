@@ -2461,7 +2461,7 @@ machine, not about the wire.
    picture on B stutter, snap back, or slide? Rubber-banding on B is a rollback you can see — write
    down roughly how often and after what (a jump, a direction change, standing still).
 3. **The same two constants, now with a picture.** `PEER_PREDICT = 4` and `PEER_DEPTH = 8`
-   ([`platformer_peer.hpp`](../example_ugly_game/platformer_peer.hpp)): four ticks of prediction is
+   ([`platformer_peer.hpp`](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/example_ugly_game/platformer_peer.hpp)): four ticks of prediction is
    66 ms, chosen against a loopback whose latency is zero. They are the network analogue of the 500
    bodies spec #15 claimed and your run cut to 350 — numbers picked where the measurement was cheap,
    waiting for the machine that decides. Judge them against the `ping` figure you took at the start:

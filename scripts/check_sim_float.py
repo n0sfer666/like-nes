@@ -7,7 +7,7 @@ from pathlib import Path
 import py_utf8
 
 SIM_PATHS = ("engine/framework/scene", "engine/framework/touch",
-             "games/neon-rumble/sim", "games/kits/platformer", "engine/framework/core/ent_id.hpp", "engine/framework/core/world_rng.hpp",
+             "engine/framework/core/ent_id.hpp", "engine/framework/core/world_rng.hpp",
              "engine/framework/core/world_rng.cpp", "engine/framework/core/seats.hpp",
              "engine/framework/physics/seat_hash.hpp", "engine/framework/physics/seat_hash.cpp",
              "engine/framework/input/flick.hpp", "engine/framework/input/flick.cpp",
@@ -15,7 +15,7 @@ SIM_PATHS = ("engine/framework/scene", "engine/framework/touch",
              "engine/framework/physics/pendulum.hpp", "engine/framework/physics/pendulum.cpp",
              "engine/framework/depth", "engine/framework/hits", "engine/framework/kinematic",
              "engine/framework/graphics/camera_autoscroll.hpp", "engine/framework/graphics/camera_autoscroll.cpp")
-REQUIRED_DIR = "games/neon-rumble/sim"
+REQUIRED_DIR = "engine/framework/scene"
 EXTS = {".c", ".cc", ".cxx", ".cpp", ".h", ".hpp", ".inl"}
 MIN_FILES = 10
 RULES = (
@@ -63,9 +63,6 @@ def guards(files, paths):
 
 
 def in_sim(name):
-    # Файлы тестов кита используют float для диагностики и задания геометрии; тик — уровнем выше.
-    if under(name, "games/kits/platformer/tests"):
-        return False
     return any(under(name, p) for p in SIM_PATHS)
 
 
@@ -108,13 +105,9 @@ CASES = (
 )
 
 PATHS = (
-    ("кит в обходе", "games/kits/platformer/controller.cpp", True),
-    ("диагностика тестов кита не в обходе", "games/kits/platformer/tests/kit_platformer_test.cpp", False),
-    ("сосед tests не исключён", "games/kits/platformer/tests_extra/controller.cpp", True),
-    ("каталог движка в обходе", "engine/framework/depth/a.hpp", True),
-    ("каталог игры в обходе", "games/neon-rumble/sim/rumble_floor.cpp", True),
-    ("сосед каталога с общим префиксом не в обходе", "games/neon-rumble/simx/a.cpp", False),
-    ("оболочка игры не в обходе", "games/neon-rumble/src/rumble.cpp", False),
+    ("сцена движка в обходе", "engine/framework/scene/a.hpp", True),
+    ("сосед каталога с общим префиксом не в обходе", "engine/framework/scenes/a.cpp", False),
+    ("потребитель SDK не в обходе", "games/pilot/src/main.cpp", False),
     ("файловая запись в обходе", "engine/framework/core/seats.hpp", True),
     ("сосед файловой записи не в обходе", "engine/framework/core/fixmath.cpp", False),
     ("продолжение имени файловой записи не в обходе", "engine/framework/core/seats.hppx", False),

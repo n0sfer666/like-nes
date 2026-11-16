@@ -1,0 +1,21 @@
+# Read the host stamp without loading its targets into a cross-compiling project.
+function(like_nes_check_host_sdk prefix build error)
+  set(config "${prefix}/lib/cmake/like-nes/like-nesConfig.cmake")
+  set(stamp "")
+  if(EXISTS "${config}")
+    file(STRINGS "${config}" stamp REGEX "^set\\(_ln_(platform|build) ")
+  endif()
+  set(wanted "set(_ln_platform \"desktop\")" "set(_ln_build \"${build}\")")
+  set(tool "bin/assetc")
+  if(CMAKE_HOST_WIN32)
+    string(APPEND tool ".exe")
+  endif()
+  set(message "")
+  if(NOT stamp STREQUAL wanted OR NOT EXISTS "${prefix}/${tool}" OR
+      NOT EXISTS "${prefix}/share/like-nes/library.bundle")
+    string(CONCAT message "LIKE_NES_HOST_PREFIX '${prefix}' must be an installed desktop "
+      "like-nes SDK of build ${build}, with ${tool} and share/like-nes/library.bundle")
+  endif()
+  set(${error} "${message}" PARENT_SCOPE)
+  set(LIKE_NES_HOST_ASSETC "${prefix}/${tool}" PARENT_SCOPE)
+endfunction()

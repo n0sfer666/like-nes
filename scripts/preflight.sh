@@ -65,7 +65,10 @@ install_hint() {  # $1 brew-формула, $2 пакет dnf, $3 пакет apt
     else echo "$4"; fi
 }
 
-if command -v actionlint >/dev/null; then
+if ! compgen -G '.github/workflows/*.yml' >/dev/null &&
+    ! compgen -G '.github/workflows/*.yaml' >/dev/null; then
+    skip "actionlint" "в дереве SDK нет workflow"
+elif command -v actionlint >/dev/null; then
     # severity=warning: SC2086 (несплитящиеся "$VAR") в этом файле осознан — им собирается
     # командная строка, — а вот warning и выше означает реальный дефект скрипта.
     #
@@ -146,11 +149,6 @@ stage "Образ macOS: бандл, права, Info.plist, воспроизв�
 # тоже: инструмент пиннут в образе контейнера, а не в системе владельца.
 stage "AppImage: состав, AppRun, .desktop, \$ORIGIN, байт-равенство (#20)" \
     bash scripts/check_release_appimage.sh
-# Живой iOS-гейт локален; без Xcode/рантайма сам сообщает SKIP.
-stage "iOS-симулятор: стик и огонь держатся разом, отпускание огня не роняет стик" bash scripts/ios_sim_gate.sh
-stage "Android-эмулятор: Vulkan, cutout и два пальца в обеих landscape-ориентациях" \
-    bash scripts/android_emu_gate.sh
-
 # Диагностики компиляторов не совпадают: -Wformat-truncation есть у gcc и нет у clang, и именно
 # он поймал усечение snprintf, которое трижды прошло локальную сборку. Если gcc в системе есть —
 # третья конфигурация закрывает этот класс до CI.

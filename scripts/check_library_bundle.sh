@@ -1,32 +1,35 @@
 #!/usr/bin/env bash
-# `library.bundle` (спека #18) сверяется СТРОЖЕ, чем `game.bundle`: обе его секции пекутся чистыми
-# парсерами — таблица материалов и текст модуля, — ни tint, ни basisu им не нужно, поэтому он
-# перепекается целиком и сравнивается БАЙТ В БАЙТ. Без этого правка `library.mat` без перепекания
-# доезжает молча, а на бандле стоит живой прогон образца (гейт 9 спеки).
-#
-# Отдельным файлом по той же границе, что и `check_debug_golden.sh`: предмет у него свой —
-# `library.bundle`, — и в логе обязано стоять имя упавшей проверки, а не «что-то из трёх
-# разошлось». Зовётся напрямую (`bash scripts/check_library_bundle.sh`) и из этапа `bundle`.
+# Сверяет поставленный library.bundle с независимыми бейками, в том числе с CRLF.
 set -uo pipefail
+
+if [ "$#" -ne 2 ]; then
+    echo "usage: bash scripts/check_library_bundle.sh <assetc> <library.bundle>" >&2
+    exit 2
+fi
+assetc=$1
+bundle=$2
+[ "${assetc#/}" != "$assetc" ] || assetc=$PWD/$assetc
+[ "${bundle#/}" != "$bundle" ] || bundle=$PWD/$bundle
+cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
 rc=0
 tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
 # Печём из КОПИИ, а не из дерева: у `assetc --materials` был трёхаргументный вид, где третий путь
 # был выходом, и устаревший бинарь в `build-ci` дважды написал бандл ПОВЕРХ `sprite_effects.wgsl`.
 # Гейт при этом честно сообщал о расхождении — им же и вызванном. Копия отбирает у него право
 # портить то, что он проверяет.
 cp engine/material/library/library.mat engine/material/library/sprite_effects.wgsl \
     engine/light/library/lights.txt "$tmp/" || {
-    rm -rf "$tmp"; exit 1
+    exit 1
 }
-if ! build-ci/assetc --materials "$tmp/library.mat" "$tmp/sprite_effects.wgsl" \
+if ! "$assetc" --materials "$tmp/library.mat" "$tmp/sprite_effects.wgsl" \
         "$tmp/library.bundle" --lights "$tmp/lights.txt" >"$tmp/bake.txt"; then
     echo "  library.bundle не перепёкся — assetc --materials упал"
     cat "$tmp/bake.txt"
-    rm -rf "$tmp"
     exit 1
 fi
-if cmp -s "$tmp/library.bundle" example_ugly_game/assets/library.bundle; then
+if cmp -s "$tmp/library.bundle" "$bundle"; then
     echo "  library.bundle совпал с перепечённым"
 else
     echo "  library.bundle ОТСТАЛ от engine/material/library или engine/light/library"
@@ -60,10 +63,10 @@ else
     done
     if [ $eol_ok -eq 1 ]; then
         for v in lf crlf; do
-            if ! build-ci/assetc --materials "$tmp/$v-library.mat" "$tmp/$v-sprite_effects.wgsl" \
+            if ! "$assetc" --materials "$tmp/$v-library.mat" "$tmp/$v-sprite_effects.wgsl" \
                     "$tmp/$v.bundle" --lights "$tmp/$v-lights.txt" >/dev/null; then
                 echo "  library.bundle: перепекание из копии с $v упало"; rc=1
-            elif ! cmp -s "$tmp/$v.bundle" example_ugly_game/assets/library.bundle; then
+            elif ! cmp -s "$tmp/$v.bundle" "$bundle"; then
                 echo "  library.bundle зависит от концов строк ($v) — байты не функция содержимого"
                 rc=1
             fi
@@ -92,7 +95,7 @@ fi
 if [ -n "${checked:-}" ] && [ "${checked:-0}" -ge 1 ]; then
     python3 -c "import sys; l=open(sys.argv[1], encoding='utf-8').read().split(chr(10)); l.insert(9, 'let broken_here: f32 = ;'); open(sys.argv[2],'w',encoding='utf-8',newline='').write(chr(10).join(l))" \
         engine/material/library/sprite_effects.wgsl "$tmp/bad.wgsl"
-    if build-ci/assetc --materials "$tmp/library.mat" "$tmp/bad.wgsl" "$tmp/bad.bundle" \
+    if "$assetc" --materials "$tmp/library.mat" "$tmp/bad.wgsl" "$tmp/bad.bundle" \
             --lights "$tmp/lights.txt" >"$tmp/bad.txt" 2>&1; then
         echo "  БИТЫЙ ШЕЙДЕР ПРИНЯТ — валидация не отбивает несобираемый WGSL"
         rc=1
@@ -108,9 +111,8 @@ fi
 # Позитивный контроль ТЕМ ЖЕ сравнением: испорченная копия обязана быть отбита. Без него первая
 # же опечатка в пути делает гейт вечно зелёным — тот же класс, что ловит правило `vacuous-gate`.
 printf 'x' >> "$tmp/library.bundle"
-if cmp -s "$tmp/library.bundle" example_ugly_game/assets/library.bundle; then
+if cmp -s "$tmp/library.bundle" "$bundle"; then
     echo "  сравнение не отбивает испорченную копию — гейт зелен вакуумно"
     rc=1
 fi
-rm -rf "$tmp"
 exit $rc

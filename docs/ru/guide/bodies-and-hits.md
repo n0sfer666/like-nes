@@ -59,22 +59,7 @@
 Neon Rumble собирает команды двух игроков в игре и отдаёт шагу весь пул. Удар игрока выбирается по
 его кнопкам; у врагов он уже есть от ИИ:
 
-<!-- snippet: games/neon-rumble/src/rumble_brawl.cpp#brawl-step -->
-```cpp
-for (uint32_t i = 0; i < pool.count; ++i) {
-    const br::Body& b = pool.bodies[i];
-    if (b.team == 0 && b.kind < br::SEATS)
-        commands[i].strike = strike_of(players[b.kind].attack, kinds.moves[b.kind], b);
-}
-const br::BrawlWorld world{kinds.types, &floor, hit_rules, nullptr, nullptr, viewport.zone};
-if (!wave.on) {
-    br::step_brawl(pool, std::span<const br::Command>(commands.data(), pool.count), world, events);
-    return;
-}
-const uint32_t before = pool.count;
-wave.step(pool, seats, world, commands, events);
-remember(*this, before);
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_brawl.cpp#L154-L166)
 <!-- /snippet -->
 
 ## Когда удар попадает
@@ -157,7 +142,7 @@ Tiled](tiled-levels.md)). Манифест кладёт его в бандл т�
 `adler` из Neon Rumble ходит на 2 и 1, бегает на 3, прыгает на 6 при гравитации 0.5, глубина 6, 100
 hp и цепочка `jab jab kick`; его `jab` — `light`, урон 6, глубина 8, hitstop 4, hitstun 10, отброс 1
 и 0 — см.
-[`games/neon-rumble/fighters/adler.fighter`](../../../games/neon-rumble/fighters/adler.fighter):
+[`games/neon-rumble/fighters/adler.fighter`](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/fighters/adler.fighter):
 
 ```text
 move | jab | hit0
@@ -173,29 +158,5 @@ depth     | 8
 accepts`, `type must be light, heavy, launch, grab or throw`, `chain must name 1 to 8 moves` или
 `move 'jab' plays two clips`. Neon Rumble открывает каждого бойца так:
 
-<!-- snippet: games/neon-rumble/src/rumble_kinds.cpp#kind-open -->
-```cpp
-bool open_kind(const Level& level, const Fighter& f, br::Archetype& out, int32_t& hp) {
-    const std::string table = std::string(f.name) + "_fighter";
-    const uint8_t* data = nullptr;
-    size_t size = 0;
-    if (!read_table(level, table.c_str(), data, size)) return false;
-    br::FighterTable t;
-    if (!t.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: %s table: does not open\n", table.c_str());
-        return false;
-    }
-    if (std::string(t.sheet()) != f.name) {
-        std::fprintf(stderr, "neon-rumble: %s: sheet %s is not %s\n", table.c_str(), t.sheet(), f.name);
-        return false;
-    }
-    std::string error;
-    if (!br::make_archetype(t, f.clips, out, error)) {
-        std::fprintf(stderr, "neon-rumble: %s: %s\n", table.c_str(), error.c_str());
-        return false;
-    }
-    hp = static_cast<int32_t>(t.hp());
-    return true;
-}
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_kinds.cpp#L17-L38)
 <!-- /snippet -->

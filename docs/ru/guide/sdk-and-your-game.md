@@ -1,4 +1,4 @@
-<!-- en-sha256: 61834d789a0b6eb7290ab6cfba920b703ee6d3fb10e310b7d2f990a80ce0fa0d -->
+<!-- en-sha256: ca578f9aa9065e93e65f7a881bd38e2d354d20aacbf888ee1c22547db18722df -->
 
 # SDK и своя игра
 
@@ -48,8 +48,11 @@ cmake --install build-sdk-debug --config Debug --component sdk --prefix ../like-
 должны быть абсолютными: кросс-тулчейн не раскрывает относительный `like-nes_DIR`. Для
 iOS-симулятора:
 
+Сначала соберите и установите десктопный SDK из той же ревизии. Мобильный SDK
+копирует `library.bundle` из абсолютного пути `LIKE_NES_HOST_PREFIX`.
+
 ```sh
-cmake -S . -B build-sdk-ios-sim -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64
+cmake -S . -B build-sdk-ios-sim -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DLIKE_NES_HOST_PREFIX="/absolute/path/to/like-nes-sdk"
 cmake --build build-sdk-ios-sim --target like_nes_sdk
 cmake --install build-sdk-ios-sim --component sdk --prefix <ios prefix>
 bash scripts/rumble_tool.sh <desktop prefix> build-rumble-tool
@@ -70,53 +73,10 @@ macOS и Linux с пиннутым NDK). Он проверяет, что каж�
 
 Это весь файл сборки Neon Rumble:
 
-Общий список исходников — в [`sources.cmake`](../../../games/neon-rumble/sources.cmake).
+Общий список исходников — в [`sources.cmake`](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/sources.cmake).
 Мобильное приложение и его CPU-тест с моком хоста собирают один игровой код по этому списку.
 
-<!-- snippet: games/neon-rumble/CMakeLists.txt -->
-```cmake
-cmake_minimum_required(VERSION 3.21)
-project(neon_rumble CXX)
-
-find_package(like-nes 0.1 REQUIRED CONFIG)
-add_subdirectory(sim)
-
-include(${CMAKE_CURRENT_LIST_DIR}/sources.cmake)
-if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
-  like_nes_mobile_app(neon_rumble DISCOVERY SOURCES ${RUMBLE_MOBILE_SOURCES} ${RUMBLE_SOURCES}
-    ${RUMBLE_NETWORK_SOURCES} ${RUMBLE_NETWORK_UI_SOURCES}
-    NAME "Neon Rumble" ID com.likenes.neonrumble)
-  target_link_libraries(neon_rumble PRIVATE rumble_sim like-nes::engine like-nes::net_core like-nes::platform_discovery)
-else()
-  add_executable(neon_rumble src/main.cpp src/rumble_window.cpp src/rumble_window_host.cpp
-    src/rumble_window_bench.cpp src/rumble_keys.cpp src/rumble_pad_report.cpp
-    src/rumble_window_script.cpp src/rumble_shot.cpp
-    ${RUMBLE_SOURCES})
-  target_link_libraries(neon_rumble PRIVATE rumble_sim like-nes::engine like-nes::window)
-  target_sources(neon_rumble PRIVATE ${RUMBLE_NETWORK_SOURCES} ${RUMBLE_NETWORK_UI_SOURCES}
-    src/rumble_net_headless.cpp src/rumble_net_window.cpp)
-  target_link_libraries(neon_rumble PRIVATE like-nes::net_core like-nes::platform_discovery)
-  like_nes_add_game(neon_rumble)
-  include(tests/net-fixture.cmake)
-endif()
-include(${CMAKE_CURRENT_LIST_DIR}/frame_stats.cmake)
-rumble_frame_stats_sources(neon_rumble)
-# Бойцов печёт инструмент игры (спека #29, В2а). Мобильная сборка его не запускает — бинарь хоста
-# приходит готовым путём.
-if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
-  if(NOT RUMBLE_ASSETC)
-    message(FATAL_ERROR "neon_rumble: a mobile build bakes with the host's rumble_assetc; build it with "
-                        "'bash scripts/rumble_tool.sh <desktop-prefix> <dir>' and pass -DRUMBLE_ASSETC=<path it prints>")
-  endif()
-  like_nes_bake(neon_rumble MANIFEST game.manifest OUT game.bundle TOOL "${RUMBLE_ASSETC}")
-else()
-  add_subdirectory(tools)
-  like_nes_bake(neon_rumble MANIFEST game.manifest OUT game.bundle TOOL rumble_assetc)
-endif()
-if(TARGET like-nes::audio_device)
-  like_nes_bake(neon_rumble MANIFEST bench/frame-stats.manifest OUT frame-stats.bundle)
-endif()
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/CMakeLists.txt)
 <!-- /snippet -->
 
 - `find_package(like-nes 0.1 REQUIRED CONFIG)` принимает любой 0.1.x. Пока мажорная версия 0, API
@@ -186,36 +146,7 @@ cmake --build build-game
 `game.manifest` перечисляет, что попадает в `game.bundle`, по записи на строку. Поля каждой строки
 разделены `|`:
 
-<!-- snippet: games/neon-rumble/game.manifest -->
-```text
-# What like_nes_bake bakes into game.bundle (spec #24, B4-B5): one record per line,
-# texture|<name>|<pixel or hd>|<path from this directory>, level|<name>|tiled|<path>.tmj,
-# clips|<name>|aseprite|<path>.json (spec #24, B6) over a sheet that is a texture record by path.
-# A trailing |viewport on a level makes the bake prove its layers cover the viewport limit (B7).
-# font|<name>|bitmask|<path>.json bakes a glyph atlas and the fonts section, credits|<name>|<path>.txt
-# the credits section (B8b). fighter|<name>|<path>.fighter bakes a fighter table (spec #25, B2b).
-# Global viewport settings: positive integer sides, standard values add no bundle section.
-zone | 384 | 216
-zone_limit | 576 | 312
-touch | touch | layout | controls/touch.txt
-texture | street_tiles | pixel | assets/warped-city/tileset.png
-texture | sign_tiles | pixel | assets/warped-city/signs.png
-texture | sky | pixel | assets/warped-city/sky.png
-texture | far_city | pixel | assets/warped-city/buildings-bg.png
-texture | near_city | pixel | assets/warped-city/near-buildings-bg.png
-level | level1 | tiled | levels/level1.tmj | viewport
-texture | rainbird_sheet | pixel | assets/puffolotti/rainbird.png
-clips | rainbird | aseprite | assets/puffolotti/rainbird.json
-texture | banderas_sheet | pixel | assets/puffolotti/banderas.png
-clips | banderas | aseprite | assets/puffolotti/banderas.json
-texture | adler_sheet | pixel | assets/puffolotti/adler.png
-clips | adler | aseprite | assets/puffolotti/adler.json
-font | monogram | bitmask | assets/monogram/monogram-bitmap.json
-credits | credits | assets/credits.txt
-fighter | banderas_fighter | fighters/banderas.fighter
-fighter | rainbird_fighter | fighters/rainbird.fighter
-fighter | adler_fighter | fighters/adler.fighter
-```
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/game.manifest)
 <!-- /snippet -->
 
 | Запись | Поля | Что пропекает |

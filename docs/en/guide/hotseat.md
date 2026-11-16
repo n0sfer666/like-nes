@@ -36,24 +36,7 @@ the lobby never drops a seat on its own.
 Neon Rumble seats player 1 on the keyboard when it opens and reads both players every tick. A player
 that is not present gets an empty command, and the leave action frees the seat:
 
-<!-- snippet: games/neon-rumble/src/rumble_hotseat.cpp#hotseat-tick -->
-```cpp
-bool Hotseat::tick(uint32_t t, Players& out) {
-    engine_.drain();
-    lobby_.update(engine_.device());
-    for (uint32_t p = 0; p < out.size(); ++p) {
-        const int player = static_cast<int>(p);
-        const input::InputFrame& f = engine_.resolve(t, player);
-        out[p] = lobby_.present(player) ? command_of(engine_.buffer(player)) : PlayerCommand{};
-        if (lobby_.present(player) && f.action_pressed(LEAVE)) {
-            lobby_.leave(player);
-            out[p] = PlayerCommand{};
-        }
-    }
-    report(t);
-    return !lobby_.paused();
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_hotseat.cpp#L50-L64)
 <!-- /snippet -->
 
 | action | player 1 | player 2 | pad, either player |
@@ -93,15 +76,7 @@ the seat stays present. `seat_commands` then copies each seat's input into the c
 and leaves every other body with an empty command; which attack a press means is the game's choice
 (see [Bodies and hits](bodies-and-hits.md#the-tick-of-a-fight)).
 
-<!-- snippet: games/neon-rumble/src/rumble_brawl.cpp#seat-step -->
-```cpp
-std::array<br::BrawlInput, br::SEATS> inputs{};
-for (uint32_t p = 0; p < br::SEATS; ++p) inputs[p] = players[p].input;
-br::step_seats(seats, pool, inputs, entry_points(*this));
-remember(*this, 0);
-std::array<br::Command, br::POOL_CAPACITY> commands{};
-br::seat_commands(seats, pool, inputs, commands);
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_brawl.cpp#L146-L151)
 <!-- /snippet -->
 
 ## Joining a running level
@@ -114,30 +89,7 @@ left behind, the spawn point of the level is far out of view, so Neon Rumble mov
    inside the band of the street the camera may still reach;
 3. the new body is untouchable for **120** ticks (`ENTRY_IMMUNE`), two seconds.
 
-<!-- snippet: games/neon-rumble/src/rumble_wave.cpp#wave-entry -->
-```cpp
-void Wave::entry(std::span<br::Body, br::SEATS> at, const br::DepthFloor& level_floor) const {
-    const br::DepthFloor floor = platform.reach(level_floor, level, waves.cleared);
-    const framework::scene::Checkpoint* cp = br::find_checkpoint(level, progress.checkpoint);
-    const framework::Vec2 lead{at[PLAYER].pos.x, at[PLAYER].pos.z};
-    for (br::Body& b : at) {
-        b.immune = ENTRY_IMMUNE;
-        if (cp == nullptr) continue;
-        const fix32 x = cp->mark.at.x + (b.pos.x - lead.x);
-        const fix32 z = framework::clamp_fix(cp->mark.at.y + (b.pos.z - lead.y), floor.band.z0, floor.band.z1);
-        if (!on_floor(floor, x, z)) continue;
-        b.pos.x = x;
-        b.pos.z = z;
-    }
-    const fix32 half = framework::max_fix(fix32{}, framework::graphics::view_zone_half(zone).x - fix32::from_int(ENTRY_MARGIN));
-    const fix32 lo = framework::max_fix(camera.center.x - half, floor.band.x0);
-    const fix32 hi = framework::min_fix(camera.center.x + half, floor.band.x1);
-    for (br::Body& b : at) {
-        const fix32 x = framework::clamp_fix(b.pos.x, lo, hi);
-        if (on_floor(floor, x, b.pos.z)) b.pos.x = x;
-    }
-}
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_wave.cpp#L36-L56)
 <!-- /snippet -->
 
 When that point is inside a platform section and is already taken by a tile or by another body, the

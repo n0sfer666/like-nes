@@ -71,16 +71,7 @@ game's `assets/` to 30 MiB.
   game.
 - `credits.txt` has one line per pack, for the game to bake:
 
-<!-- snippet: games/neon-rumble/assets/credits.txt -->
-```text
-# Credits of the third-party assets, one pack per credit line.
-# Generated from LICENSES.toml by scripts/check_asset_licenses.py --write; do not edit.
-credit | chewbatrij | Chewbatrij | CC0-1.0 | https://opengameart.org/sites/default/files/punchingqueen_gfx.zip
-credit | monogram | Vinícius Menézio (@vmenezio) | CC0-1.0 | https://datagoblin.itch.io/monogram
-credit | puffolotti-bad-company | Puffolotti | CC0-1.0 | https://opengameart.org/content/bad-company-assorted-military-thugs-universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | puffolotti-up2 | Puffolotti | CC0-1.0 | https://opengameart.org/content/universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | warped-city | ansimuz | CC0-1.0 | https://opengameart.org/content/warped-city
-```
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/credits.txt)
 <!-- /snippet -->
 
 Neither file is edited by hand. The check compares them with what `--write` would produce, and a

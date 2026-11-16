@@ -15,7 +15,7 @@ nothing here assumes you have read them.
   - [First run](getting-started/first-run.md)
 - **Guide** — one subsystem per page. Every snippet is taken from a program in
   [`docs/examples/`](../examples/), which CI builds and runs on three operating systems, or from
-  the game in [`games/neon-rumble/`](../../games/neon-rumble/), which CI builds against the
+  the game in [`games/neon-rumble/`](https://github.com/n0sfer666/like-nes/tree/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble), which CI builds against the
   installed SDK on the same three.
   - [The tick and the schedule](guide/tick-and-schedule.md)
   - [Determinism and fixed-point arithmetic](guide/determinism.md)

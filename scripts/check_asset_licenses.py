@@ -31,10 +31,9 @@ def gate(root, write):
     from asset_licenses import audit
     from game_assets import asset_dirs
     dirs = asset_dirs(root)
-    # Обход, промахнувшийся мимо дерева, обязан отличаться от чистого прогона.
     if not dirs:
-        print(f"asset-licenses: FAIL — под {root}/games нет ни одного каталога assets/")
-        return 1
+        print("asset-licenses: N/A — в дереве SDK пока нет игровых assets/")
+        return 2 if write else 0
     bad = []
     for base in dirs:
         bad += [f"{base.relative_to(root).as_posix()}: {msg}" for _, msg in audit(base, write)]

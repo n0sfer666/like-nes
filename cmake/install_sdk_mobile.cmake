@@ -3,6 +3,26 @@
 # Префикс — один на платформу (ios-sim, ios-device, android-<abi>); assetc у него нет, бейк идёт
 # десктопным SDK машины сборки. Включается из install_sdk.cmake.
 
+include("${CMAKE_CURRENT_LIST_DIR}/sdk_host.cmake")
+set(LIKE_NES_HOST_PREFIX "" CACHE PATH "Installed desktop SDK of this build")
+set(host_build "${LIKE_NES_VERSION}+${LIKE_NES_GIT_HASH}")
+like_nes_check_host_sdk("${LIKE_NES_HOST_PREFIX}" "${host_build}" host_error)
+if(host_error)
+  message(FATAL_ERROR "${host_error}")
+endif()
+set(host_config "${LIKE_NES_HOST_PREFIX}/lib/cmake/like-nes/like-nesConfig.cmake")
+set(host_bundle "${LIKE_NES_HOST_PREFIX}/share/like-nes/library.bundle")
+set(copy_library "${CMAKE_CURRENT_LIST_DIR}/sdk_copy_library.cmake")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${host_config}")
+# Install reads the checked copy produced by this build. The host prefix can be updated
+# independently between build and install.
+add_custom_command(OUTPUT "${sdk_library_bundle}"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${sdk_bundle_dir}"
+  COMMAND "${CMAKE_COMMAND}" "-Dhost=${LIKE_NES_HOST_PREFIX}" "-Dbuild=${host_build}"
+    "-Dbundle=${sdk_library_bundle}" -P "${copy_library}"
+  DEPENDS "${host_config}" "${host_bundle}" "${copy_library}" "${CMAKE_CURRENT_LIST_DIR}/sdk_host.cmake"
+  VERBATIM)
+
 list(REMOVE_ITEM LIKE_NES_SDK_STATIC input_native glfw glfw3webgpu)
 list(APPEND LIKE_NES_SDK_STATIC like_nes_mobile)
 set(LIKE_NES_SDK_INC_ALLOWED "")
@@ -42,5 +62,6 @@ endforeach()
 string(APPEND LIKE_NES_SDK_EXTRA_DATA "set(_ln_licenses \"${sdk_license_names}\")\n")
 install(FILES ${LICENSE_FILES} DESTINATION share/like-nes/licenses COMPONENT sdk)
 install(FILES "${CMAKE_CURRENT_LIST_DIR}/sdk_config_mobile.cmake"
+              "${CMAKE_CURRENT_LIST_DIR}/sdk_host.cmake"
               "${CMAKE_CURRENT_LIST_DIR}/like_nes_mobile_app.cmake"
         DESTINATION "${SDK_CMAKE}" COMPONENT sdk)

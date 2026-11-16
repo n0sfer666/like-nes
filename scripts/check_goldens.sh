@@ -2,9 +2,8 @@
 # Продукты сборки против ЛИТЕРАЛОВ: три проверки, у каждой свой вопрос.
 #
 #   debug   — голден физики совпадает в Debug и в Release (инвариант 1 спеки #15);
-#   core    — восемь голденов ядра целы (гейт 2 спеки #11);
-#   bundle  — `game.bundle` сверен с исходниками по секциям без внешних инструментов, а
-#             `library.bundle` (спека #18) перепечён целиком и сверен байт в байт.
+#   core    — семь голденов ядра целы (гейт 2 спеки #11);
+#   bundle  — `library.bundle` (спека #18) сверен с независимым бейком.
 # Зовётся по ОДНОМУ имени (`check_goldens.sh debug|core|bundle`), как `tree_invariants.sh`: имя
 # упавшей проверки обязано быть в логе, иначе «что-то из трёх разошлось» приходится доразбирать
 # руками. `all` гоняет все три и не даёт первой упавшей скрыть остальные — то же основание, что у
@@ -46,7 +45,7 @@ check_hash() { # имя-цели ожидаемый-хеш [аргументы]
     return 1
 }
 
-# Восемь голденов гейта 2 спеки #11 — ЦЕЛИКОМ, а не только физика. Проверка заведена по конкретному
+# Семь голденов гейта 2 спеки #11 — ЦЕЛИКОМ, а не только физика. Проверка заведена по конкретному
 # промаху: правка округления в `fix32::operator*` (ядро, `engine/core/fixed.hpp`) сдвинула голден
 # ядра И голден ввода, а локально не сработало ничего — физический голден-то сошёлся. Красное на
 # трёх ОС за правку в общей арифметике — самый дорогой круг из тех, что этот файл существует, чтобы
@@ -59,7 +58,6 @@ core_goldens() {
     check_hash audio_golden 0x1b54dd84c4e9d75c || rc=1
     check_hash scene_roundtrip_test 0x2de54a36e54e0684 || rc=1
     check_hash achievements_test 0xe728fef199e87fc9 || rc=1
-    check_hash game_sim_test 0x32a094e89eacf2f2 || rc=1
     # Пекарь пишет бандл в текущий каталог, поэтому зовётся из временного: рабочее дерево обязано
     # остаться чистым — гейт 4 спеки #11 требует, чтобы локальный прогон не порождал `git status`.
     tmp=$(mktemp -d) || return 1
@@ -69,7 +67,7 @@ core_goldens() {
         rc=1
     }
     rm -rf "$tmp"
-    # Восьмой голден даёт `plugin_determinism_test`, и он собирается ЗДЕСЬ. Прежняя редакция путала
+    # Голден плагинов даёт `plugin_determinism_test`, и он собирается ЗДЕСЬ. Прежняя редакция путала
     # его с `plugin_wasm_test` — той цели действительно нужен wasmtime C-API из `deps/`, но она
     # утверждает не голден, а РАВЕНСТВО native и WASM на нём же. Из-за подмены восьмой голден не
     # проверялся локально вовсе, и перепин `fix32::operator*` в раунде #15 доехал незамеченным до
@@ -84,7 +82,7 @@ core_goldens() {
         echo "  plugin_gravity/plugin_wind не собраны"
         rc=1
     fi
-    # Названо вслух намеренно: «восемь голденов целы» и «native сошёлся с WASM» — разные
+    # Названо вслух намеренно: «семь голденов целы» и «native сошёлся с WASM» — разные
     # утверждения, и второе здесь не проверяется. CI проверяет его только на Linux под ASan/UBSan,
     # на macOS — владелец. Сценарий обоих гейтов — `docs/owner-verification.md`.
     echo "  native==WASM (plugin_wasm_test) и plugin_wasm_host_test здесь не проверяются:"
@@ -92,47 +90,9 @@ core_goldens() {
     return $rc
 }
 
-# `game.bundle` лежит в git готовым, и перепечь его ЦЕЛИКОМ негде, кроме машины владельца: текстурная
-# секция тянет tint и basisu. Секции, что пекутся чистыми парсерами, сверяются везде — без этого
-# правка input.txt, achievements.txt или movement.txt без перепекания доезжает молча, а на бандле
-# стоят и игра-образец, и sim-golden.
-# Код возврата не различает «всё сошлось» и «сверять было нечего»: выпади секция из таблицы секций ugly_assetc, бинарь
-# напечатает меньшее число и вернёт ноль. Поэтому ассертится строка вместе с числом — тем же
-# критерием, что в шаге CI.
 verify_bundle() {
-    local out
-    out=$(build-ci/ugly_assetc --verify-game example_ugly_game/assets example_ugly_game/assets/game.bundle) || {
-        printf '%s\n' "$out"
-        return 1
-    }
-    printf '%s\n' "$out"
-    case $out in
-        *"verify: PASS - 6 tool-free section(s)"*) ;;
-        *) echo "сверено не то число секций — таблица секций ugly_assetc разошлась с гейтом"; return 1 ;;
-    esac
-    # Второе утверждение о том же бандле, первым не заменяемое: `--verify-game` сверяет БАЙТЫ секции
-    # с перепечённым текстом («бандл отстал от исходника») и ЧИТАТЕЛЯ не запускает вовсе, а эти тесты
-    # читают секцию читателем и сверяют её с независимым ожиданием — `default_profile()` для профиля,
-    # разбор `tilemap.txt` для карты, `parse_atlas_file` для нарезки. Проверено сломанной
-    # реализацией: индексация флагов `x*h+y` краснит тест карты и оставляет `--verify-game` зелёным.
-    # Образец-платформер стоит среди них со своим утверждением: сверки выше судят ОДНУ секцию
-    # каждая, а он ПРОХОДИТ по уровню тем же контроллером, что и живая игра, — то есть ловит бандл,
-    # где обе секции по отдельности верны, а вместе уровень непроходим.
-    # Затем — анти-дрейф нарезки: у игры-образца регионы объявлены ДВАЖДЫ (`atlas.txt` в бандле
-    # и `game::set_regions()` в коде), и ни одна из сверок выше про их расхождение не знает — они
-    # обе судят бандл, а второй источник живёт в C++. И секция `touch` — путём мобильного шутера
-    # (`read_bundle_asset` + `read_layout`) против разбора `touch.txt`: без неё шутер не стартует.
-    local bin rc t all=0
-    for t in kit_platformer_bundle_test framework_tilemap_bundle_test game_platformer_sim_test \
-        framework_graphics_atlas_bundle_test game_atlas_regions_test game_touch_bundle_test; do
-        bin=$(find build-ci build-full -maxdepth 2 -type f \( -name "$t" -o -name "$t.exe" \) 2>/dev/null | head -1)
-        if [ -z "$bin" ]; then echo "$t не собран"; all=1; continue; fi
-        out=$("$bin" example_ugly_game/assets/game.bundle 2>&1); rc=$?
-        printf '%s\n' "$out"
-        { [ $rc -eq 0 ] && printf '%s\n' "$out" | grep -q ": PASS"; } || all=1   # статус наравне с грепом
-    done
-    bash scripts/check_library_bundle.sh || all=1
-    return $all
+    cmake --build build-ci --config Release --target like_nes_sdk_library || return 1
+    bash scripts/check_library_bundle.sh build-ci/assetc build-ci/sdk/Release/library.bundle
 }
 
 case ${1:-all} in

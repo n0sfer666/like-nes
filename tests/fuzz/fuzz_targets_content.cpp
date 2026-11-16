@@ -7,7 +7,6 @@
 #include "credits_read.hpp"
 #include "font_bake.hpp"
 #include "font_read.hpp"
-#include "rumble_fighter_fuzz.hpp"
 #include "fuzz_target.hpp"
 #include "text_layout.hpp"
 #include "touch_layout.hpp"
@@ -113,7 +112,6 @@ bool read_viewport(const uint8_t* data, size_t size) {
 const Target TARGETS[] = {
     {"fonts", seed_fonts, read_fonts},
     {"credits", seed_credits, read_credits},
-    {"fighter", seed_fighter, read_fighter},
     {"touch", seed_touch, read_touch},
     {"viewport", seed_viewport, read_viewport},
 };

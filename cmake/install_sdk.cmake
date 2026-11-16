@@ -25,13 +25,16 @@ if(NOT TARGET audio_device)
   list(REMOVE_ITEM LIKE_NES_SDK_HEADER_PATHS engine/audio/device.hpp)
 endif()
 set(sdk_third_party webgpu/webgpu.h webgpu/wgpu.h)
+set(sdk_bundle_dir "${CMAKE_BINARY_DIR}/sdk/$<CONFIG>")
+set(sdk_library_bundle "${sdk_bundle_dir}/library.bundle")
 add_custom_target(like_nes_sdk)
 if(LIKE_NES_MOBILE)
   include(${CMAKE_CURRENT_LIST_DIR}/install_sdk_mobile.cmake)
 else()
   include(${CMAKE_CURRENT_LIST_DIR}/install_sdk_desktop.cmake)
 endif()
-add_dependencies(like_nes_sdk ${LIKE_NES_SDK_STATIC})
+add_custom_target(like_nes_sdk_library ALL DEPENDS "${sdk_library_bundle}")
+add_dependencies(like_nes_sdk like_nes_sdk_library ${LIKE_NES_SDK_STATIC})
 
 # Заголовки движка подключают друг друга голым именем, поэтому каждый `#include "x"` в
 # поставленном заголовке обязан найтись среди поставленных — иначе игра против префикса не
@@ -90,7 +93,7 @@ foreach(tgt IN LISTS LIKE_NES_SDK_STATIC)
           CONFIGURATIONS Debug COMPONENT sdk)
 endforeach()
 
-install(FILES "${CMAKE_SOURCE_DIR}/example_ugly_game/assets/library.bundle"
+install(FILES "${sdk_library_bundle}"
         DESTINATION share/like-nes COMPONENT sdk)
 
 # stb в списке, хотя не поставляется: render_core отдаёт его каталог PUBLIC ради своего TU, а

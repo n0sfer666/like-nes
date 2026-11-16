@@ -1,12 +1,10 @@
-// Цели гейта 9 из framework'а: пресеты ввода, тайловая карта, атлас и профиль движения. Четыре
-// zero-parse читателя секций — те самые, чьё выравнивание закрывала A·2·6; здесь предмет другой,
+// Цели гейта 9 из framework'а: пресеты ввода, тайловая карта и атлас. Три
+// zero-parse читателя секций — те самые, чьё выравнивание закрывает A·2·6; здесь предмет другой,
 // содержимое после успешного `open()`.
 #include <cstring>
 #include <optional>
 #include <vector>
 
-#include "profile_bake.hpp"
-#include "profile_read.hpp"
 #include "atlas_bake.hpp"
 #include "atlas_read.hpp"
 #include "preset_bake.hpp"
@@ -21,7 +19,6 @@ namespace {
 namespace in = framework::input;
 namespace tl = framework::tilemap;
 namespace gr = framework::graphics;
-namespace ch = framework::character;
 
 // Исходники — те же наименьшие законные манифесты, что у гейта выравнивания секций. Мелкое семя
 // здесь ПРЕИМУЩЕСТВО: мутатор ходит по всей длине, и байты заголовка получают свою долю правок,
@@ -31,12 +28,6 @@ const char* const MAP_SRC =
     "map | field\ntile_size | 16\norigin | 0 | -32\nlegend | . | empty\nlegend | X | solid\n"
     "row | .X.\nrow | XXX\n";
 const char* const ATLAS_SRC = "atlas | 64 | 32\nregion | first | 0 | 0 | 16 | 8 | 8 | 4\n";
-const char* const PROFILE_SRC =
-    "profile | player\nmax_speed | 340\nground_accel | 2400\nground_decel | 3200\n"
-    "air_accel | 1600\nair_decel | 900\ngravity_rise | 1200\ngravity_fall | 2400\n"
-    "max_fall_speed | 900\njump_height | 64\nmin_jump_height | 16\ncoyote_ticks | 6\n"
-    "buffer_ticks | 6\ncorner_correction | 4\nground_snap | 8\nmax_slope | 1\nclimb_speed | 120\n"
-    "ladder_regrab_ticks | 8\n";
 
 // --- пресеты ввода (LNFI) ---
 
@@ -131,34 +122,10 @@ bool read_atlas(const uint8_t* data, size_t size) {
     return true;
 }
 
-// --- профиль движения (LNFM) ---
-
-std::vector<uint8_t> seed_profiles() {
-    std::vector<uint8_t> bytes;
-    ch::ProfileBakeError err;
-    ch::bake_profiles(PROFILE_SRC, bytes, err);
-    return bytes;
-}
-
-bool read_profiles(const uint8_t* data, size_t size) {
-    ch::ProfileTable t;
-    if (!t.open(data, size)) return false;
-    for (uint32_t i = 0; i < t.count(); ++i) {
-        const char* pname = t.name(i);
-        consume_str(pname);
-        ch::MoveProfile prof{};
-        if (t.at(i, prof)) consume_all(prof.max_speed.raw, prof.gravity_fall.raw);
-        ch::MoveProfile by_name{};
-        if (pname != nullptr && t.find(pname, by_name)) consume(by_name.max_speed.raw);
-    }
-    return true;
-}
-
 const Target TARGETS[] = {
     {"input-presets", seed_presets, read_presets},
     {"tilemap", seed_maps, read_maps},
     {"atlas", seed_atlas, read_atlas},
-    {"move-profile", seed_profiles, read_profiles},
 };
 
 } // namespace
