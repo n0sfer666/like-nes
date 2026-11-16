@@ -395,17 +395,20 @@ paper lantern: #5a2a14 #8f4419 #c86b1f #f0a03a #ffd27a
 
 ## 7. Материал дороги
 
-Приложить: `style/style-ref.png`. Ответ — `village/road-swatch.png`.
+Приложить `style/style-ref.png` и фотографию дороги Клебера Варежана Филью. Ответ сохранить как
+`village/road-swatch.png`. [Горная грунтовая дорога, CC0](https://commons.wikimedia.org/wiki/File:Winding_dirt_path_in_a_mountain_village_%28Unsplash%29.jpg)
 
 ```text
-Pixel art texture swatch for a side-scrolling game, in exactly the style of the attached style
-reference: packed dirt road with small stones, seen from the side and slightly from above. One
-square image completely filled with the material, no objects, no edges, no horizon, no text.
-Flat even lighting from the left, no strong shadows. The pattern repeats without visible seams.
-True low-resolution pixel art: every pixel the same size, hard edges, no anti-aliasing, stepped
-shading, no gradients, no blur.
-Use only these colours, each list from dark to light:
-dirt: #3a2418 #5c3a22 #8a5a2e #b9853f #e0b45c
-shadows between stones: #1a1c2c #2c3350 #3f4a6e #5b6b8c
-stones: #2a2a33 #555566 #8f93a3 #d0d4dc
+Pixel art road layer for a side-scrolling game. Match the style reference and use the photograph
+for the broad surface and clear grassy shoulders. Draw a single horizontal strip of packed dirt
+from the left edge of the canvas to the right, seen from the side and slightly from above.
+Keep the middle calm, with broad low-contrast patches of muted gray-brown earth. Draw narrow
+uneven verges on both sides, a little wider in the foreground, with sparse stones and tufts.
+Match the left and right cross sections at the same height for horizontal tiling. Fill the space
+above and below the strip with pure magenta #ff00ff. Keep even dawn light, a single hard pixel grid
+and stepped shading. No paving, grid decoration, horizon, buildings, props, cast shadows or text.
+Use these colours, each list from dark to light:
+dirt: #6b6358 #817769 #968b7c #a99d8d #b9ad9d
+verges: #1f2e2a #2f4a3a #4c6b45 #7a9356
+stones: #555566 #8f93a3
 ```

@@ -1,7 +1,7 @@
 # Owner verification: the gates a runner cannot close
 
-**27 of the 41 gates below are closed**, and each closed one carries the run that closed it, with the
-evidence. The other 14 stay here as the procedure, because each needs a machine a CI runner is not: a
+**28 of the 41 gates below are closed**, and each closed one carries the run that closed it, with the
+evidence. The other 13 stay here as the procedure, because each needs a machine a CI runner is not: a
 real desktop session, a real GPU driver, a real gamepad, a second box on the same network, a box that
 never built this tree.
 
@@ -58,12 +58,13 @@ ones closed before it (§18, §20, §21) keep their steps as they were run; re-r
 | The resim bench on the weakest phone: an 8-tick rollback every frame at the umbrella budget, and the scenario hashes of CI on the phone | [#25](../.context/specs/2026-10-05-brawl-framework.md) 14 | **the slowest phone you own**, iOS or Android | — | `games/neon-rumble/sim/*`, `games/neon-rumble/sim/*`, `engine/framework/input/action_buffer.*`, `engine/framework/rollback/*`, `games/neon-rumble/src/rumble_mobile.cpp`, `games/neon-rumble/src/rumble_bench.*`, `platform/mobile/mobile_host.hpp`, `platform/ios/host.mm`, `platform/android/android_host.cpp`, `platform/ios/view.mm`, `platform/android/native_main.cpp`, `platform/mobile/resim_bench.cmake`, `scripts/mobile_bench.sh`, `engine/framework/hits/*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Two players in hotseat go through level 1 of `--wave`: both arenas with their two-player waves, a knock-out of each back on the checkpoint, the platform section with the belt, and P2 leaving and joining again inside it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 15 | **any one** with a screen, a keyboard with a numpad and, if you have one, a pad | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/sim/seat_*`, `games/neon-rumble/sim/section_*`, `games/neon-rumble/sim/stage_*`, `games/neon-rumble/sim/wave_*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Neon Rumble on a real Android phone, built against the mobile SDK prefix: it starts, Home and back re-attach the surface to the same fight, and it is the desktop's fight | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 1 | **an Android phone**, Android 10 or newer | — | `platform/android/*`, `platform/mobile/*`, `games/neon-rumble/src/rumble_mobile.*`, `games/neon-rumble/src/rumble_demo.*`, `cmake/like_nes_mobile_app.cmake`, `scripts/android_rumble.sh` |
-| The pilot art goes through its own package: one style, the monk at 96 px and the bandit at 104 px in one cell each, three bandit palettes by ramps only, one background screen tiling by x | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 1 | **any one** with Pixelorama 1.2.3 and ChatGPT Images | — | `docs/art/*` |
+| The pilot art goes through its own package: one style, the monk at 96 px and the bandit at 104 px in one cell each, three bandit palettes by ramps only, one background screen tiling by x | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 1 | **any one** with Pixelorama 1.2.3 and ChatGPT Images | 2026-11-16 (macOS, §37) | `docs/art/*` |
 | The five touch buttons are reachable while walking level 1 with both thumbs, in both landscapes, and no hold survives rotation or backgrounding | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 2 | **a physical phone** with interactive Neon Rumble | — | `games/neon-rumble/controls/touch.txt`, `games/neon-rumble/src/rumble_touch*`, `games/neon-rumble/src/rumble_mobile*`, `platform/ios/*`, `platform/android/*` |
 | Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | — | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
 | Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | — | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
 
-The lit frame (§12) closed on 2026-11-10 on macOS after moving the blue fill outside the disc and
+The pilot art (§37) closed on 2026-11-16. The owner accepted the road and confirmed the
+horizontal joins in Pixelorama Tile Mode. The lit frame (§12) closed on 2026-11-10 on macOS after moving the blue fill outside the disc and
 capturing a new Metal reference. Before it, twelve gates of #25 (§22–§28, §30–§33, §35) closed
 on 2026-10-20 on macOS. The owner had passed their windows by eye on 2026-10-19, and `make owner`
 added the machine half, with 17 scenarios against the headless run, their expect and absent lines
@@ -4847,7 +4848,21 @@ of the hand steps from `logcat -s like-nes`.
 
 ## 37. Gate 1 of #29 — the pilot art through its prompt package
 
-<!-- gate: open | Pixelorama 1.2.3 и ChatGPT Images: пройти шаги 0–11 docs/art/workflow.md с промптами docs/art/prompts.md — лист стиля, model sheet монаха (96 px) и рядового (104 px), ключи и in-betweens пилотных клипов в порядке раскладки docs/art/clips.md, три палитры рядового заменой 8 тонов swap-*, один экран фона деревни, лист рядами по 10 и .sheet с боксами, бейк assetc + clip_dump (60 строк у монаха, 32 у рядового); прислать monk.png/.sheet, bandit.png/.sheet, вывод clip_dump, три варианта рядового рядом, планы деревни, журнал генераций и промпты, которые пришлось менять, с правкой -->
+<!-- gate: closed 2026-11-16 -->
+
+> **Closed 2026-11-16** on macOS (Apple M3 Pro) with Pixelorama 1.2.3 and ChatGPT Images. The owner
+> approved the character designs, the revised mountain dirt road and its five soil tones. With
+> Sky hidden, the owner checked the village in **Tiled In X Axis** and reported no visible joins.
+> The edge columns matched for each of the five repeating layers.
+>
+> The sheets have 192×192 cells, ten columns, and sizes 1920×1152 and 1920×768. Strict
+> `assetc` built two assets for each character. The monk bundle hash is `0xd38a831d382ffe56` and
+> `clip_dump` reported 60 cells. The bandit bundle hash is `0x793b556e23d4f9d7` and
+> `clip_dump` reported 32 cells. The three bandit palettes share one index map and change the
+> eight `swap-*` entries. Sprite sheet exports from RGBA copies matched the indexed projects
+> pixel for pixel. The road reassembles from 16×16 cells and the 640×360 village export matched its
+> six-layer composition. The source projects, exports and generation log are in the owner's
+> pilot art folder, as specified by the [workflow](art/workflow.md).
 
 B1 of spec #29 is not code: it is the package in [`docs/art/`](art/README.md) that takes the pilot's
 art from a style sheet to a sprite sheet the bake reads. Its prompts sit in
@@ -4938,7 +4953,7 @@ transport for each run.
 
 ## Beyond the gates
 
-The gates above are what the ADRs waited on. 27 of the 41 are closed, and the open 14 are listed by
+The gates above are what the ADRs waited on. 28 of the 41 are closed, and the open 13 are listed by
 `scripts/owner_check.sh`, which reads the marks under the headings above rather than repeating them.
 Of the two of spec #22, §14 lost its blocker on 2026-09-04 and now waits only for a second machine.
 A machine with a screen, speakers and a pad can
