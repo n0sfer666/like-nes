@@ -8,12 +8,11 @@ import py_utf8
 
 SIM_PATHS = ("engine/framework/scene", "engine/framework/touch",
              "engine/framework/core/ent_id.hpp", "engine/framework/core/world_rng.hpp",
-             "engine/framework/core/world_rng.cpp", "engine/framework/core/seats.hpp",
-             "engine/framework/physics/seat_hash.hpp", "engine/framework/physics/seat_hash.cpp",
+             "engine/framework/core/world_rng.cpp",
              "engine/framework/input/flick.hpp", "engine/framework/input/flick.cpp",
              "engine/framework/input/action_buffer.hpp", "engine/framework/input/action_buffer.cpp",
              "engine/framework/physics/pendulum.hpp", "engine/framework/physics/pendulum.cpp",
-             "engine/framework/depth", "engine/framework/hits", "engine/framework/kinematic",
+             "engine/framework/kinematic",
              "engine/framework/graphics/camera_autoscroll.hpp", "engine/framework/graphics/camera_autoscroll.cpp")
 REQUIRED_DIR = "engine/framework/scene"
 EXTS = {".c", ".cc", ".cxx", ".cpp", ".h", ".hpp", ".inl"}
@@ -108,9 +107,9 @@ PATHS = (
     ("сцена движка в обходе", "engine/framework/scene/a.hpp", True),
     ("сосед каталога с общим префиксом не в обходе", "engine/framework/scenes/a.cpp", False),
     ("потребитель SDK не в обходе", "games/pilot/src/main.cpp", False),
-    ("файловая запись в обходе", "engine/framework/core/seats.hpp", True),
+    ("файловая запись в обходе", "engine/framework/core/ent_id.hpp", True),
     ("сосед файловой записи не в обходе", "engine/framework/core/fixmath.cpp", False),
-    ("продолжение имени файловой записи не в обходе", "engine/framework/core/seats.hppx", False),
+    ("продолжение имени файловой записи не в обходе", "engine/framework/core/ent_id.hppx", False),
 )
 
 
@@ -131,9 +130,9 @@ def selftest(verbose=True):
             print(f"  {'ok' if ok else 'FAIL'}: путь — {name}")
     alone = (REQUIRED_DIR,)
     refusals = (("пустой обход", {}, alone),
-                ("нет каталога sim", {f"engine/framework/depth/f{i}.hpp": "fix32 x;\n" for i in range(MIN_FILES)}, alone),
+                ("нет каталога scene", {f"engine/framework/scenes/f{i}.hpp": "fix32 x;\n" for i in range(MIN_FILES)}, alone),
                 ("fix32 только в комментариях", {k: "// fix32\n" for k in FILLER}, alone),
-                ("запись SIM_PATHS без файлов", dict(FILLER), (REQUIRED_DIR, "engine/framework/core/seats.hpp")))
+                ("запись SIM_PATHS без файлов", dict(FILLER), (REQUIRED_DIR, "engine/framework/core/ent_id.hpp")))
     for name, files, paths in refusals:
         ok = bool(guards(files, paths))
         fails += 0 if ok else 1

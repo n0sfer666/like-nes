@@ -23,10 +23,6 @@ void rgba_texture(std::vector<uint8_t>&& rgba, uint32_t w, uint32_t h, const cha
 bool shader(const codec::Tools& t, const std::string& src, const char* name, const std::string& ep,
             uint32_t stage, std::vector<AssetInput>& out);
 bool audio(const std::string& src, const char* name, bool loop, std::vector<AssetInput>& out);
-bool achievements(const std::string& src, std::vector<AssetInput>& out);
-bool input_presets(const std::string& src, std::vector<AssetInput>& out);
-bool tilemap(const std::string& src, std::vector<AssetInput>& out);
-bool atlas_regions(const std::string& src, std::vector<AssetInput>& out);
 bool materials(const std::string& src, const std::string& wgsl_src,
                std::vector<AssetInput>& out);
 bool lights(const std::string& src, std::vector<AssetInput>& out);
@@ -37,7 +33,6 @@ bool credits(const char* name, std::span<const framework::core::CreditSrc> credi
              std::string& error);
 bool touch(const char* name, const framework::touch::Layout& layout, std::vector<AssetInput>& out,
            std::string& error);
-bool touch_layout(const std::string& src, std::vector<AssetInput>& out);
 void push_table(const char* name, std::vector<uint8_t>&& table, std::vector<AssetInput>& out);
 void report(const char* section, const std::string& src, int line, const std::string& message);
 void bulk(const char* name, std::vector<AssetInput>& out);

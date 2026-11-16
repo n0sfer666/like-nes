@@ -1,11 +1,12 @@
 #include <cstdio>
 #include "action_map.hpp"
 #include "codes.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 
 // Экранный тач в ядре ввода (спека #26 В2а): кнопки и ось стика — источники карты, как у пада, но
 // устройство одно на экран, поэтому два игрока на таче — отказ, а не тихое удвоение.
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 static const Source TOUCH_A{SourceKind::TouchButton, c::TouchA, 1};
@@ -15,8 +16,8 @@ static RawEvent ev(RawKind k, uint16_t code, int32_t value = 0) { return {k, Dev
 
 static ActionLayout touch_layout() {
     ActionLayout l;
-    l.bind(A_Jump, TOUCH_A);
-    l.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
+    l.bind(A_Primary, TOUCH_A);
+    l.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
     l.bind_axis(AX_MoveX, STICK_X, {}, fix32{}, 0);
     l.bind_axis(AX_MoveY, {SourceKind::TouchAxis, c::StickY, -1}, {}, fix32{}, 0);
     return l;
@@ -35,7 +36,7 @@ static bool test_touch_reaches_its_player_only() {
     if (!m.assign_player(1, PlayerAssign{.use_kbd_mouse = true})) return false;
     DeviceState d;
     d.apply(ev(RawKind::TouchButtonDown, c::TouchA));
-    return m.resolve(d, 0, 1, 0).action_held(A_Jump) && !m.resolve(d, 1, 1, 0).action_held(A_Jump);
+    return m.resolve(d, 0, 1, 0).action_held(A_Primary) && !m.resolve(d, 1, 1, 0).action_held(A_Primary);
 }
 
 static bool test_stick_axis_keeps_sign() {
@@ -66,7 +67,7 @@ static bool test_pad_and_touch_together() {
     pad.apply({RawKind::PadButtonDown, DeviceKind::Gamepad, 2, static_cast<uint16_t>(c::PadA), 0, 0});
     DeviceState touch;
     touch.apply(ev(RawKind::TouchButtonDown, c::TouchA));
-    return m.resolve(pad, 0, 1, 0).action_held(A_Jump) && m.resolve(touch, 0, 1, 0).action_held(A_Jump);
+    return m.resolve(pad, 0, 1, 0).action_held(A_Primary) && m.resolve(touch, 0, 1, 0).action_held(A_Primary);
 }
 
 static bool test_release_and_focus_clear_touch() {

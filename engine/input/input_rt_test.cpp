@@ -5,7 +5,7 @@
 #include "action_map.hpp"
 #include "codes.hpp"
 #include "input_engine.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 #include "platform_noinline.hpp"
 
 // Гейт #3 (спека #4): горячий путь дренажа+коалесценции @tick — БЕЗ heap-аллокаций (пулы/
@@ -22,12 +22,13 @@ PLATFORM_NOINLINE void operator delete(void* p, std::size_t) noexcept { std::fre
 PLATFORM_NOINLINE void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 static ActionMap make_map() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, c::Space, 1});
-    l.bind(A_Fire, {SourceKind::PadButton, c::PadB, 1});
+    l.bind(A_Primary, {SourceKind::Key, c::Space, 1});
+    l.bind(A_Secondary, {SourceKind::PadButton, c::PadB, 1});
     l.bind_axis(AX_MoveX, {SourceKind::Key, c::D, 1}, {SourceKind::Key, c::A, 1}, fix32{}, 0);
     ActionMap m;
     PlayerAssign pa; pa.use_kbd_mouse = true; pa.pad_slot = 0;
@@ -59,8 +60,8 @@ int main() {
     InputFrame f1 = e2.begin_tick(1);
     e2.post({RawKind::DeviceDisconnected, DeviceKind::Gamepad, 0, 0, 0, 2});
     InputFrame f2 = e2.begin_tick(2);
-    bool unplug_ok = f1.action_held(A_Fire) && f1.action_pressed(A_Fire) &&
-                     !f2.action_held(A_Fire) && f2.action_released(A_Fire);
+    bool unplug_ok = f1.action_held(A_Secondary) && f1.action_pressed(A_Secondary) &&
+                     !f2.action_held(A_Secondary) && f2.action_released(A_Secondary);
 
     // --- Устойчивость 2: потеря фокуса → все held kbd released ---
     InputEngine e3(m);
@@ -68,7 +69,7 @@ int main() {
     InputFrame g1 = e3.begin_tick(1);
     e3.post({RawKind::FocusLost, DeviceKind::None, 0, 0, 0, 2});
     InputFrame g2 = e3.begin_tick(2);
-    bool focus_ok = g1.action_held(A_Jump) && !g2.action_held(A_Jump) && g2.action_released(A_Jump);
+    bool focus_ok = g1.action_held(A_Primary) && !g2.action_held(A_Primary) && g2.action_released(A_Primary);
 
     // --- Устойчивость 3: unmapped-код + OOB slot/axis → без эффекта, без crash (ASan verifies) ---
     InputEngine e4(m); e4.device().pad_connected[0] = true;

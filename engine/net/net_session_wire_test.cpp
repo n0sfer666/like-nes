@@ -47,6 +47,26 @@ void lobby_codec() {
     require(!encode_lobby(offer, d), "distinct directional keys");
 }
 
+void legacy_settings_refusals() {
+    LobbyFrame reject;
+    reject.kind = LobbyKind::Reject;
+    reject.attempt[0] = 1;
+    reject.proof[0] = 2;
+    reject.refusal = Refusal::Settings;
+    Datagram datagram;
+    require(encode_lobby(reject, datagram) && datagram.bytes[datagram.size - 1] == 6,
+            "settings refusal retains its v1 code");
+    LobbyFrame decoded;
+    for (uint8_t reason = 3; reason <= 5; ++reason) {
+        datagram.bytes[datagram.size - 1] = reason;
+        require(decode_lobby({datagram.bytes, datagram.size}, decoded) && decoded == reject,
+                "legacy settings refusal maps to Settings");
+    }
+    datagram.bytes[datagram.size - 1] = 7;
+    require(!decode_lobby({datagram.bytes, datagram.size}, decoded) && decoded == reject,
+            "local timeout cannot be decoded as a peer refusal");
+}
+
 void session_codec() {
     const Endpoint guest{ADDRESS_LOOPBACK, 4141}, host{ADDRESS_LOOPBACK, 4142};
     SessionKey host_key{guest}, guest_key{host};
@@ -152,6 +172,7 @@ void admission() {
 
 int main() {
     lobby_codec();
+    legacy_settings_refusals();
     session_codec();
     entropy();
     admission();

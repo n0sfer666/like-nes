@@ -36,7 +36,7 @@ std::optional<Datagram> PeerPath::packet(Kind kind, uint64_t serial) const {
     Datagram out;
     Writer w(out.bytes, sizeof(out.bytes));
     w.u32(PATH_MAGIC);
-    w.u16(MATCH_VERSION);
+    w.u16(SESSION_VERSION);
     w.u8(static_cast<uint8_t>(kind));
     w.u8(static_cast<uint8_t>(key_.local_role));
     w.bytes(key_.session.data(), key_.session.size());
@@ -55,7 +55,7 @@ bool PeerPath::open(std::span<const uint8_t> bytes, Kind& kind, uint64_t& serial
     uint16_t version = 0;
     uint8_t type = 0, role = 0;
     Token session{}, token{};
-    if (!r.u32(&magic) || magic != PATH_MAGIC || !r.u16(&version) || version != MATCH_VERSION ||
+    if (!r.u32(&magic) || magic != PATH_MAGIC || !r.u16(&version) || version != SESSION_VERSION ||
         !r.u8(&type) || !r.u8(&role) || role != static_cast<uint8_t>(peer) ||
         !r.bytes(session.data(), session.size()) || session == Token{} || session != key_.session ||
         !r.bytes(token.data(), token.size()) || token == Token{} || token != key_for(key_, peer) ||

@@ -2,80 +2,12 @@
 
 #include <algorithm>
 
-#include "ach_bake.hpp"
-#include "atlas_bake.hpp"
-#include "preset_bake.hpp"
-#include "map_bake.hpp"
 #include "light_bake.hpp"
 #include "material_bake.hpp"
-#include "baker_guid.hpp"
-#include "format.hpp"
 #include "platform_fs.hpp"
 
-// Пекари zero-parse таблиц: текстовый исходник → байты, которые рантайм читает прямо из
-// mmap-региона, без парсинга. От соседей по `bakers.cpp` они отличаются тем, что внешних кодеков не
-// зовут вовсе, — и ровно поэтому именно эти секции сверяет `ugly_assetc --verify-game` на трёх ОС.
 namespace asset::bakers {
 
-// Достижения (спека #10): текстовый исходник → zero-parse таблица в бандле.
-// Рантайм читает её из mmap-региона без парсинга; guid = fnv1a("achievements").
-bool achievements(const std::string& src, std::vector<AssetInput>& out) {
-    std::vector<uint8_t> table;
-    ach::BakeError err;
-    if (!ach::bake_manifest_file(src, table, err)) {
-        report("achievements", src, err.line, err.message);
-        return false;
-    }
-    push_table("achievements", std::move(table), out);
-    return true;
-}
-
-// Пресеты ввода (спека #14): текстовый манифест → zero-parse таблица в бандле, как достижения.
-// Раскладка — данные, поэтому правка биндинга не требует пересборки игры.
-bool input_presets(const std::string& src, std::vector<AssetInput>& out) {
-    std::vector<uint8_t> table;
-    framework::input::PresetBakeError err;
-    if (!framework::input::bake_presets_file(src, table, err)) {
-        report("input", src, err.line, err.message);
-        return false;
-    }
-    push_table("input", std::move(table), out);
-    return true;
-}
-
-// Тайловая карта (спека #16, вертикаль 2): тот же zero-parse шов, что у профиля. Раскладка уровня
-// правится десятками итераций подряд, и пересборка движка на каждый передвинутый тайл убивает сам
-// цикл подбора — поэтому карта едет данными; guid = fnv1a("tilemap").
-bool tilemap(const std::string& src, std::vector<AssetInput>& out) {
-    std::vector<uint8_t> table;
-    framework::tilemap::MapBakeError err;
-    if (!framework::tilemap::bake_maps_file(src, table, err)) {
-        report("tilemap", src, err.line, err.message);
-        return false;
-    }
-    push_table("tilemap", std::move(table), out);
-    return true;
-}
-
-// Нарезка атласа (спека #17, вертикаль 1, шаг D): тот же zero-parse шов, что у карты. Имя guid —
-// `atlas_regions`, а не `atlas`: `atlas` уже занят САМОЙ ТЕКСТУРОЙ игры-образца, и совпадение guid
-// означало бы, что вторая запись бандла молча вытесняет первую. Нарезка правится каждым
-// перерисованным спрайтом, и пересборка движка на сдвинутый на пиксель кадр убивает цикл рисования.
-bool atlas_regions(const std::string& src, std::vector<AssetInput>& out) {
-    std::vector<uint8_t> table;
-    framework::graphics::AtlasBakeError err;
-    if (!framework::graphics::bake_atlas_file(src, table, err)) {
-        report("atlas", src, err.line, err.message);
-        return false;
-    }
-    push_table("atlas_regions", std::move(table), out);
-    return true;
-}
-
-// Материалы (спека #18): тот же zero-parse шов, что у нарезки атласа. Пекарь здесь — ЧИСТЫЙ
-// парсер: ни tint, ни basisu он не зовёт, поэтому секция печётся на любой машине и попадает в тот
-// же класс, что сверяет `--verify-game`. Шейдеры библиотеки едут отдельными ассетами через
-// `bakers::shader` — материал ссылается на них guid'ом имени, а не содержимым.
 bool materials(const std::string& src, const std::string& wgsl_src,
                std::vector<AssetInput>& out) {
     std::vector<uint8_t> table;

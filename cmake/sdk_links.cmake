@@ -121,6 +121,18 @@ function(like_nes_sdk_static_name tgt out)
   set(${out} "${CMAKE_STATIC_LIBRARY_PREFIX}${tgt}${CMAKE_STATIC_LIBRARY_SUFFIX}" PARENT_SCOPE)
 endfunction()
 
+function(like_nes_sdk_component_data component out)
+  list(APPEND LIKE_NES_SDK_INC_ALLOWED ${LIKE_NES_SDK_${component}_INC_ALLOWED})
+  like_nes_sdk_target_data("${component}" target_data)
+  like_nes_sdk_static_name("${component}" file)
+  string(CONCAT data
+    "set(_ln_file_${component} \"${file}\")\n"
+    "set(_ln_inc_${component} \"${LIKE_NES_SDK_${component}_INC}\")\n"
+    "set(_ln_headers_${component} \"${LIKE_NES_SDK_${component}_INSTALLED_HEADERS}\")\n"
+    "${target_data}")
+  set(${out} "${data}" PARENT_SCOPE)
+endfunction()
+
 function(like_nes_sdk_config_data include_dirs out)
   set(data "set(_ln_static \"${LIKE_NES_SDK_STATIC}\")\n")
   string(APPEND data "set(_ln_interface \"${LIKE_NES_SDK_INTERFACE}\")\n")
@@ -132,6 +144,11 @@ function(like_nes_sdk_config_data include_dirs out)
   endforeach()
   foreach(tgt IN LISTS LIKE_NES_SDK_STATIC LIKE_NES_SDK_INTERFACE)
     like_nes_sdk_target_data(${tgt} block)
+    string(APPEND data "${block}")
+  endforeach()
+  string(APPEND data "set(_ln_components \"${LIKE_NES_SDK_COMPONENTS}\")\n")
+  foreach(component IN LISTS LIKE_NES_SDK_COMPONENTS)
+    like_nes_sdk_component_data("${component}" block)
     string(APPEND data "${block}")
   endforeach()
   like_nes_sdk_defs(webgpu defs)

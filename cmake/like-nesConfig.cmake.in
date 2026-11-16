@@ -67,6 +67,37 @@ if(LIKE_NES_HAS_DEBUG AND _ln_debug_missing)
   return()
 endif()
 
+# Validate only explicitly requested components. An incomplete component
+# follows the same Debug/Release contract as the base SDK.
+set(_ln_requested_components "")
+foreach(_ln_c IN LISTS like-nes_FIND_COMPONENTS)
+  set(like-nes_${_ln_c}_FOUND FALSE)
+  set(_ln_component_error "unknown component '${_ln_c}'")
+  if(_ln_c IN_LIST _ln_components)
+    set(_ln_files ${_ln_headers_${_ln_c}} "lib/like-nes/${_ln_file_${_ln_c}}")
+    if(LIKE_NES_HAS_DEBUG)
+      list(APPEND _ln_files "lib/like-nes/debug/${_ln_file_${_ln_c}}")
+    endif()
+    set(_ln_missing "")
+    foreach(_ln_f IN LISTS _ln_files)
+      if(NOT EXISTS "${_ln_prefix}/${_ln_f}")
+        list(APPEND _ln_missing "${_ln_f}")
+      endif()
+    endforeach()
+    if(_ln_missing)
+      set(_ln_component_error "component '${_ln_c}' is missing: ${_ln_missing}")
+    else()
+      set(like-nes_${_ln_c}_FOUND TRUE)
+      list(APPEND _ln_requested_components "${_ln_c}")
+    endif()
+  endif()
+  if(like-nes_FIND_REQUIRED_${_ln_c} AND NOT like-nes_${_ln_c}_FOUND)
+    set(like-nes_FOUND FALSE)
+    set(like-nes_NOT_FOUND_MESSAGE "like-nes SDK at ${_ln_prefix}: ${_ln_component_error}")
+    return()
+  endif()
+endforeach()
+
 # Окно и рантайм wgpu на десктопе, оболочка и упаковка на мобиле. Отказ платформенной части —
 # `_ln_fail`, до того как она создаст хоть одну цель.
 set(_ln_fail "")
@@ -81,6 +112,10 @@ if(_ln_fail)
   return()
 endif()
 
+set(_ln_dirs "")
+foreach(_ln_d IN LISTS _ln_includes)
+  list(APPEND _ln_dirs "${_ln_prefix}/${_ln_d}")
+endforeach()
 if(NOT TARGET like-nes::engine)
   foreach(_ln_t IN LISTS _ln_static)
     add_library(like-nes::${_ln_t} STATIC IMPORTED)
@@ -109,10 +144,6 @@ if(NOT TARGET like-nes::engine)
   set_target_properties(like-nes::net_core PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES "${_ln_prefix}/include/like-nes/net")
 
-  set(_ln_dirs "")
-  foreach(_ln_d IN LISTS _ln_includes)
-    list(APPEND _ln_dirs "${_ln_prefix}/${_ln_d}")
-  endforeach()
   list(TRANSFORM _ln_engine PREPEND "like-nes::")
   # Заголовки движка в UTF-8 с кириллицей: без /utf-8 MSVC читает их в ANSI-кодировке системы.
   add_library(like-nes::engine INTERFACE IMPORTED)
@@ -123,5 +154,23 @@ if(NOT TARGET like-nes::engine)
     INTERFACE_COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 endif()
 
+foreach(_ln_c IN LISTS _ln_requested_components)
+  if(TARGET like-nes::${_ln_c})
+    continue()
+  endif()
+  add_library(like-nes::${_ln_c} STATIC IMPORTED)
+  set_target_properties(like-nes::${_ln_c} PROPERTIES
+    IMPORTED_LOCATION "${_ln_lib}/${_ln_file_${_ln_c}}"
+    IMPORTED_LINK_INTERFACE_LANGUAGES CXX
+    INTERFACE_LINK_LIBRARIES "${_ln_links_${_ln_c}}"
+    INTERFACE_COMPILE_DEFINITIONS "${_ln_defs_${_ln_c}}"
+    INTERFACE_INCLUDE_DIRECTORIES "${_ln_prefix}/${_ln_inc_${_ln_c}};${_ln_dirs}"
+    INTERFACE_COMPILE_FEATURES cxx_std_20
+    INTERFACE_COMPILE_OPTIONS "$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
+  if(LIKE_NES_HAS_DEBUG)
+    set_target_properties(like-nes::${_ln_c} PROPERTIES
+      IMPORTED_LOCATION_DEBUG "${_ln_lib}/debug/${_ln_file_${_ln_c}}")
+  endif()
+endforeach()
 
 include("${CMAKE_CURRENT_LIST_DIR}/like_nes_bake.cmake")

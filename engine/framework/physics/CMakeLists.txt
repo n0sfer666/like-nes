@@ -4,7 +4,7 @@
 add_library(framework_physics STATIC
   axis_terms.cpp body.cpp broadphase.cpp cache.cpp cast.cpp distance.cpp event_hash.cpp events.cpp
   gap.cpp island.cpp mass.cpp narrowphase.cpp nearest.cpp pendulum.cpp prepare.cpp query.cpp query_index.cpp
-  rest.cpp sat.cpp seat_hash.cpp shape.cpp snapshot.cpp solver.cpp state_hash.cpp world.cpp world_id.cpp)
+  rest.cpp sat.cpp shape.cpp snapshot.cpp solver.cpp state_hash.cpp world.cpp world_id.cpp)
 target_include_directories(framework_physics PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(framework_physics PUBLIC framework_core)
 

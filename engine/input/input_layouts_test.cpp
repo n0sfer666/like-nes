@@ -2,11 +2,11 @@
 #include <initializer_list>
 #include "action_map.hpp"
 #include "codes.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 
-// Раскладка на игрока (спека #25 В4б): две раскладки на одной клавиатуре, отказ при общем
-// физическом входе и пустой кадр игроку вне диапазона вместо раскладки игрока 0.
+// Вне диапазона карта даёт пустой кадр, включая случай, когда у игрока 0 есть раскладка.
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 enum { A_Punch = 2 };
@@ -27,7 +27,7 @@ static DeviceState pad_with(int slot, int btn) {
 
 static ActionLayout left_hand() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, c::Space, 1});
+    l.bind(A_Primary, {SourceKind::Key, c::Space, 1});
     l.bind(A_Punch, {SourceKind::Key, KEY_J, 1});
     l.bind_axis(AX_MoveX, {SourceKind::Key, c::D, 1}, {SourceKind::Key, c::A, 1}, fix32{});
     return l;
@@ -35,7 +35,7 @@ static ActionLayout left_hand() {
 
 static ActionLayout right_hand() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, KP_0, 1});
+    l.bind(A_Primary, {SourceKind::Key, KP_0, 1});
     l.bind(A_Punch, {SourceKind::Key, KP_1, 1});
     l.bind_axis(AX_MoveX, {SourceKind::Key, KEY_RIGHT, 1}, {SourceKind::Key, KEY_LEFT, 1}, fix32{});
     return l;
@@ -43,7 +43,7 @@ static ActionLayout right_hand() {
 
 static ActionLayout pad_layout() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
+    l.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
     return l;
 }
 
@@ -114,7 +114,7 @@ static bool test_pad_slots() {
                     m.assign_player(1, pad(1));
     SharedInput sh;
     bool same_slot = !m.assign_player(1, pad(0), &sh) && refused_names(sh, 1, 0, SourceKind::PadButton, c::PadA, 0);
-    bool kept = m.resolve(pad_with(1, c::PadA), 1, 0, 0).action_held(A_Jump) &&
+    bool kept = m.resolve(pad_with(1, c::PadA), 1, 0, 0).action_held(A_Primary) &&
                 m.resolve(pad_with(0, c::PadA), 1, 0, 0).held == 0;
     return two_pads && same_slot && kept;
 }
@@ -146,11 +146,11 @@ static bool test_pad_axis_sign_is_same_input() {
 static bool test_pad_source_without_pad() {
     ActionMap m;
     ActionLayout with_pad = left_hand(), stray = right_hand();
-    with_pad.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
-    stray.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
+    with_pad.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
+    stray.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
     const PlayerAssign both{.pad_slot = 0, .use_kbd_mouse = true};
     return m.set_layout(0, with_pad) && m.assign_player(0, both) && m.set_layout(1, stray) &&
-           m.assign_player(1, keyboard()) && m.resolve(pad_with(0, c::PadA), 0, 0, 0).action_held(A_Jump) &&
+           m.assign_player(1, keyboard()) && m.resolve(pad_with(0, c::PadA), 0, 0, 0).action_held(A_Primary) &&
            m.resolve(pad_with(0, c::PadA), 1, 0, 0).held == 0;
 }
 
@@ -172,10 +172,10 @@ static bool test_no_fallback_to_player0() {
     ActionMap m;
     if (!one_keyboard_map(m)) return false;
     DeviceState d = keys_down({c::Space, c::D});
-    bool p0_reads = m.resolve(d, 0, 5, 0).action_held(A_Jump);
+    bool p0_reads = m.resolve(d, 0, 5, 0).action_held(A_Primary);
     bool outside = empty_frame(m.resolve(d, -1, 5, ~0ull), 5) && empty_frame(m.resolve(d, MAX_PLAYERS, 5, ~0ull), 5);
     bool refused = !m.set_layout(MAX_PLAYERS, ActionLayout{}) && !m.assign_player(-1, PlayerAssign{});
-    return p0_reads && outside && refused && m.resolve(d, 0, 6, 0).action_held(A_Jump);
+    return p0_reads && outside && refused && m.resolve(d, 0, 6, 0).action_held(A_Primary);
 }
 
 int main() {

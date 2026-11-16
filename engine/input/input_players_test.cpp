@@ -2,13 +2,14 @@
 #include "action_map.hpp"
 #include "codes.hpp"
 #include "input_engine.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 
 // Ввод на игрока (спека #25 В4а): дренаж раз за тик, resolve на каждого игрока со своим prev_held.
 // «Игрок 0 как раньше» держат голдены #4 и #14, здесь — что игрок 1 его не задевает. Свойства
 // прогоняются шаблоном и на InputEngine, и на фикстуре с общим prev_held — той самой ошибке, от
 // которой гейт защищает: свойство, которое фикстура проходит, ничего не проверяет.
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 constexpr uint32_t TICKS = 6;
@@ -20,8 +21,8 @@ static const fix32 MOUSE_SCALE = fix32::from_float(1.0 / 16);
 
 static bool bind_hotseat(ActionMap& m) {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, c::Space, 1});
-    l.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
+    l.bind(A_Primary, {SourceKind::Key, c::Space, 1});
+    l.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
     l.bind_axis(AX_AimX, {SourceKind::MouseAxis, c::MAxX, 1}, {}, fix32{}, 0, MOUSE_SCALE);
     ActionLayout mouse_y;
     mouse_y.bind_axis(AX_AimX, {SourceKind::MouseAxis, c::MAxY, 1}, {}, fix32{}, 0, MOUSE_SCALE);
@@ -65,9 +66,9 @@ static void post_script(uint32_t t, E& e) {
 }
 
 static bool edges_match_script(uint32_t t, const InputFrame& p0, const InputFrame& p1) {
-    bool p0_ok = p0.action_held(A_Jump) && p0.action_pressed(A_Jump) == (t == 0) && !p0.action_released(A_Jump);
-    bool p1_ok = p1.action_held(A_Jump) == (t >= P1_PRESS_TICK) && p1.action_pressed(A_Jump) == (t == P1_PRESS_TICK) &&
-                 !p1.action_released(A_Jump);
+    bool p0_ok = p0.action_held(A_Primary) && p0.action_pressed(A_Primary) == (t == 0) && !p0.action_released(A_Primary);
+    bool p1_ok = p1.action_held(A_Primary) == (t >= P1_PRESS_TICK) && p1.action_pressed(A_Primary) == (t == P1_PRESS_TICK) &&
+                 !p1.action_released(A_Primary);
     return p0_ok && p1_ok;
 }
 
@@ -151,11 +152,11 @@ static bool test_slot_untouched(const ActionMap& m) {
     bool p1_read = same(e.frame(1), last_p1) && !same(e.frame(1), e.frame(0));
     InputFrame rec = last_p1;
     rec.tick = TICKS;
-    rec.pressed = 1ull << A_Fire;
+    rec.pressed = 1ull << A_Secondary;
     e.replay_tick(rec, 1);
     bool p1_replayed = same(e.frame(1), rec) && e.buffer(1).count() == TICKS + 1 && e.record(1).size() == TICKS &&
                        e.record(0).empty() && e.buffer(0).count() == 0 && same(e.frame(0), InputFrame{});
-    bool p1_kept = e.record(1).size() == TICKS && e.buffer(1).pressed_within(A_Jump, TICKS) && !e.buffer(0).pressed_within(A_Jump, TICKS);
+    bool p1_kept = e.record(1).size() == TICKS && e.buffer(1).pressed_within(A_Primary, TICKS) && !e.buffer(0).pressed_within(A_Primary, TICKS);
     InputFrame none_lo = e.resolve(TICKS, -1);
     InputFrame none_hi = e.replay_tick(e.frame(1), MAX_PLAYERS);
     bool outside_dropped = same(none_lo, InputFrame{}) && same(none_hi, InputFrame{}) && e.record(-1).empty() &&

@@ -18,12 +18,12 @@ int main(int argc, char** argv) {
     check(platform::write_atomic(blocker, bad_parent) && platform::env_put("LIKENES_SAVE_DIR", root.c_str()), "blocked root fixture");
     check(!save::init("probe-test"), "initial refusal");
     framework::input::RebindStore current;
-    current.set("fire", 0, {input::SourceKind::Key, 65});
+    current.set("primary", 0, {input::SourceKind::Key, 65});
     bool loaded = false; std::string path;
     check(!framework::input::save_probe_profile(current, "probe", loaded, path) && path.empty() && !loaded, "failed save stays retryable");
     check(platform::remove_file(blocker) && platform::ensure_dir(root), "repair root");
     framework::input::RebindStore old;
-    old.set("fire", 0, {input::SourceKind::Key, 66});
+    old.set("primary", 0, {input::SourceKind::Key, 66});
     check(old.save(root + "/controls_probe.txt", "probe"), "late profile exists after repair");
     check(platform::write_atomic(root + "/controls_probe.txt.0.pre", bad_parent), "occupied backup fixture");
     check(framework::input::save_probe_profile(current, "probe", loaded, path) && loaded && path == root + "/controls_probe.txt",

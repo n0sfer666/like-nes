@@ -1,0 +1,6 @@
+add_library(local_lobby STATIC lobby.cpp)
+target_include_directories(local_lobby PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(local_lobby PUBLIC input_core)
+
+add_executable(framework_lobby_test framework_lobby_test.cpp)
+target_link_libraries(framework_lobby_test PRIVATE local_lobby platform_core)

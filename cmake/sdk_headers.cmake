@@ -20,24 +20,23 @@ set(LIKE_NES_SDK_HEADERS
   platform/platform_watch.hpp
   platform/platform_net.hpp platform/platform_net_discovery.hpp
   net/net_link.hpp net/net_ack_window.hpp net/net_wire.hpp
-  net/net_lobby.hpp net/net_session_wire.hpp
+  net/net_session_wire.hpp
   net/net_relay_wire.hpp net/net_relay_client.hpp net/net_peer_path.hpp
   input/action_layout.hpp input/action_map.hpp input/action_shared.hpp input/codes.hpp
-  input/device_state.hpp input/input_buffer.hpp input/input_engine.hpp input/input_sim.hpp
+  input/device_state.hpp input/input_buffer.hpp input/input_engine.hpp
   input/input_spsc.hpp input/input_types.hpp input/player_assign.hpp input/source.hpp
   render/arena.hpp render/gpu.hpp render/render_capture.hpp render/render_sprite.hpp
   render/surface_frame.hpp render/quad_batch.hpp render/quad_types.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp
   framework/core/stage.hpp framework/core/text_fields.hpp framework/core/utf8_decode.hpp
   framework/core/credits_format.hpp framework/core/credits_read.hpp framework/core/credits_bake.hpp
-  framework/core/ent_id.hpp framework/core/world_rng.hpp framework/core/seats.hpp
+  framework/core/ent_id.hpp framework/core/world_rng.hpp
   framework/input/pad_profile.hpp framework/input/pad_registry.hpp framework/input/player_layout.hpp
   framework/input/preset_axes.hpp framework/input/preset_bake.hpp
   framework/input/preset_format.hpp framework/input/preset_parse.hpp
   framework/input/presets.hpp framework/input/profile_file.hpp framework/input/rebind_session.hpp
   framework/input/rebind_store.hpp framework/input/source_names.hpp
-  framework/input/stick.hpp framework/input/seat_state.hpp framework/input/layout_keys.hpp
-  framework/input/lobby.hpp framework/input/flick.hpp framework/input/action_buffer.hpp
+  framework/input/stick.hpp framework/input/flick.hpp framework/input/action_buffer.hpp
   framework/physics/axis_terms.hpp framework/physics/body.hpp framework/physics/broadphase.hpp
   framework/physics/cast.hpp framework/physics/contact.hpp framework/physics/counters.hpp
   framework/physics/distance.hpp framework/physics/event_hash.hpp framework/physics/events.hpp
@@ -47,12 +46,9 @@ set(LIKE_NES_SDK_HEADERS
   framework/physics/physics_cache.hpp framework/physics/physics_query.hpp
   framework/physics/physics_world.hpp framework/physics/prepare.hpp
   framework/physics/query_index.hpp framework/physics/rest.hpp framework/physics/sat.hpp
-  framework/physics/seat_hash.hpp framework/physics/shape.hpp framework/physics/snapshot.hpp
+  framework/physics/shape.hpp framework/physics/snapshot.hpp
   framework/physics/solver.hpp framework/physics/state_hash.hpp framework/physics/sweep_order.hpp
   framework/physics/units.hpp
-  framework/depth/depth_body.hpp framework/depth/depth_profile.hpp framework/depth/depth_floor.hpp
-  framework/depth/depth_move.hpp framework/depth/belt_ride.hpp
-  framework/hits/hit_box.hpp framework/hits/struck_list.hpp framework/hits/hitstop.hpp
   framework/kinematic/path_follow.hpp framework/kinematic/movers.hpp
   framework/kinematic/movers_snapshot.hpp framework/kinematic/movers_hash.hpp
   framework/tilemap/grid.hpp framework/tilemap/map_bake.hpp framework/tilemap/map_format.hpp
@@ -62,8 +58,8 @@ set(LIKE_NES_SDK_HEADERS
   framework/tilemap/visual_format.hpp framework/tilemap/visual_read.hpp
   framework/tilemap/visual_texels.hpp framework/tilemap/object_format.hpp
   framework/tilemap/object_read.hpp
-  framework/character/character_state.hpp framework/character/collision.hpp
-  framework/character/push.hpp framework/character/slide.hpp framework/character/support.hpp
+  framework/kinematic/kinematic_body.hpp framework/kinematic/collision.hpp
+  framework/kinematic/push.hpp framework/kinematic/slide.hpp framework/kinematic/support.hpp
   framework/graphics/atlas_bake.hpp framework/graphics/atlas_format.hpp
   framework/graphics/atlas_read.hpp framework/graphics/camera.hpp framework/graphics/camera_autoscroll.hpp framework/graphics/clip.hpp
   framework/graphics/debug_draw.hpp framework/graphics/graphics_sprite.hpp
@@ -93,7 +89,7 @@ set(LIKE_NES_SDK_HEADERS
 # Статические цели SDK. Порядок не важен: граф ссылок Config выводит из целей дерева.
 set(LIKE_NES_SDK_STATIC
   audio_core
-  framework_save framework_ui framework_music framework_haptic platform_haptic framework_core framework_input framework_touch framework_physics framework_depth framework_hits framework_kinematic framework_tilemap framework_character
+  framework_save framework_ui framework_music framework_haptic platform_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_scene asset_view input_core input_native input_gamepad platform_core render_core
   render_surface glfw glfw3webgpu platform_net platform_discovery net_core)
@@ -105,6 +101,11 @@ set(LIKE_NES_SDK_INTERFACE engine_core asset_hash framework_replay render_types)
 set(LIKE_NES_SDK_ENGINE
   audio_core
   framework_save framework_ui framework_music engine_core asset_hash asset_view platform_core input_core render_core render_surface
-  framework_haptic framework_core framework_input framework_touch framework_physics framework_depth framework_hits framework_kinematic framework_tilemap framework_character
+  framework_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_replay framework_scene)
+
+# Отдельные компоненты установки; список базового SDK в них не входит.
+set(LIKE_NES_SDK_COMPONENTS local_lobby net_lobby)
+set(LIKE_NES_SDK_local_lobby_HEADERS engine/framework/local_lobby/lobby.hpp)
+set(LIKE_NES_SDK_net_lobby_HEADERS engine/net/lobby/net_lobby.hpp engine/net/lobby/net_lobby_wire.hpp)

@@ -48,7 +48,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/determinism.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/msvc_runtime.cmake)
 
 option(AUDIO_MINIAUDIO "Real audio device via miniaudio (local; OFF в headless CI)" ON)
-option(INPUT_NATIVE "Build the live native input demo (input_demo)" ON)
 option(PLUGIN_UI "Build live plugin UI-shell (Dear ImGui docking + GLFW + WebGPU)" ON)
 option(PLUGIN_WASM "Build WASM-sandbox gate (wasmtime C-API from deps/)" ON)
 option(IDE_POC "Build IDE editor foundation (flecs scene-doc + round-trip + undo)" ON)
@@ -60,7 +59,7 @@ option(LINUX_WAYLAND "Build GLFW with the Wayland backend too (needs wayland-sca
 # `add_subdirectory` из оболочки: CMAKE_SOURCE_DIR в дереве обязан указывать сюда.
 if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
   set(LIKE_NES_MOBILE ON)
-  foreach(opt INPUT_NATIVE PLUGIN_UI PLUGIN_WASM)
+  foreach(opt PLUGIN_UI PLUGIN_WASM)
     set(${opt} OFF CACHE BOOL "" FORCE)
   endforeach()
   # Статический wgpu_native стоит в строке линковки дважды (игра и цели движка), и ld Apple на

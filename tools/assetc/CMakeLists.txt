@@ -12,7 +12,7 @@ target_link_libraries(assetc_core PUBLIC asset_core framework_core framework_til
 
 # Пекари библиотеки материалов и света используются в `assetc`.
 add_library(assetc_tables STATIC bakers_table.cpp)
-target_link_libraries(assetc_tables PUBLIC assetc_core ach_core material_bake light_bake framework_input)
+target_link_libraries(assetc_tables PUBLIC assetc_core material_bake light_bake)
 
 # Гейт 1 спеки #12: пекарь собирается и печёт на всех трёх ОС — запуск кодеков ушёл
 # за platform_process, открытие файлов за platform_fs.

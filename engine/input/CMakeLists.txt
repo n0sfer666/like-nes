@@ -1,5 +1,5 @@
 # --- input_core: action-map + coalesce + SPSC (спека #4). Deviceless-гейты — на всех ОС в CI.
-# Native-бэкенды (XInput/RawInput · GameController · evdev) — на любом десктопе, live-демо — под INPUT_NATIVE.
+# Native-бэкенды (XInput/RawInput · GameController · evdev) — на десктопе.
 add_library(input_core STATIC action_map.cpp action_shared.cpp)
 target_include_directories(input_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(input_core PUBLIC engine_core asset_hash Threads::Threads)
@@ -26,8 +26,8 @@ add_executable(input_touch_test input_touch_test.cpp)
 target_link_libraries(input_touch_test PRIVATE input_core)
 
 # Нативный ввод: GLFW-пумп (kbd/mouse) + native gamepad (GameController/XInput/evdev) + rumble.
-# Библиотека — на любом десктопе, а не под INPUT_NATIVE: её ставит SDK (like-nes::window), и игра
-# против префикса без неё не получила бы ни клавиатуры, ни пада. Под опцией — только live-демо.
+# Десктопный SDK поставляет библиотеку для like-nes::window. Мобильный GameController
+# и Android input используют ту же карту действий без GLFW.
 if(NOT LIKE_NES_MOBILE OR CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
   if(APPLE)
     set(INPUT_GAMEPAD_SRC source_gamepad_macos.mm)
@@ -65,10 +65,4 @@ endif()
 if(NOT LIKE_NES_MOBILE)
   add_library(input_native STATIC source_glfw.cpp)
   target_link_libraries(input_native PUBLIC input_core input_gamepad glfw)
-endif()
-
-# Live-демо: реальные устройства → owner-HW (macOS live). OFF в headless CI (нужен дисплей/HID).
-if(INPUT_NATIVE)
-  add_executable(input_demo input_demo_main.cpp)
-  target_link_libraries(input_demo PRIVATE input_native)
 endif()
