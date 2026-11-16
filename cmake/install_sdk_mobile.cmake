@@ -23,13 +23,12 @@ add_custom_command(OUTPUT "${sdk_library_bundle}"
   DEPENDS "${host_config}" "${host_bundle}" "${copy_library}" "${CMAKE_CURRENT_LIST_DIR}/sdk_host.cmake"
   VERBATIM)
 
-list(REMOVE_ITEM LIKE_NES_SDK_STATIC input_native glfw glfw3webgpu)
-list(APPEND LIKE_NES_SDK_STATIC like_nes_mobile)
+list(APPEND LIKE_NES_SDK_STATIC ${LIKE_NES_SDK_MOBILE_STATIC})
 set(LIKE_NES_SDK_INC_ALLOWED "")
 set(LIKE_NES_SDK_EXTRA_DATA "")
 if(CMAKE_SYSTEM_NAME STREQUAL "Android")
   # Заголовок native_app_glue нужен только оболочке, а архив — каждой .so: вход NativeActivity в нём.
-  list(APPEND LIKE_NES_SDK_STATIC native_app_glue)
+  list(APPEND LIKE_NES_SDK_STATIC ${LIKE_NES_SDK_ANDROID_STATIC})
   list(APPEND LIKE_NES_SDK_INC_ALLOWED "${CMAKE_ANDROID_NDK}/sources/android/native_app_glue")
   file(STRINGS "${CMAKE_ANDROID_NDK}/source.properties" ndk_rev REGEX "^Pkg\\.Revision")
   string(REGEX REPLACE "^Pkg\\.Revision *= *" "" ndk_rev "${ndk_rev}")
@@ -47,7 +46,7 @@ else()
   install(FILES "${CMAKE_SOURCE_DIR}/platform/ios/Info.plist.in"
           DESTINATION share/like-nes/platform/ios COMPONENT sdk)
 endif()
-list(APPEND LIKE_NES_SDK_HEADER_PATHS platform/mobile/mobile_app.hpp platform/mobile/mobile_host.hpp)
+list(APPEND LIKE_NES_SDK_HEADER_PATHS ${LIKE_NES_SDK_MOBILE_HEADERS})
 
 # Библиотеку собирает cargo, а не цель дерева: зависимость от неё — явная.
 add_dependencies(like_nes_sdk wgpu_native_build)

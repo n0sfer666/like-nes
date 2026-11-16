@@ -27,9 +27,8 @@ add_custom_command(OUTPUT "${sdk_library_bundle}"
 
 # Ядро пекаря (спека #29, В2а): инструмент игры собирается против префикса и приносит свои виды
 # записей таблицей. В like-nes::engine оно не входит — игре в рантайме пекарь не нужен.
-list(APPEND LIKE_NES_SDK_STATIC assetc_core asset_core framework_tiled framework_graphics_import
-  framework_json libzstd_static)
-list(APPEND LIKE_NES_SDK_HEADER_PATHS tools/assetc/assetc_kind.hpp tools/assetc/assetc_manifest_mode.hpp)
+list(APPEND LIKE_NES_SDK_STATIC ${LIKE_NES_SDK_DESKTOP_STATIC})
+list(APPEND LIKE_NES_SDK_HEADER_PATHS ${LIKE_NES_SDK_DESKTOP_HEADERS})
 
 set(LIKE_NES_SDK_INC_ALLOWED "${glfw_SOURCE_DIR}/include" "${glfw3webgpu_SOURCE_DIR}"
   "${zstd_SOURCE_DIR}/lib" "${CMAKE_SOURCE_DIR}/engine/framework/tilemap/tiled"

@@ -31,10 +31,10 @@ decisions, notes). Читать перед началом любой задач�
 
 Промежуточные коммиты внутри раунда в `main` не попадают отдельно — только через PR раунда.
 
-## SDK — только абстракции (решение владельца 2026-10-19, ADR 0021)
+## SDK — граница движка (ADR 0021)
 
-SDK не даёт игре жанровых функций: «цикл драки», «прыжок», «бросок», «волна врагов», «цепочка
-ударов», «ИИ с жетонами атаки» пишет игра. SDK даёт то, на чём они строятся: физика, расписание
+Игра отвечает за цикл драки, прыжок, бросок, волны врагов, цепочки ударов и ИИ с жетонами атаки.
+SDK предоставляет физику, расписание
 систем, корутины и циклы, клипы и шкала времени, реплей и откат, камера с политиками, тайлмап,
 параллакс, ввод (раскладки, профили падов, тач). Новое в `engine/` проходит вопрос «понадобится ли
 это игре другого жанра как есть?» — нет → в `games/<игра>/`. Граница и разбор старого —
@@ -93,13 +93,10 @@ SDK не даёт игре жанровых функций: «цикл драк�
 | код в документации | `bash scripts/check_docs_snippets.sh` · `bash scripts/check_docs_examples.sh <каталог>` | коммит · preflight | [docs-examples](.context/gates/docs-examples.md) |
 | установка на чистой машине | `bash scripts/check_docs_start.sh [--live]` | коммит · `--live` руками | [docs-start](.context/gates/docs-start.md) |
 | список ручных гейтов | `bash scripts/check_owner_gates.sh` | коммит | [owner-gates](.context/gates/owner-gates.md) |
-| оконная половина гейтов Neon Rumble | `make owner` · `bash scripts/owner_run_selftest.sh` · `bash scripts/owner_stages_selftest.sh` | руками · CI × 3 ОС | [owner-run](.context/gates/owner-run.md) |
 | скрипт чистой машины §15/§16 | `bash scripts/clean_check_selftest.sh` · `powershell -File scripts/clean_check_selftest.ps1` · `make owner-import ARGS=<отчёт>` | preflight · CI × 3 ОС · ps1 — CI Windows · руками | [clean-check](.context/gates/clean-check.md) |
 | константы FNV в примитивах | `python3 scripts/check_hash_seam.py` | коммит | [hash-seam](.context/gates/hash-seam.md) |
 | симуляция драки без float | `python3 scripts/check_sim_float.py` | коммит | [sim-float](.context/gates/sim-float.md) |
-| жанр отсутствует в SDK | `python3 scripts/check_sdk_genre.py` · `--selftest` | коммит | [sdk-genre](.context/gates/sdk-genre.md) |
-| хеши драки равны на трёх ОС | `python3 scripts/check_crossplay.py <каталог>` · `--selftest` | CI джоб `crossplay` · коммит | [crossplay](.context/gates/crossplay.md) |
-| бенч ресима на бюджете зонтика | `./build/rumble_resim_bench [--against <файл>]` | CI × 3 ОС | [resim-bench](.context/gates/resim-bench.md) |
+| состав SDK | `python3 scripts/check_sdk_composition.py` | коммит | [sdk-composition](.context/gates/sdk-composition.md) |
 | отчёт о кадрах В7 | `python3 scripts/frame_stats_verdict.py --selftest` · `[--budget] <log>` | CI × 3 ОС · замер руками | [frame-stats](.context/gates/frame-stats.md) |
 | файловый ввод-вывод за швом | `python3 scripts/check_fs_seam.py` | коммит | [fs-seam](.context/gates/fs-seam.md) |
 | покрытие строк/алфавитов шрифтом | `framework_strings_test` · `framework_strings_limits_test` · assetc | CI Release/Debug/SAN · бейк | [ui-text](.context/gates/ui-text.md) |
@@ -111,14 +108,11 @@ SDK не даёт игре жанровых функций: «цикл драк�
 | инварианты дерева, копии признака обхода | `bash scripts/tree_invariants.sh` · `python3 scripts/check_tree_roots.py` | коммит | [preflight](.context/gates/preflight.md) |
 | пин wasmtime C-API в deps/ | `bash scripts/check_wasmtime_pin.sh` | preflight | [wasmtime-pin](.context/gates/wasmtime-pin.md) |
 | пин wgpu-native по релизу upstream | `bash scripts/check_wgpu_pin.sh [<build>]` · конфигурирование | preflight | [wgpu-pin](.context/gates/wgpu-pin.md) |
-| игра против поставленного SDK | `bash scripts/check_sdk_game.sh [--keep]` | preflight · CI × 3 ОС | [sdk-game](.context/gates/sdk-game.md) |
+| минимальный потребитель установленного SDK | [docs/examples/sdk](docs/examples/sdk/) | локальная приёмка | [sdk-composition](.context/gates/sdk-composition.md) |
 | релизный пакет | `bash scripts/check_release.sh` | preflight | [release](.context/gates/release.md) |
 | пакет Linux с машины macOS | `bash scripts/check_release_container.sh [--live]` | preflight · `--live` руками | [release-container](.context/gates/release-container.md) |
-| пакет Windows задачей CI | `bash scripts/check_release_ci.sh [--live]` | preflight · `--live` руками | [release-ci](.context/gates/release-ci.md) |
 | образ macOS | `bash scripts/check_release_dmg.sh` | preflight | [release-dmg](.context/gates/release-dmg.md) |
 | образ Linux | `bash scripts/check_release_appimage.sh` | preflight | [release-appimage](.context/gates/release-appimage.md) |
-| два пальца на iOS-симуляторе | `bash scripts/ios_sim_gate.sh` · `bash scripts/ios_sim_gate_live_selftest.sh` | preflight · самопроверка руками | [ios-sim](.context/gates/ios-sim.md) |
-| Android: два пальца и landscape cutout | `bash scripts/android_emu_gate.sh [--required]` | preflight · CI Linux/KVM | [android-emu](.context/gates/android-emu.md) |
 | установщик Windows | `bash scripts/check_release_msi.sh` | preflight | [release-msi](.context/gates/release-msi.md) |
 | пакет Windows без VC++ Redistributable | `bash scripts/check_release_crt.sh` | preflight | [release-crt](.context/gates/release-crt.md) |
 | всё до CI | `bash scripts/preflight.sh` | перед push | [preflight](.context/gates/preflight.md) |

@@ -86,17 +86,21 @@ set(LIKE_NES_SDK_HEADERS
   framework/scene/viewport_load.hpp framework/scene/scene_level.hpp framework/scene/level_error.hpp framework/scene/level_load.hpp
 )
 
-# Статические цели SDK. Порядок не важен: граф ссылок Config выводит из целей дерева.
+# Статические цели базового SDK. Граф ссылок Config выводит из целей дерева.
 set(LIKE_NES_SDK_STATIC
   audio_core
   framework_save framework_ui framework_music framework_haptic platform_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
-  framework_scene asset_view input_core input_native input_gamepad platform_core render_core
-  render_surface glfw glfw3webgpu platform_net platform_discovery net_core)
-if(TARGET audio_device)
-  list(APPEND LIKE_NES_SDK_STATIC audio_device)
-endif()
+  framework_scene asset_view input_core input_gamepad platform_core render_core
+  render_surface platform_net platform_discovery net_core)
 set(LIKE_NES_SDK_INTERFACE engine_core asset_hash framework_replay render_types)
+set(LIKE_NES_SDK_AUDIO_STATIC audio_device)
+set(LIKE_NES_SDK_DESKTOP_STATIC input_native glfw glfw3webgpu
+  assetc_core asset_core framework_tiled framework_graphics_import framework_json libzstd_static)
+set(LIKE_NES_SDK_DESKTOP_HEADERS tools/assetc/assetc_kind.hpp tools/assetc/assetc_manifest_mode.hpp)
+set(LIKE_NES_SDK_MOBILE_STATIC like_nes_mobile)
+set(LIKE_NES_SDK_MOBILE_HEADERS platform/mobile/mobile_app.hpp platform/mobile/mobile_host.hpp)
+set(LIKE_NES_SDK_ANDROID_STATIC native_app_glue)
 # То, что видит игра под like-nes::engine; окно и нативный ввод — отдельно, like-nes::window.
 set(LIKE_NES_SDK_ENGINE
   audio_core

@@ -29,7 +29,7 @@ owner_ok() { printf 'owner-gates: OK   %s\n' "$1"; }
 owner_bad() { printf 'owner-gates: FAIL %s\n' "$1" >&2; }
 
 # Разделы-гейты: номер раздела, спека, номера гейтов через запятую, статус, дата, заголовок целиком,
-# действие владельца, дата из БАННЕРА закрытия. Незнакомая форма заголовка печатается со спекой `?`,
+# действие владельца, дата баннера закрытия, применимость к текущей версии SDK. Незнакомая форма заголовка печатается со спекой `?`,
 # отсутствующая метка — статусом `-`, метка не той формы — `!`: «не разобрал» и «нарушений нет»
 # обязаны различаться, иначе опечатка в разметке молча выкидывает раздел из гейта. Разбор по ПОЛЯМ,
 # а не регуляркой с длинным тире: em dash многобайтовый, и образец с ним судил бы локаль.
@@ -40,7 +40,7 @@ owner_bad() { printf 'owner-gates: FAIL %s\n' "$1" >&2; }
 # которого у документа нет.
 owner_gates_sections() {
   awk -v OFS="$OWNER_FS" '
-    function flush() { if (have) print sec, spec, nums, status, date, title, act, banner; have = 0 }
+    function flush() { if (have) print sec, spec, nums, status, date, title, act, banner, scope; have = 0 }
     /^```/ { inb = !inb; next }
     inb { next }
     /^## / {
@@ -48,7 +48,7 @@ owner_gates_sections() {
       if ($0 !~ /^## [0-9]+\./) next
       sec = $2; sub(/\.$/, "", sec)
       if (sec == "0") next
-      have = 1; spec = "?"; nums = "?"; status = "?"; date = ""; title = $0; act = ""; banner = ""
+      have = 1; spec = "?"; nums = "?"; status = "?"; date = ""; title = $0; act = ""; banner = ""; scope = "active"
       if ($3 == "Gate" && $4 ~ /^[0-9]+$/ && $5 == "of" && $6 ~ /^#[0-9]+$/) {
         nums = $4; spec = substr($6, 2)
       } else if ($3 == "Gates" && $4 ~ /^[0-9]+$/ && $5 == "and" && $6 ~ /^[0-9]+$/ && $7 == "of" && $8 ~ /^#[0-9]+$/) {
@@ -56,6 +56,8 @@ owner_gates_sections() {
       }
       next
     }
+    have && index($0, "> **Historical (SDK 0.1).**") == 1 { scope = "historical" }
+    have && index($0, "> **Deferred to Pilot (#29).**") == 1 { scope = "pilot" }
     have && status == "?" && /^<!-- gate:/ {
       if ($0 ~ /^<!-- gate: open -->$/) { status = "open" }
       else if ($0 ~ /^<!-- gate: open \| .+ -->$/) {
@@ -116,7 +118,7 @@ owner_gates_table() {
 # ужавшийся до адреса, отправляет его читать две с половиной тысячи строк.
 owner_gates_open_lines() {
   owner_gates_sections "$1" | awk -F"$OWNER_FS" '
-    $4 == "open" {
+    $4 == "open" && $9 == "active" {
       n = $3; gsub(/,/, " и ", n)
       many = (n ~ / и /)
       printf "  #%s гейт%s %s %s — %s (\302\247%s руководства)\n", \
@@ -129,7 +131,7 @@ owner_gates_open_lines() {
 # по одному значило бы утопить в них открытые.
 owner_gates_closed_lines() {
   owner_gates_sections "$1" | awk -F"$OWNER_FS" '
-    $4 == "closed" {
+    $4 == "closed" && $9 == "active" {
       n = $3; gsub(/,/, " и ", n)
       many = (n ~ / и /)
       list = list (list == "" ? "" : ", ") "#" $2 " гейт" (many ? "ы " : " ") n

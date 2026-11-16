@@ -23,7 +23,7 @@ EDITS = r"(?:APPEND|PREPEND|INSERT|REMOVE_\w+|FILTER|TRANSFORM|POP_\w+|SORT|REVE
 TOKEN = re.compile(r"[A-Za-z0-9_./-]+\.(?:h|hpp|inl)")
 
 
-def names_in(text, var):
+def names_in(text, var, pattern=TOKEN):
     """(элементы `set(<var> …)`, причина отказа или None). Команды CMake без учёта регистра."""
     code = "\n".join(line.split("#", 1)[0] for line in text.split("\n"))
     v = re.escape(var)
@@ -34,7 +34,7 @@ def names_in(text, var):
         return [], f"{var}: {len(starts)} set() commands, expected exactly one"
     end = code.find(")", starts[0].end())
     tokens = code[starts[0].end():end].split() if end >= 0 else []
-    bad = [t for t in tokens if not TOKEN.fullmatch(t)]
+    bad = [t for t in tokens if not pattern.fullmatch(t)]
     if end < 0 or bad:
         return [], f"{var}: unsupported element {bad[0] if bad else '(no closing paren)'}"
     return (tokens, None) if tokens else ([], f"{var} is empty")
