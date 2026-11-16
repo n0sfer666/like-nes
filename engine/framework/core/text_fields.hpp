@@ -40,6 +40,8 @@ std::string trim(const std::string& s);
 // менять смысл строки.
 std::vector<std::string> split_fields(const std::string& line);
 bool parse_fix(const std::string& s, fix32& out);
+// Same decimal rules, including the asymmetric lower endpoint (-32768).
+bool parse_fix_full_range(const std::string& s, fix32& out);
 // Число как его записал автор: цифры до точки, после неё и десятичный порядок. Одна функция на
 // `|`-грамматики и JSON (спека #24, В3): два правила перевода в fix32 разошлись бы на округлении, и
 // одна и та же «0.5» в `.sheet` и в `.tmj` дала бы разные биты бандла.

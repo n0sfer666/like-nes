@@ -42,8 +42,6 @@ int64_t digit_at(std::string_view whole, std::string_view frac, int64_t k) {
     return 0;
 }
 
-} // namespace
-
 // Дробное значение в Q16.16. Целая часть проверяется на выход за диапазон ДО сдвига: 32768 в fix32
 // насыщается, а насыщение здесь было бы тихой ложью — в исходнике одно число, в игре другое. Хвост
 // разрядности за пределами семи знаков отбрасывается, а не отвергается: 0.0000001 это законный
@@ -54,7 +52,7 @@ int64_t digit_at(std::string_view whole, std::string_view frac, int64_t k) {
 // цикл до позиции точки шёл бы миллиард шагов. Порядок зажат заранее, иначе сумма с длиной
 // мантиссы переполняет int64 на `1e9223372036854775807`.
 bool fix_from_decimal(bool negative, std::string_view whole, std::string_view frac, int64_t exp10,
-                      fix32& out) {
+                      fix32& out, bool full_range) {
     const auto digits = [](std::string_view d) {
         return std::all_of(d.begin(), d.end(), [](char ch) { return ch >= '0' && ch <= '9'; });
     };
@@ -81,12 +79,13 @@ bool fix_from_decimal(bool negative, std::string_view whole, std::string_view fr
     // вызывающего: контракт функции — «true значит число разобрано», и звать её будут не только
     // там, где следом стоит проверка знака.
     const int64_t raw = whole_value * fix32::ONE + frac_raw;
-    if (raw > INT32_MAX) return false;
+    const int64_t limit = negative && full_range ? -int64_t{INT32_MIN} : INT32_MAX;
+    if (raw > limit) return false;
     out = fix32::from_raw(static_cast<int32_t>(negative ? -raw : raw));
     return true;
 }
 
-bool parse_fix(const std::string& s, fix32& out) {
+bool parse_fix(const std::string& s, fix32& out, bool full_range) {
     std::size_t i = 0;
     const bool negative = i < s.size() && s[i] == '-';
     if (negative) ++i;
@@ -100,8 +99,18 @@ bool parse_fix(const std::string& s, fix32& out) {
         frac = std::string_view(s.data() + frac_begin, i - frac_begin);
     }
     if ((whole.empty() && frac.empty()) || i != s.size()) return false;
-    return fix_from_decimal(negative, whole, frac, 0, out);
+    return fix_from_decimal(negative, whole, frac, 0, out, full_range);
 }
+
+} // namespace
+
+bool fix_from_decimal(bool negative, std::string_view whole, std::string_view frac, int64_t exp10, fix32& out) {
+    return fix_from_decimal(negative, whole, frac, exp10, out, false);
+}
+
+bool parse_fix(const std::string& s, fix32& out) { return parse_fix(s, out, false); }
+
+bool parse_fix_full_range(const std::string& s, fix32& out) { return parse_fix(s, out, true); }
 
 // Дробь отвергается, а не округляется: «6.5 тика» означает, что автор считал окно в секундах, и
 // молчаливое округление вернуло бы ровно ту зависимость от шага, ради ухода от которой окна и

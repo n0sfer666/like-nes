@@ -17,21 +17,12 @@
 ```
 [fuzz] bundle: cases=16000 accepts=511
 ...
-[fuzz] ach-state: cases=16000 accepts=1600
-...
-[fuzz] json: cases=16000 accepts=198
-[fuzz] visual: cases=16000 accepts=1698
-[fuzz] objects: cases=16000 accepts=1626
-[fuzz] clips: cases=16000 accepts=1364
-[fuzz] fonts: cases=16000 accepts=943
-[fuzz] credits: cases=16000 accepts=2429
-[fuzz] fighter: cases=16000 accepts=1267
-[fuzz] touch: cases=16000 accepts=932
-[fuzz] viewport: cases=16000 accepts=1003
-[fuzz] save: cases=16000 accepts=1181
-[fuzz] strings: cases=16000 accepts=30
-[fuzz] music: cases=16000 accepts=312
-[fuzz] PASS targets=22 seeds=8 cases=352000 accepts=33298
+[fuzz] save: cases=16000 accepts=1109
+[fuzz] strings: cases=16000 accepts=26
+[fuzz] music: cases=16000 accepts=332
+[fuzz] tune-section: cases=16000 accepts=288
+[fuzz] tune-text: cases=16000 accepts=442
+[fuzz] PASS targets=22 seeds=8 cases=352000 accepts=28412
 ```
 
 Гейт 9 аудита #21. Предмет — не «читатель отвергает мусор», а **что он делает, пока отвергает**:
@@ -174,11 +165,10 @@
   тоже содержит это слово и про выход за границу не говорит ничего — голый греп зеленел бы на нём.
   Классов два, потому что аннотации контейнеров libc++/MSVC STL дают `container-overflow` там, где
   голый буфер дал бы `heap-buffer-overflow`.
-- **Число целей закреплено грепом в шаге CI** (`targets=22`, а под `-DIDE_POC=OFF` — `targets=21`).
-  Цель, выпавшая из таблицы, иначе уехала бы зелёной; а `targets=21` на задаче clang-cl — это ещё и
-  утверждение, что под `#if` ушла ровно одна цель, сцена. Мест с числом пять: `ci.yml` (шаг clang-cl
-  ASan, релизный прогон, прогон под ASan/UBSan), `scripts/preflight_build_rules.sh` и этот файл.
-  Каждая вертикаль спек #24 и #25 поднимает их своим коммитом, вместе со своей целью.
+- **Число целей закреплено в `scripts/preflight_build_rules.sh`** (`targets=22`, а под
+  `-DIDE_POC=OFF` остаётся `targets=21` без сцены). В3 Pilot добавляет `tune-section` и
+  `tune-text` в конец списка. Первая цель использует секцию LNTU от штатного пекаря,
+  вторая мутирует исходный текст. Обе обходят значения, диапазоны, шаги и строки.
 - **Цели спеки #24 (`json`, дальше `visual`, `objects`, `clips`, `fonts`, `credits`) дописываются ПОСЛЕ сцены** — группа
   `json_targets` стоит в `fuzz_targets.cpp` за `#if LN_FUZZ_SCENE`. Номера старых целей и их
   исторические мутанты не сдвигаются; под `-DIDE_POC=OFF` номер новой цели на число сценовых меньше,

@@ -1,6 +1,7 @@
 #include "platform_fs.hpp"
 
 #include "platform_env.hpp"
+#include "platform_fs_internal.hpp"
 #include "platform_path.hpp"
 
 #include <windows.h>
@@ -60,6 +61,16 @@ std::FILE* open_file(const std::string& utf8_path, const char* mode) {
     // бы это как «бандл пропал». _wfsopen задаёт режим доступа явно и совпадает с _wfopen
     // байт-в-байт по семантике: _SH_DENYNO — то, что _wfopen ставит по умолчанию.
     return _wfsopen(wpath.c_str(), wmode.c_str(), _SH_DENYNO);
+}
+
+std::FILE* detail::open_regular_read(const std::string& path) {
+    if (!file_exists(path)) return nullptr;
+    std::FILE* file = open_file(path, "rb");
+    if (!file) return nullptr;
+    const auto handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file)));
+    if (GetFileType(handle) == FILE_TYPE_DISK) return file;
+    std::fclose(file);
+    return nullptr;
 }
 
 bool file_exists(const std::string& path) {

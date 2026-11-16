@@ -90,3 +90,34 @@ for a target named `game_assetc`. Pass the absolute path of that binary in `TOOL
 Rebake content from source when migrating clip or tilemap sections from v1. See
 [Aseprite animations](aseprite-animations.md), [Levels in Tiled](tiled-levels.md)
 and the [SDK composition check](../../../.context/gates/sdk-composition.md).
+
+## Tuning files
+
+Use one `.tune` file per topic. The game supplies the list of required keys for
+each topic. Put comments on their own lines with `#`.
+
+```text
+# Movement
+walk_speed | 2.5 | 0..8 step 0.5 | Ground speed
+jump_speed | 8.5 | 0..16 step 0.5 | Initial jump speed
+```
+
+Keys start with a lowercase ASCII letter and may also contain digits and underscores.
+Each required key appears once. Descriptions end at the line break and cannot
+contain `|` or `#`. Values, bounds and steps are decimal Q16.16 numbers. The step
+must be positive, and a value must be in range and on the grid measured from the
+minimum. A topic supports up to 4,096 keys and 1 MiB of source text.
+
+Register a `.tune` kind in the game's desktop baker and call
+`asset::manifest::bake_tune` from `assetc_tune.hpp`, passing the schema for the
+logical asset name. The same schema goes to `framework::tune::open` from
+`tune.hpp` to validate and read the versioned section at startup.
+
+For live tuning, the game starts `framework::tune::Reload` from `tune_reload.hpp`
+and calls `poll_at_tick` at the tick boundary. Each reload validates all configured
+files. A rejected update leaves the last published values in place. In regular
+play, load the baked values only. In tuning mode, the game disables network
+play and replay recording.
+
+The editor can call `save_value` as the sole writer of a file. It checks the new
+value and replaces the file atomically, preserving the bytes around the value.

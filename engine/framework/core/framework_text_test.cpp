@@ -45,6 +45,9 @@ void test_fix() {
     // вверх добавляет единицу и даёт ровно 2^31 — то есть при `true` число обратного знака.
     check(!framework::core::parse_fix("32767.999999", v), "rounding over INT32_MAX is refused");
     check(!framework::core::parse_fix("32768", v), "a whole part past the range is refused");
+    check(!framework::core::parse_fix("-32768", v), "existing callers retain the symmetric range");
+    check(framework::core::parse_fix_full_range("-32768", v) && v.raw == INT32_MIN, "bottom Q16.16 value");
+    check(!framework::core::parse_fix_full_range("-32768.00001", v), "rounding below INT32_MIN is refused");
     check(framework::core::parse_fix("0.0000001", v) && v == fix32::from_raw(0),
           "precision below the Q16.16 step is dropped, not refused");
     check(!framework::core::parse_fix("", v), "empty");

@@ -1,6 +1,7 @@
 #include "platform_fs.hpp"
 
 #include "platform_env.hpp"
+#include "platform_fs_internal.hpp"
 #include "platform_path.hpp"
 
 #include <dirent.h>
@@ -58,6 +59,18 @@ bool file_stamp(const std::string& path, int64_t& out) {
 
 std::FILE* open_file(const std::string& utf8_path, const char* mode) {
     return std::fopen(utf8_path.c_str(), mode);
+}
+
+std::FILE* detail::open_regular_read(const std::string& path) {
+    // Inspect the opened object. A path check before a blocking open would race with replacement.
+    const int fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return nullptr;
+    struct stat st{};
+    if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) {
+        if (std::FILE* file = ::fdopen(fd, "rb")) return file;
+    }
+    ::close(fd);
+    return nullptr;
 }
 
 bool file_exists(const std::string& path) {

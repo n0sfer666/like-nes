@@ -13,7 +13,7 @@ add_executable(fuzz_readers
   fuzz_targets_json.cpp
   fuzz_targets_level.cpp
   fuzz_targets_plugin.cpp
-  fuzz_targets_save.cpp fuzz_targets_strings.cpp fuzz_targets_music.cpp)
+  fuzz_targets_save.cpp fuzz_targets_strings.cpp fuzz_targets_music.cpp fuzz_targets_tune.cpp)
 
 target_include_directories(fuzz_readers PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -31,6 +31,7 @@ set(FUZZ_LIBS
   framework_save
   framework_ui
   framework_music
+  framework_tune
   framework_json
   asset_core
   ach_core
