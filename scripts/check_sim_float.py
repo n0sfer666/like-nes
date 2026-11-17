@@ -6,7 +6,7 @@ from pathlib import Path
 
 import py_utf8
 
-SIM_PATHS = ("engine/framework/scene", "engine/framework/touch",
+SIM_PATHS = ("games/pilot/src/sim", "engine/framework/scene", "engine/framework/touch",
              "engine/framework/core/ent_id.hpp", "engine/framework/core/world_rng.hpp",
              "engine/framework/core/world_rng.cpp",
              "engine/framework/input/flick.hpp", "engine/framework/input/flick.cpp",
@@ -106,7 +106,8 @@ CASES = (
 PATHS = (
     ("сцена движка в обходе", "engine/framework/scene/a.hpp", True),
     ("сосед каталога с общим префиксом не в обходе", "engine/framework/scenes/a.cpp", False),
-    ("потребитель SDK не в обходе", "games/pilot/src/main.cpp", False),
+    ("симуляция Pilot в обходе", "games/pilot/src/sim/world.cpp", True),
+    ("оконный хост Pilot вне обхода", "games/pilot/src/host/window.cpp", False),
     ("файловая запись в обходе", "engine/framework/core/ent_id.hpp", True),
     ("сосед файловой записи не в обходе", "engine/framework/core/fixmath.cpp", False),
     ("продолжение имени файловой записи не в обходе", "engine/framework/core/ent_id.hppx", False),
@@ -128,6 +129,7 @@ def selftest(verbose=True):
         fails += 0 if ok else 1
         if verbose or not ok:
             print(f"  {'ok' if ok else 'FAIL'}: путь — {name}")
+    fails += len(audit({"games/pilot/src/sim/world.cpp": "float speed;"})) != 1
     alone = (REQUIRED_DIR,)
     refusals = (("пустой обход", {}, alone),
                 ("нет каталога scene", {f"engine/framework/scenes/f{i}.hpp": "fix32 x;\n" for i in range(MIN_FILES)}, alone),

@@ -1,0 +1,15 @@
+walk_x | 1.25 | 0..12 step 0.25 | Walk speed across the road
+walk_depth | 0.75 | 0..12 step 0.25 | Walk speed along the depth of the road
+half_width | 17 | 1..40 step 1 | Body half-width
+height | 104 | 1..160 step 1 | Body height
+half_depth | 7 | 1..30 step 1 | Body half-depth
+health | 60 | 1..1000 step 1 | Health at spawn
+attack_reach | 34 | 1..100 step 1 | Enemy attack reach
+attack_height | 64 | 1..160 step 1 | Vertical height of enemy attack
+attack_half_height | 10 | 1..80 step 1 | Vertical half-size of the attack box
+attack_depth | 9 | 1..50 step 1 | Enemy attack half-depth
+attack_ticks | 40 | 1..180 step 1 | Windup and recovery
+attack_hit | 15 | 0..179 step 1 | Enemy contact tick
+damage | 8 | 1..1000 step 1 | Damage to player
+knock | 8 | 0..80 step 1 | Player displacement
+stun | 12 | 1..180 step 1 | Ticks of player reaction

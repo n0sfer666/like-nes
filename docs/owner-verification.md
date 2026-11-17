@@ -1,6 +1,6 @@
 # Owner verification: the gates a runner cannot close
 
-**28 of the 41 gates below are closed**, with their recorded results. The other 13 stay here with
+**28 of the 42 gates below are closed**, with their recorded results. The other 14 stay here with
 their original outcomes. Sections marked **Historical (SDK 0.1)** record checks on the removed
 samples. Sections marked **Deferred to Pilot (#29)** name checks to rerun with Pilot content.
 `make owner-check` lists the active SDK 0.2 checks.
@@ -57,6 +57,7 @@ The original game procedures and evidence are available in the
 | The five touch buttons are reachable while walking level 1 with both thumbs, in both landscapes, and no hold survives rotation or backgrounding | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 2 | **a physical phone** with interactive Neon Rumble | — | `games/neon-rumble/controls/touch.txt`, `games/neon-rumble/src/rumble_touch*`, `games/neon-rumble/src/rumble_mobile*`, `platform/ios/*`, `platform/android/*` |
 | Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | — | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
 | Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | — | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
+| Pilot #29 scaffold has a readable jump and chain, keyboard and pad hotseat, and a throw affects one enemy | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 2 | **any desktop** with a screen, keyboard and pad | — | `games/pilot/src/*`, `games/pilot/tuning/*` |
 
 The pilot art (§37) closed on 2026-11-16. The owner accepted the road and confirmed the
 horizontal joins in Pixelorama Tile Mode. The lit frame (§12) closed on 2026-11-10 on macOS after moving the blue fill outside the disc and
@@ -4500,7 +4501,28 @@ transport for each run.
 
 ## Beyond the gates
 
-In the historical record, 28 of the 41 are closed, and the open 13 retain their recorded status.
+## 41. Gate 2 of #29 — Pilot scaffold on a keyboard and pad
+
+<!-- gate: open | Запустить Pilot на десктопе, проверить прыжок и цепочку, хотсит с переподключением пада и захват одной из двух целей. -->
+
+Run the installed-SDK build of `game_pilot`. The [SDK consumer gate](../.context/gates/sdk-game.md)
+shows the build and launch commands. The scene is one gray screen with placeholder actors.
+
+1. Walk with WASD and jump with Space. Check that the jump feels high enough and that landing
+   puts the monk back on the original depth of the road. Use F5 to restart the same wave.
+2. Close in on the regular enemy. Press J, then queue J again during the first and second attacks.
+   Check that the first two strikes let the next one connect and the last strike knocks the target away.
+3. Press Start on the pad to join the second monk. Move both players independently with WASD and
+   the left stick. On the pad, use the south button to jump, west to strike, and east to grab or throw.
+   Disconnect the pad, then reconnect and press Start. Verify that the second monk resumes control
+   in the same seat. F3 toggles the combat rectangles.
+4. Start `game_pilot --scenario grab`. Face the two enemies, press K to hold the closer one,
+   then K again to throw him. Only the held enemy should be thrown.
+
+Send back the operating system, controller model, the commit, and the results of all four steps.
+Include a screenshot with F3 if an attack box or the grab looks wrong.
+
+In the record, 28 of the 42 are closed, and the open 14 retain their recorded status.
 The current report lists the actionable sections for SDK 0.2. The sections marked for Pilot cover
 game-dependent GPU references, touch and frame time on physical phones, windowed play and rejoin,
 live crossplay, and the Tiled and Aseprite content workflow where applicable.
