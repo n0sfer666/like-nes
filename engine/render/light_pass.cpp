@@ -128,7 +128,8 @@ bool Pass::init(WGPUDevice device, WGPUQueue queue, const light::Table& table,
 }
 
 void Pass::run(WGPUCommandEncoder enc, WGPUTextureView dst, WGPUTextureView albedo,
-               WGPUTextureView normal, WGPUTextureView occlusion) {
+               WGPUTextureView normal, WGPUTextureView occlusion,
+               const WGPURenderPassTimestampWrites* timestamps) {
     WGPUBindGroupEntry b[6] = {};
     b[0].binding = 0; b[0].sampler = sampler_;
     b[1].binding = 1; b[1].textureView = albedo;
@@ -149,6 +150,7 @@ void Pass::run(WGPUCommandEncoder enc, WGPUTextureView dst, WGPUTextureView albe
     att.clearValue = WGPUColor{0.0, 0.0, 0.0, 1.0};
     WGPURenderPassDescriptor pd = {};
     pd.colorAttachmentCount = 1; pd.colorAttachments = &att;
+    pd.timestampWrites = timestamps;
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &pd);
     wgpuRenderPassEncoderSetPipeline(pass, pipe_);
     wgpuRenderPassEncoderSetBindGroup(pass, 0, bg, 0, nullptr);

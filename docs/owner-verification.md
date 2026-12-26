@@ -1,6 +1,6 @@
 # Owner verification: the gates a runner cannot close
 
-**28 of the 42 gates below are closed**, with their recorded results. The other 14 stay here with
+**28 of the 43 gates below are closed**, with their recorded results. The other 15 stay here with
 their original outcomes. Sections marked **Historical (SDK 0.1)** record checks on the removed
 samples. Sections marked **Deferred to Pilot (#29)** name checks to rerun with Pilot content.
 `make owner-check` lists the active SDK 0.2 checks.
@@ -58,6 +58,7 @@ The original game procedures and evidence are available in the
 | Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | — | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
 | Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | — | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
 | Pilot #29 scaffold has a readable jump and chain, keyboard and pad hotseat, and a throw affects one enemy | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 2 | **any desktop** with a screen, keyboard and pad | — | `games/pilot/src/*`, `games/pilot/tuning/*` |
+| The load scene of #30 holds 60 frames per second on an Intel UHD 620, and its GPU price list is recorded with the name of the card | [#30](../.context/specs/2026-12-26-shapes.md) 9 | **the laptop with the UHD 620**, Windows **and** Linux | — | `engine/render/load/*`, `engine/render/quad_*`, `engine/render/light_pass.*` |
 
 The pilot art (§37) closed on 2026-11-16. The owner accepted the road and confirmed the
 horizontal joins in Pixelorama Tile Mode. The lit frame (§12) closed on 2026-11-10 on macOS after moving the blue fill outside the disc and
@@ -4522,7 +4523,44 @@ shows the build and launch commands. The scene is one gray screen with placehold
 Send back the operating system, controller model, the commit, and the results of all four steps.
 Include a screenshot with F3 if an attack box or the grab looks wrong.
 
-In the record, 28 of the 42 are closed, and the open 14 retain their recorded status.
+## 42. Gate 9 of #30 — load scene and GPU price list on the UHD 620
+
+<!-- gate: open | Снять прейскурант и ровность 60 кадров/с на Intel UHD 620 под Windows и Linux, имя карты обязано быть в отчёте. -->
+
+`render_load` draws a 1920×1080 load scene (10 layers, 1,500 sprites, five lights, two blurs). It
+prints the video card, the GPU time of every pass, the overdraw and the price list. The laptop has
+two cards, so name the Intel one. A report that names the MX150 is not accepted. Plug the laptop in
+and close other programs that draw.
+
+Build on Linux, then run three commands:
+
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target render_load
+./build/render_load --backend vulkan --adapter UHD --overdraw-map overdraw.png
+./build/render_load --backend vulkan --adapter UHD
+./build/render_load --backend vulkan --adapter UHD --window
+```
+
+On Windows, build with `scripts\win-dev.bat build`. Run the same three `render_load` commands as
+`build\render_load.exe`, then repeat all three with `--backend dx12`.
+
+1. The first line of every report is `[load] adapter:` with `UHD Graphics 620` and the backend you
+   asked for. If the name matches no card or several, the program lists the cards and stops.
+2. `GPU clock` is a positive number of nanoseconds per tick. If the report says
+   `GPU time: not supported`, send it as it is: that is a result.
+3. The table has eight passes and `whole frame`, then `target 16.6 ms at p99: met` or `missed`.
+   `missed` is a valid result: send it, and gate 9 stays open.
+4. The price list has five lines: the median of three rounds, then `from … to …`. If the largest
+   value is more than 1.5 times the smallest, or `line fit off by` is above 20%, the card was changing
+   its clock speed: repeat the run and send both reports. If the report says that the GPU clock is not
+   steady, send it as it is.
+5. `--window` opens the scene for 30 to 40 seconds. Keep the window visible. It prints the frame
+   interval at p50 and p99 and the number of missed 60 Hz frames. Look for visible stutter.
+
+Send back the complete text of every run, `overdraw.png` and the commit.
+
+In the record, 28 of the 43 are closed, and the open 15 retain their recorded status.
 The current report lists the actionable sections for SDK 0.2. The sections marked for Pilot cover
 game-dependent GPU references, touch and frame time on physical phones, windowed play and rejoin,
 live crossplay, and the Tiled and Aseprite content workflow where applicable.
