@@ -21,6 +21,14 @@ target_include_directories(framework_clip_golden PRIVATE
 target_copy_webgpu_binaries(framework_clip_golden)
 reproducible_rpath(framework_clip_golden)
 
+# Полупрозрачные квады на обычной и sRGB-цели против эталона из неумноженных цветов.
+add_executable(framework_alpha_golden alpha_golden_main.cpp golden_target.cpp)
+target_link_libraries(framework_alpha_golden PRIVATE framework_graphics_gpu asset_view webgpu)
+target_include_directories(framework_alpha_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_alpha_golden)
+reproducible_rpath(framework_alpha_golden)
+
 add_executable(framework_text_quads_test framework_text_quads_test.cpp)
 target_link_libraries(framework_text_quads_test PRIVATE framework_graphics_gpu)
 target_copy_webgpu_binaries(framework_text_quads_test)

@@ -71,7 +71,7 @@ void quads_refuse(const Scene& s) {
     check(r.rejected > 0 && d.dropped > 0 && d.runs == 1, "quads refuse what does not fit");
 }
 
-// Окно на Vulkan и DX12 получает sRGB-поверхность (`formats[0]`): тот же кадр на sRGB-цели обязан
+// Окно получает sRGB-поверхность, если система её даёт (`surface_format`): тот же кадр на sRGB-цели обязан
 // лечь теми же байтами, иначе тайлы в окне светлее, чем в Tiled, а голден на RGBA8Unorm этого не видит.
 uint32_t srgb_target(GpuContext& gpu, const Scene& s, const std::vector<uint8_t>& unorm) {
     render::QuadRenderer qs;

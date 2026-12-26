@@ -87,7 +87,7 @@ void baked(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0xb95ba18b9890432cull, "golden bundle_hash of the clips manifest");
+    check(hash == 0xec23d0ff65adef3cull, "golden bundle_hash of the clips manifest");
 }
 
 void refused(const std::string& root, const std::string& json, const std::string& sheet, const std::string& text,

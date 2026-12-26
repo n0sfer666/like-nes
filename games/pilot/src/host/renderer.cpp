@@ -4,6 +4,7 @@
 
 #include <GLFW/glfw3.h>
 
+#include <cmath>
 #include <cstdio>
 #include <span>
 
@@ -47,6 +48,11 @@ void make_quads(const std::vector<DrawRect>& rects, const ViewportFit& fit,
         append(quads, x, y + scale, scale, h - 2 * scale, r.rgba);
         append(quads, x + w - scale, y + scale, scale, h - 2 * scale, r.rgba);
     }
+}
+
+WGPUColor background(WGPUTextureFormat target) {
+    const double v = render::quad_target_srgb(target) ? std::pow((0.08 + 0.055) / 1.055, 2.4) : 0.08;
+    return {v, v, v, 1.0};
 }
 
 } // namespace
@@ -113,7 +119,7 @@ bool DesktopRenderer::draw_current(GpuContext& gpu, Session& game, bool boxes) {
     }
     WGPURenderPassColorAttachment color = {};
     color.view = view; color.loadOp = WGPULoadOp_Clear; color.storeOp = WGPUStoreOp_Store;
-    color.clearValue = {0.08, 0.08, 0.08, 1.0};
+    color.clearValue = background(surface_.format);
     WGPURenderPassDescriptor desc = {};
     desc.colorAttachmentCount = 1; desc.colorAttachments = &color;
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &desc);

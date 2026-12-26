@@ -19,7 +19,8 @@ struct RgbaView {
     uint32_t height = 0;
 };
 
-// Текстура `pixel` манифеста: Texture, кодек Raw, RGBA8Unorm, ровно w*h*4 байт.
+// Текстура `pixel` манифеста: Texture, кодек Raw, RGBA8Unorm, ровно w*h*4 байт. Цвет умножен на
+// альфу в линейном свете и записан в sRGB — готов для `QuadRenderer::add_texture`.
 LookupFault raw_rgba8(const BundleView& bundle, uint64_t guid, RgbaView& out);
 
 // Таблица `push_table` (секции LNTM/LNVL/LNOB): Raw, кодек Raw.

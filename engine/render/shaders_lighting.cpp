@@ -90,7 +90,7 @@ fn fs(in: VSOut) -> @location(0) vec4f {
     let n = normalize(textureSample(normalTex, samp, in.uv).xyz * 2.0 - 1.0);
     var col = shade(a.rgb, n, in.world, lights);
     col = col + a.rgb * u.emissive;
-    return vec4f(col, a.a * u.alpha);
+    return vec4f(col, a.a) * u.alpha;
 }
 )WGSL";
 }

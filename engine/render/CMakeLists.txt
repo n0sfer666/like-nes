@@ -127,7 +127,7 @@ target_copy_webgpu_binaries(render_load)
 reproducible_rpath(render_load)
 
 add_executable(render_load_test load/render_load_test.cpp load/load_logic_checks.cpp
-  load/load_device_checks.cpp)
+  load/load_device_checks.cpp load/load_surface_checks.cpp)
 target_link_libraries(render_load_test PRIVATE render_load_core webgpu)
 target_copy_webgpu_binaries(render_load_test)
 reproducible_rpath(render_load_test)

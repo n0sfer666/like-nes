@@ -2,6 +2,7 @@
 #include <webgpu/webgpu.h>
 
 #include <cstdint>
+#include <span>
 
 #include "gpu.hpp"
 
@@ -15,7 +16,7 @@ enum class FrameAction { Draw, Reconfigure, Skip, Quit };
 FrameAction frame_action(WGPUSurfaceGetCurrentTextureStatus status, bool device_lost);
 
 // Поверхность и то, чем её конфигурировали. Формат выбран ОДИН раз: под него собраны пайплайны, и
-// переконфигурация после смены монитора другим `formats[0]` ломала бы каждый кадр валидацией.
+// переконфигурация после смены монитора другим списком форматов ломала бы каждый кадр валидацией.
 struct SurfaceSpec {
     WGPUSurface surface = nullptr;
     WGPUTextureFormat format = WGPUTextureFormat_Undefined;
@@ -23,8 +24,11 @@ struct SurfaceSpec {
     uint32_t height = 0;
 };
 
-// Первая конфигурация: формат — первый из поддерживаемых. Поверхность на `Fifo`: показ служит
-// тактом петли.
+// Чистая: первый восьмибитный sRGB-формат из списка системы, иначе первый из списка, иначе
+// BGRA8Unorm. На sRGB-цели смешивание полупрозрачного идёт в линейном свете.
+WGPUTextureFormat surface_format(std::span<const WGPUTextureFormat> supported);
+
+// Первая конфигурация форматом `surface_format`. Поверхность на `Fifo`: показ служит тактом петли.
 WGPUTextureFormat configure_surface(WGPUSurface s, WGPUAdapter a, WGPUDevice d,
                                     uint32_t w, uint32_t h);
 // Повторная — ресайз или устаревшая поверхность — тем же форматом.

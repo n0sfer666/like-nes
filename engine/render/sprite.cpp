@@ -50,12 +50,13 @@ std::vector<uint8_t> gen_albedo() {
         for (uint32_t x = 0; x < TEX; ++x) {
             const float u = (x + 0.5f) / TEX, v = (y + 0.5f) / TEX;
             const bool check = ((x >> 5) ^ (y >> 5)) & 1;
-            const float base = check ? 0.82f : 0.62f;
+            const bool solid = bevel_height(u, v) > 0.02f;
+            const float base = !solid ? 0.0f : check ? 0.82f : 0.62f;
             uint8_t* p = &px[(y * TEX + x) * 4];
             p[0] = static_cast<uint8_t>(base * 235);
             p[1] = static_cast<uint8_t>(base * 205);
             p[2] = static_cast<uint8_t>(base * 250);
-            p[3] = static_cast<uint8_t>(bevel_height(u, v) > 0.02f ? 255 : 0);
+            p[3] = static_cast<uint8_t>(solid ? 255 : 0);
         }
     return px;
 }

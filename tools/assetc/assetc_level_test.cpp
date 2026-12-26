@@ -96,7 +96,7 @@ void baked(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0x8bc0920c67ac4974ull, "golden bundle_hash of the level manifest");
+    check(hash == 0x0d54a69c069c5cf6ull, "golden bundle_hash of the level manifest");
 }
 
 void refused(const std::string& root, const std::string& tmj, const std::string& text, const char* part,

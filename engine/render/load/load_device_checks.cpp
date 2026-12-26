@@ -156,6 +156,7 @@ void device_checks() {
         scene_is_timed(device);
         prices_are_measured(device);
         lost_frames_are_counted(device);
+        surface_keeps_the_colors(device.gpu);
         check(device.errors.load() == 0, "no GPU validation errors");
     }
     device.gpu.shutdown();

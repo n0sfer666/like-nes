@@ -68,11 +68,18 @@ fn vs_main(in: VsIn) -> VsOut {
     return out;
 }
 
+// Albedo texels are premultiplied, every entry returns premultiplied colour, and the blend state
+// multiplies the source by one. Instance colours and parameters stay straight.
+fn sprite_texel(in: VsOut) -> vec4f {
+    return textureSample(albedo, samp, in.uv) * vec4f(in.color.rgb * in.color.a, in.color.a);
+}
+
 // flash: p0 = tint colour, p1.x = strength (fraction).
 @fragment
 fn fs_flash(in: VsOut) -> @location(0) vec4f {
-    let c = textureSample(albedo, samp, in.uv) * in.color;
-    return vec4f(mix(c.rgb, in.p0.rgb, in.p1.x * in.p0.a), c.a);
+    let c = sprite_texel(in);
+    let rgb = mix(c.rgb, in.p0.rgb * c.a, in.p1.x * in.p0.a);
+    return vec4f(clamp(rgb, vec3f(0.0), vec3f(c.a)), c.a);
 }
 
 // outline: p0 = outline colour, p1.x = thickness in pixels.
@@ -80,7 +87,7 @@ fn fs_flash(in: VsOut) -> @location(0) vec4f {
 // eaten by the outline as thickness grows.
 @fragment
 fn fs_outline(in: VsOut) -> @location(0) vec4f {
-    let c = textureSample(albedo, samp, in.uv) * in.color;
+    let c = sprite_texel(in);
     if (c.a > 0.5) {
         return c;
     }
@@ -97,7 +104,7 @@ fn fs_outline(in: VsOut) -> @location(0) vec4f {
     if (near <= 0.5) {
         return vec4f(0.0, 0.0, 0.0, 0.0);
     }
-    return vec4f(in.p0.rgb, in.p0.a);
+    return vec4f(in.p0.rgb * in.p0.a, in.p0.a);
 }
 
 // dissolve: p0 = edge colour, p1.x = threshold (fraction), p1.y = edge width (fraction).
@@ -108,13 +115,14 @@ fn fs_outline(in: VsOut) -> @location(0) vec4f {
 // instance without a second pipeline.
 @fragment
 fn fs_dissolve(in: VsOut) -> @location(0) vec4f {
-    let c = textureSample(albedo, samp, in.uv) * in.color;
+    let c = sprite_texel(in);
     let n = textureSample(aux, samp, in.uv).r;
     if (n < in.p1.x) {
         return vec4f(0.0, 0.0, 0.0, 0.0);
     }
     if (n < in.p1.x + in.p1.y) {
-        return vec4f(in.p0.rgb, c.a * in.p0.a);
+        let a = c.a * in.p0.a;
+        return vec4f(in.p0.rgb * a, a);
     }
     return c;
 }

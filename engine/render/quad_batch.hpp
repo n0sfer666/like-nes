@@ -24,7 +24,8 @@ public:
     ~QuadRenderer() { shutdown(); }
 
     bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity);
-    // Номер текстуры — порядок добавления; он же `material` спрайта.
+    // Номер текстуры — порядок добавления; он же `material` спрайта. Байты в sRGB, цвет уже умножен
+    // на альфу: бандл хранит его таким, свои пиксели умножает `asset::premultiply_rgba8`.
     bool add_texture(const uint8_t* rgba, uint32_t w, uint32_t h);
     uint32_t texture_count() const { return static_cast<uint32_t>(textures_.size()); }
     bool upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h);

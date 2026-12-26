@@ -45,14 +45,43 @@ struct VOut {
     return o;
 }
 
-@fragment fn fs(in: VOut) -> @location(0) vec4<f32> {
+fn to_linear(c: vec3<f32>) -> vec3<f32> {
+    return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
+}
+
+fn to_srgb(c: vec3<f32>) -> vec3<f32> {
+    return select(1.055 * pow(c, vec3<f32>(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3<f32>(0.0031308));
+}
+
+fn sample_quad(in: VOut) -> vec4<f32> {
     let hi = in.src.xy + in.src.zw - vec2<f32>(1.0, 1.0);
     let t = clamp(floor(in.texel), in.src.xy, hi);
-    return textureLoad(tex, vec2<i32>(t), 0) * in.tint;
+    return textureLoad(tex, vec2<i32>(t), 0);
+}
+
+@fragment fn fs_srgb(in: VOut) -> @location(0) vec4<f32> {
+    let c = sample_quad(in);
+    return vec4<f32>(c.rgb * to_linear(in.tint.rgb), c.a) * in.tint.a;
+}
+
+@fragment fn fs_unorm(in: VOut) -> @location(0) vec4<f32> {
+    let c = sample_quad(in);
+    var straight = c.rgb;
+    if (c.a == 0.0) {
+        straight = vec3<f32>(0.0);
+    } else if (c.a < 1.0) {
+        straight = to_srgb(min(to_linear(c.rgb) / c.a, vec3<f32>(1.0)));
+    }
+    let a = c.a * in.tint.a;
+    return vec4<f32>(straight * in.tint.rgb * a, a);
 }
 )";
 
 } // namespace
+
+bool quad_target_srgb(WGPUTextureFormat target) {
+    return target == WGPUTextureFormat_RGBA8UnormSrgb || target == WGPUTextureFormat_BGRA8UnormSrgb;
+}
 
 WGPUBindGroupLayout make_quad_layout(WGPUDevice device) {
     WGPUBindGroupLayoutEntry e[2] = {};
@@ -85,7 +114,7 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
 
     WGPUBlendState blend = {};
     blend.color.operation = WGPUBlendOperation_Add;
-    blend.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+    blend.color.srcFactor = WGPUBlendFactor_One;
     blend.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
     blend.alpha.operation = WGPUBlendOperation_Add;
     blend.alpha.srcFactor = WGPUBlendFactor_One;
@@ -93,7 +122,8 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     WGPUColorTargetState ct = {};
     ct.format = target; ct.blend = &blend; ct.writeMask = WGPUColorWriteMask_All;
     WGPUFragmentState fs = {};
-    fs.module = sm; fs.entryPoint = "fs"; fs.targetCount = 1; fs.targets = &ct;
+    fs.module = sm; fs.entryPoint = quad_target_srgb(target) ? "fs_srgb" : "fs_unorm";
+    fs.targetCount = 1; fs.targets = &ct;
 
     WGPURenderPipelineDescriptor rp = {};
     rp.layout = pl;
@@ -108,10 +138,6 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     wgpuShaderModuleRelease(sm);
     wgpuPipelineLayoutRelease(pl);
     return pipe;
-}
-
-bool quad_target_srgb(WGPUTextureFormat target) {
-    return target == WGPUTextureFormat_RGBA8UnormSrgb || target == WGPUTextureFormat_BGRA8UnormSrgb;
 }
 
 WGPUTextureFormat quad_texel_format(WGPUTextureFormat target) {

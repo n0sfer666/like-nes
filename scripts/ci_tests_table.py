@@ -10,11 +10,12 @@ class Case(NamedTuple):
     env: tuple = ()
 
 
-SYNTHETIC = Case(want=("bundle_hash = 0xf2255dc74fbdb6bc",))
+SYNTHETIC = Case(want=("bundle_hash = 0xc3e9096a23c1235f",))
 
 EXTRA = (
     "audio_golden",
     "editor_selftest",
+    "framework_alpha_golden",
     "framework_clip_golden",
     "framework_layer_golden",
     "hotreload_host",
@@ -56,6 +57,7 @@ CASES = {
     "asset_test": (Case(("{synthetic}",)),),
     "audio_golden": (Case(want=("PASS", "0x1b54dd84c4e9d75c")),),
     "determinism_test": (Case(want=("0x6c4b121dbb47d13b",)),),
+    "framework_alpha_golden": (Case(want=("alpha-golden: PASS",)),),
     "framework_clip_golden": (Case(want=("clip-golden: PASS", "srgb: 0 pixel(s) differ")),),
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),

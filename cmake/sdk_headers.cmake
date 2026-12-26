@@ -12,7 +12,7 @@ set(LIKE_NES_SDK_HEADERS
   audio/music_intent.hpp
   audio/music_track.hpp audio/music_stats.hpp audio/music_stream.hpp
   audio/device.hpp
-  asset/hash.hpp asset/format.hpp asset/bundle_view.hpp asset/bundle_lookup.hpp
+  asset/hash.hpp asset/format.hpp asset/bundle_view.hpp asset/bundle_lookup.hpp asset/premultiply.hpp
   platform/platform_args.hpp platform/platform_env.hpp platform/platform_export.h
   platform/platform_fs.hpp platform/platform_guard.hpp platform/platform_io.hpp platform/platform_haptic.hpp platform/platform_save.hpp
   platform/platform_module.hpp platform/platform_noinline.hpp platform/platform_path.hpp

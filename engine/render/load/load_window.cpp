@@ -115,7 +115,7 @@ int run_on(GLFWwindow* window, Device& device, const std::string& adapter, uint3
     Fullscreen blit;
     Pace pace;
     if (!scene.init(device.gpu, w, h) ||
-        !blit.init(device.gpu, copy_fs_wgsl(), 1, 0, spec.format))
+        !blit.init(device.gpu, present_fs_wgsl(spec.format), 1, 0, spec.format))
         return 1;
     const WGPUTextureView source[] = {scene.output().view.get()};
     const Group group = blit.bind(source, nullptr);

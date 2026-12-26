@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "gpu_util.hpp"
+#include "quad_batch.hpp"
 #include "renderer_internal.hpp"
 
 namespace renderload {
@@ -77,6 +78,21 @@ const char* copy_fs_wgsl() {
 @fragment
 fn fs(@location(0) uv: vec2f) -> @location(0) vec4f {
     return vec4f(textureSample(srcTex, samp, uv).rgb, 1.0);
+}
+)WGSL";
+}
+
+const char* present_fs_wgsl(WGPUTextureFormat surface) {
+    if (!render::quad_target_srgb(surface)) return copy_fs_wgsl();
+    return R"WGSL(
+@group(0) @binding(0) var samp: sampler;
+@group(0) @binding(1) var srcTex: texture_2d<f32>;
+
+@fragment
+fn fs(@location(0) uv: vec2f) -> @location(0) vec4f {
+    let c = textureSample(srcTex, samp, uv).rgb;
+    let linear = select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
+    return vec4f(linear, 1.0);
 }
 )WGSL";
 }

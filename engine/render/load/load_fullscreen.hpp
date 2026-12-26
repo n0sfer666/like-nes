@@ -21,5 +21,6 @@ private:
 };
 
 const char* copy_fs_wgsl();
+const char* present_fs_wgsl(WGPUTextureFormat surface);
 
 } // namespace renderload

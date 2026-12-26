@@ -9,7 +9,7 @@
 namespace asset {
 
 constexpr uint8_t MAGIC[4] = {'L', 'N', 'A', 'B'}; // like-nes asset bundle
-constexpr uint32_t FMT_VERSION = 1;
+constexpr uint32_t FMT_VERSION = 2;
 constexpr uint32_t ENDIAN_LE = 1;
 constexpr uint32_t PAYLOAD_ALIGN = 16; // SPIR-V нужен 4, берём 16 (SIMD-запас)
 

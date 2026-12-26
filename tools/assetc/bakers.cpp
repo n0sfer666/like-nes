@@ -5,6 +5,7 @@
 #include "baker_guid.hpp"
 #include "format.hpp"
 #include "platform_fs.hpp"
+#include "premultiply.hpp"
 
 namespace asset::bakers {
 namespace {
@@ -30,6 +31,25 @@ AssetInput synth_asset(const char* name, AssetType type, Codec codec, Residency 
     return a;
 }
 
+bool premultiplied_png(const std::string& src, const std::string& tmp, std::string& png,
+                       std::string& why) {
+    std::vector<uint8_t> bytes, rgba;
+    uint32_t w = 0, h = 0;
+    if (!read_file(src, bytes)) {
+        why = "cannot read the file";
+        return false;
+    }
+    if (!codec::png_to_rgba8(bytes, rgba, w, h, why)) return false;
+    png = src;
+    if (!has_transparency(rgba)) return true;
+    premultiply_rgba8(rgba);
+    png = tmp + ".premultiplied.png";
+    if (codec::rgba8_to_png(rgba, w, h, bytes) && codec::write_file(png, bytes)) return true;
+    platform::remove_file(png);
+    why = "cannot write " + png;
+    return false;
+}
+
 } // namespace
 
 // Отказ печатается ОДИНАКОВО для всех: имя секции, файл, номер строки, причина словами.
@@ -43,7 +63,14 @@ bool texture(const codec::Tools& t, const std::string& src, const char* name, co
              std::vector<AssetInput>& out) {
     std::vector<uint8_t> ktx2;
     uint32_t w = 0, h = 0;
-    if (!codec::png_to_ktx2(t, src, tmp, ktx2, w, h)) {
+    std::string png, why;
+    if (!premultiplied_png(src, tmp, png, why)) {
+        std::fprintf(stderr, "[assetc] texture bake failed: %s: %s\n", src.c_str(), why.c_str());
+        return false;
+    }
+    const bool baked = codec::png_to_ktx2(t, png, tmp, ktx2, w, h);
+    if (png != src) platform::remove_file(png);
+    if (!baked) {
         std::fprintf(stderr, "[assetc] texture bake failed: %s\n", src.c_str());
         return false;
     }

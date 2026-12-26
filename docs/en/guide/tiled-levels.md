@@ -19,7 +19,8 @@ with positive Y down. **Background Color** fills gaps and the area outside the v
 ## Tilesets
 
 Use a single image per tileset (`.tsj`), tile dimensions matching the map, and transparency
-in the PNG alpha channel. Keep the declared and actual texture sizes in sync. Tiled tile
+in the PNG alpha channel. Save the PNG with ordinary (straight) alpha: the bake multiplies colour
+by alpha in linear light, so soft edges get no dark fringe. Keep the declared and actual texture sizes in sync. Tiled tile
 animations convert milliseconds to fixed ticks. Refer to static tiles when defining their frames.
 
 ## Layers

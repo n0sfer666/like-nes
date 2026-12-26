@@ -1397,6 +1397,10 @@ a comparison of your machine with itself.
 > `fs_nope` fallback line and `material-gpu: PASS`. Every counter is identical to the Metal run,
 > `painted` included to the tenth of a percent — the scene the reference describes is the scene a
 > foreign driver draws, which is the part of the gate a pinned PNG cannot carry across adapters.
+>
+> **Reference re-baked 2026-12-27.** The sprite now has a soft edge and premultiplied colour, so
+> `painted` reads 31.4% instead of 30.4%. With the same soft sprite, the frame stayed within 2/255 of
+> the one drawn by the old blending, here and in §12. A dark fringe around a sprite is a finding.
 
 ```sh
 cmake --build build --target material_golden
@@ -1410,7 +1414,7 @@ Expected, on the Metal machine the reference was baked on:
 [gpu] <adapter> | Metal | BC: yes
   warm-up: 3 pipeline(s) for 7 material(s), 0 fallback(s)
   frame: 28 instance(s) in 3 draw call(s)
-  painted: 30.4% of the frame
+  painted: 31.4% of the frame
   golden engine/render/golden/materials_640x360.png: mean=0.00000 max=0.00000 frac=0.00000
 material-gpu: PASS
 ```
@@ -2855,7 +2859,7 @@ tile animation are judged by the pixel golden on CI on all three OSes.
 What counts as a finding: an import refusal (the message names `level1.tmj:<line>:<column>` and
 what to change in Tiled), a different `bundle_hash`, or a window that differs from Tiled — a tile
 in the wrong place or mirrored, a seam or a line between tiles, a shimmer while the camera pans,
-tiles lighter or more washed out than in Tiled (on Linux and Windows the window surface may be sRGB,
+tiles lighter or more washed out than in Tiled (the window surface is sRGB wherever the system offers it,
 and a doubled colour encoding would look exactly like that). A diff in the files with the same hash
 is not a finding — Tiled reorders keys and reflows arrays — but it is worth sending: the saved files
 then replace the hand-written ones in the tree.

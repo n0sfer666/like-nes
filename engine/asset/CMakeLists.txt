@@ -7,11 +7,11 @@ target_include_directories(asset_hash INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 # двух вещей — fork/execvp у пекаря и mmap у загрузчика; обе ушли за platform_core.
 # Вид бандла без zstd и stb (спека #24, В5б): игре против SDK нужно читать Raw-записи
 # `game.bundle`, а не тянуть кодеки пекаря.
-add_library(asset_view STATIC bundle_view.cpp bundle_lookup.cpp)
+add_library(asset_view STATIC bundle_view.cpp bundle_lookup.cpp premultiply.cpp)
 target_include_directories(asset_view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 add_library(asset_core STATIC
-  bundle_writer.cpp codec.cpp asset_manager.cpp)
+  bundle_writer.cpp codec.cpp codec_png_write.cpp asset_manager.cpp)
 target_include_directories(asset_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # stb и zstd — сторонние: SYSTEM, иначе строгий уровень варнингов вменяет нам их заголовки
 # (реализация stb_image тянет три десятка неиспользуемых функций в codec.cpp).
@@ -41,6 +41,9 @@ target_link_libraries(asset_fail_test PRIVATE asset_core)
 
 add_executable(asset_lookup_test asset_lookup_test.cpp)
 target_link_libraries(asset_lookup_test PRIVATE asset_core)
+
+add_executable(asset_premultiply_test asset_premultiply_test.cpp)
+target_link_libraries(asset_premultiply_test PRIVATE asset_core)
 
 # --- Шов asset→render (спека #5 гейт): baked BC7 tex + baked Tint SPIR-V → GPU → offscreen ---
 # basis транскодер — один файл; KTX2 без zstd-суперкомпрессии → BASISD_SUPPORT_KTX2_ZSTD=0

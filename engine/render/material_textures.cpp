@@ -1,5 +1,6 @@
 #include "material_textures.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 
@@ -37,10 +38,12 @@ WGPUTexture make_sprite_texture(WGPUDevice device, WGPUQueue queue) {
             const float dx = (static_cast<float>(x) + 0.5f) / TEX - 0.5f;
             const float dy = (static_cast<float>(y) + 0.5f) / TEX - 0.5f;
             uint8_t* p = px.data() + 4 * (y * TEX + x);
-            p[0] = static_cast<uint8_t>(60 + 5 * x);
-            p[1] = static_cast<uint8_t>(90 + 4 * y);
-            p[2] = 200;
-            p[3] = dx * dx + dy * dy <= 0.2f ? 255 : 0;
+            const float cover = std::clamp((0.22f - dx * dx - dy * dy) / 0.08f, 0.0f, 1.0f);
+            const uint32_t alpha = static_cast<uint32_t>(255.0f * cover);
+            p[0] = static_cast<uint8_t>((60 + 5 * x) * alpha / 255);
+            p[1] = static_cast<uint8_t>((90 + 4 * y) * alpha / 255);
+            p[2] = static_cast<uint8_t>(200 * alpha / 255);
+            p[3] = static_cast<uint8_t>(alpha);
         }
     }
     return upload(device, queue, px.data());

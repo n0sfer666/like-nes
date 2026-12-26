@@ -16,11 +16,11 @@ void set_blend(uint8_t blend, WGPUBlendState& out) {
     out.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
     switch (static_cast<Blend>(blend)) {
         case Blend::Alpha:
-            out.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+            out.color.srcFactor = WGPUBlendFactor_One;
             out.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
             break;
         case Blend::Additive:
-            out.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+            out.color.srcFactor = WGPUBlendFactor_One;
             out.color.dstFactor = WGPUBlendFactor_One;
             out.alpha.dstFactor = WGPUBlendFactor_One;
             break;

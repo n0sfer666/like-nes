@@ -2,6 +2,7 @@
 
 #include "baker_guid.hpp"
 #include "format.hpp"
+#include "premultiply.hpp"
 
 namespace asset::bakers {
 
@@ -17,6 +18,7 @@ bool pixel(const std::vector<uint8_t>& png, const char* name, std::vector<AssetI
 }
 
 void rgba_texture(std::vector<uint8_t>&& rgba, uint32_t w, uint32_t h, const char* name, std::vector<AssetInput>& out) {
+    premultiply_rgba8(rgba);
     AssetInput a;
     a.guid = guid_of(name);
     a.type = AssetType::Texture;

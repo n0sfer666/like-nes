@@ -43,7 +43,7 @@ fn vs_main(in: VsIn) -> VsOut {
 fn fs_normal(in: VsOut) -> @location(0) vec4f {
     let cover = textureSample(albedoTex, samp, in.uv).a;
     let n = textureSample(slotTex, samp, in.uv).xyz;
-    return vec4f(n, cover);
+    return vec4f(n * cover, cover);
 }
 
 // Перекрытие живёт в канале R по контракту `slot_textures.hpp`: 0 не перекрывает ничего, 1 —
@@ -52,7 +52,7 @@ fn fs_normal(in: VsOut) -> @location(0) vec4f {
 fn fs_occluder(in: VsOut) -> @location(0) vec4f {
     let cover = textureSample(albedoTex, samp, in.uv).a;
     let o = textureSample(slotTex, samp, in.uv).r;
-    return vec4f(o, o, o, cover);
+    return vec4f(vec3f(o * cover), cover);
 }
 )WGSL";
 }

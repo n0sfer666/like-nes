@@ -35,7 +35,8 @@ Image tiles_a() {
     for (uint32_t y = 0; y < im.h; ++y)
         for (uint32_t x = 0; x < im.w; ++x) {
             const uint32_t lx = x % 16, ly = y % 16, t = (y / 16) * 8 + x / 16;
-            put(im, x, y, 8 + lx * 15, 8 + ly * 15, 40 + t * 7, lx == 3 && ly == 12 ? 0 : 255);
+            if (lx == 3 && ly == 12) continue;
+            put(im, x, y, 8 + lx * 15, 8 + ly * 15, 40 + t * 7, 255);
         }
     return im;
 }
