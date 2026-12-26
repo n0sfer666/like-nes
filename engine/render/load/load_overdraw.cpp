@@ -3,10 +3,12 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <string>
 #include <utility>
 
 #include "gpu_util.hpp"
 #include "load_gpu.hpp"
+#include "quad_wgsl.hpp"
 #include "render_capture.hpp"
 
 namespace renderload {
@@ -22,11 +24,9 @@ const char* const kCountWgsl = R"(
 @group(0) @binding(0) var<uniform> screen: vec4<f32>;
 
 @vertex fn vs(@builtin(vertex_index) vi: u32,
-              @location(0) rect: vec4<f32>) -> @builtin(position) vec4<f32> {
-    var corners = array<vec2<f32>, 6>(vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0),
-        vec2<f32>(0.0, 1.0), vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0));
-    let p = rect.xy + corners[vi] * rect.zw;
-    return vec4<f32>(p.x / screen.x * 2.0 - 1.0, 1.0 - p.y / screen.y * 2.0, 0.0, 1.0);
+              @location(0) rect: vec4<f32>,
+              @location(1) dir: vec2<f32>) -> @builtin(position) vec4<f32> {
+    return quad_position(rect, dir, quad_corner(vi), screen.xy);
 }
 
 @fragment fn fs() -> @location(0) vec4<f32> {
@@ -50,16 +50,20 @@ Pipeline make_pipeline(WGPUDevice device, WGPUBindGroupLayout layout) {
     pld.bindGroupLayoutCount = 1;
     pld.bindGroupLayouts = &layout;
     const Own<WGPUPipelineLayoutImpl> pl(wgpuDeviceCreatePipelineLayout(device, &pld));
-    const Own<WGPUShaderModuleImpl> shader(make_shader(device, kCountWgsl));
+    const Own<WGPUShaderModuleImpl> shader(
+        make_shader(device, (std::string(render::QUAD_PLACE_WGSL) + kCountWgsl).c_str()));
 
-    WGPUVertexAttribute rect = {};
-    rect.format = WGPUVertexFormat_Float32x4;
-    rect.offset = offsetof(render::Quad, x);
+    std::array<WGPUVertexAttribute, 2> place = {};
+    place[0].format = WGPUVertexFormat_Float32x4;
+    place[0].offset = offsetof(render::Quad, x);
+    place[1].format = WGPUVertexFormat_Float32x2;
+    place[1].offset = offsetof(render::Quad, dx);
+    place[1].shaderLocation = 1;
     WGPUVertexBufferLayout vbl = {};
     vbl.arrayStride = sizeof(render::Quad);
     vbl.stepMode = WGPUVertexStepMode_Instance;
-    vbl.attributeCount = 1;
-    vbl.attributes = &rect;
+    vbl.attributeCount = place.size();
+    vbl.attributes = place.data();
 
     WGPUBlendState blend = {};
     blend.color.operation = blend.alpha.operation = WGPUBlendOperation_Add;

@@ -80,8 +80,9 @@ void quads_refuse(const Scene& s) {
     dd.line({fix32::from_int(0), fix32::from_int(0)}, {fix32::from_int(8), fix32::from_int(8)}, fix32::from_int(1),
             0xffffffffu);
     draw_cel_debug(dd, s.clip, 2, VIEWS[0].at, PALETTE);
+    overlay[0].dir = {};
     const DebugQuadStats st = debug_quads({overlay, dd.count()}, {quads, 3});
-    std::printf("clip-golden: quads: cel past a narrowed sheet %s, %u rejected rotated, %u dropped past 3\n",
+    std::printf("clip-golden: quads: cel past a narrowed sheet %s, %u rejected without a direction, %u dropped past 3\n",
                 past ? "accepted" : "refused", st.rejected, st.dropped);
     check(!past && st.rejected == 1 && st.dropped > 0 && st.quads == 3, "quads refuse what does not fit");
 }

@@ -1,11 +1,10 @@
 #include "cel_quads.hpp"
 
 #include "graphics_sprite.hpp"
+#include "quad_place.hpp"
 
 namespace framework::graphics {
 namespace {
-
-float px(fix32 v) { return static_cast<float>(v.raw) / static_cast<float>(fix32::ONE); }
 
 uint8_t compose(uint8_t outer, uint8_t inner) {
     if ((inner & SPRITE_FLIP_D) != 0) {
@@ -63,14 +62,10 @@ DebugQuadStats debug_quads(std::span<const DebugQuad> in, std::span<render::Quad
         }
         render::Quad& q = out[st.quads++];
         q = render::Quad{};
-        if (d.dir.x.raw != fix32::ONE || d.dir.y.raw != 0) {
+        if (!place_quad(d.center, d.half, d.dir, q)) {
             ++st.rejected;
             continue;
         }
-        q.x = px(d.center.x - d.half.x);
-        q.y = px(d.center.y - d.half.y);
-        q.w = px(d.half.x) * 2;
-        q.h = px(d.half.y) * 2;
         q.tw = 1;
         q.th = 1;
         q.rgba = d.rgba;

@@ -1,7 +1,10 @@
 #include "quad_pipeline.hpp"
 
+#include <string>
+
 #include "gpu_util.hpp"
 #include "quad_batch.hpp"
+#include "quad_wgsl.hpp"
 
 namespace render {
 namespace {
@@ -20,6 +23,7 @@ struct VIn {
     @location(1) src: vec4<f32>,
     @location(2) rgba: u32,
     @location(3) flip: u32,
+    @location(4) dir: vec2<f32>,
 };
 struct VOut {
     @builtin(position) pos: vec4<f32>,
@@ -29,16 +33,13 @@ struct VOut {
 };
 
 @vertex fn vs(in: VIn) -> VOut {
-    var corners = array<vec2<f32>, 6>(vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 0.0),
-        vec2<f32>(0.0, 1.0), vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0));
-    let c = corners[in.vi];
+    let c = quad_corner(in.vi);
     var q = c;
     if ((in.flip & 2u) != 0u) { q.y = 1.0 - q.y; }
     if ((in.flip & 4u) != 0u) { q.x = 1.0 - q.x; }
     if ((in.flip & 1u) != 0u) { q = q.yx; }
-    let p = in.rect.xy + c * in.rect.zw;
     var o: VOut;
-    o.pos = vec4<f32>(p.x / screen.size.x * 2.0 - 1.0, 1.0 - p.y / screen.size.y * 2.0, 0.0, 1.0);
+    o.pos = quad_position(in.rect, in.dir, c, screen.size);
     o.texel = in.src.xy + q * in.src.zw;
     o.src = in.src;
     o.tint = unpack4x8unorm(in.rgba).wzyx;
@@ -101,16 +102,17 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     WGPUPipelineLayoutDescriptor pld = {};
     pld.bindGroupLayoutCount = 1; pld.bindGroupLayouts = &layout;
     WGPUPipelineLayout pl = wgpuDeviceCreatePipelineLayout(device, &pld);
-    WGPUShaderModule sm = make_shader(device, kWgsl);
+    WGPUShaderModule sm = make_shader(device, (std::string(QUAD_PLACE_WGSL) + kWgsl).c_str());
 
-    WGPUVertexAttribute a[4] = {};
+    WGPUVertexAttribute a[5] = {};
     a[0].format = WGPUVertexFormat_Float32x4; a[0].offset = 0;  a[0].shaderLocation = 0;
     a[1].format = WGPUVertexFormat_Float32x4; a[1].offset = 16; a[1].shaderLocation = 1;
     a[2].format = WGPUVertexFormat_Uint32;    a[2].offset = 32; a[2].shaderLocation = 2;
     a[3].format = WGPUVertexFormat_Uint32;    a[3].offset = 36; a[3].shaderLocation = 3;
+    a[4].format = WGPUVertexFormat_Float32x2; a[4].offset = 40; a[4].shaderLocation = 4;
     WGPUVertexBufferLayout vbl = {};
     vbl.arrayStride = sizeof(Quad); vbl.stepMode = WGPUVertexStepMode_Instance;
-    vbl.attributeCount = 4; vbl.attributes = a;
+    vbl.attributeCount = 5; vbl.attributes = a;
 
     WGPUBlendState blend = {};
     blend.color.operation = WGPUBlendOperation_Add;

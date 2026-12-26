@@ -54,6 +54,35 @@ void overdraw_matches_cpu(const GpuContext& gpu) {
     check(!count_overdraw(gpu, {}, W, H), "nothing to count is not a zero map");
 }
 
+void overdraw_follows_rotation(const GpuContext& gpu) {
+    render::Quad lying;
+    lying.x = 10;
+    lying.y = 20;
+    lying.w = 7;
+    lying.h = 5;
+    render::Quad standing = lying;
+    standing.x = 11;
+    standing.y = 19;
+    standing.w = 5;
+    standing.h = 7;
+    render::Quad turned = lying;
+    turned.dx = 0;
+    turned.dy = 1;
+    const auto quarter = count_overdraw(gpu, std::vector{turned}, W, H);
+    check(quarter && quarter->counts == count_on_cpu({standing}), "a quarter turn stands the quad up");
+
+    render::Quad slanted;
+    slanted.x = 100;
+    slanted.y = 60;
+    slanted.w = 100;
+    slanted.h = 60;
+    slanted.dx = 0.6f;
+    slanted.dy = 0.8f;
+    const auto counted = count_overdraw(gpu, std::vector{slanted}, W, H);
+    const double area = counted ? counted->mean * W * H : 0.0;
+    check(area > 5940.0 && area < 6060.0, "a slanted quad keeps its area");
+}
+
 void scene_is_timed(const Device& device) {
     Scene scene;
     check(scene.init(device.gpu, W, H), "the scene starts");
@@ -153,6 +182,7 @@ void device_checks() {
     if (opened) {
         std::printf("  adapter: %s\n", describe(device.info).c_str());
         overdraw_matches_cpu(device.gpu);
+        overdraw_follows_rotation(device.gpu);
         scene_is_timed(device);
         prices_are_measured(device);
         lost_frames_are_counted(device);

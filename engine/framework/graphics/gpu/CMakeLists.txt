@@ -1,5 +1,5 @@
 # Квады бэкенда из отсортированного списка спрайтов слоёв `LNVL`.
-add_library(framework_graphics_gpu STATIC layer_quads.cpp cel_quads.cpp text_quads.cpp)
+add_library(framework_graphics_gpu STATIC layer_quads.cpp cel_quads.cpp text_quads.cpp quad_place.cpp)
 target_include_directories(framework_graphics_gpu PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(framework_graphics_gpu PUBLIC framework_graphics_tiles render_core)
 
@@ -28,6 +28,18 @@ target_include_directories(framework_alpha_golden PRIVATE
   $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
 target_copy_webgpu_binaries(framework_alpha_golden)
 reproducible_rpath(framework_alpha_golden)
+
+add_executable(framework_rotation_golden rotation_golden_main.cpp rotation_golden_ref.cpp golden_target.cpp)
+target_link_libraries(framework_rotation_golden PRIVATE framework_graphics_gpu webgpu)
+target_include_directories(framework_rotation_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_rotation_golden)
+reproducible_rpath(framework_rotation_golden)
+
+add_executable(framework_quad_place_test framework_quad_place_test.cpp)
+target_link_libraries(framework_quad_place_test PRIVATE framework_graphics_gpu)
+target_copy_webgpu_binaries(framework_quad_place_test)
+reproducible_rpath(framework_quad_place_test)
 
 add_executable(framework_text_quads_test framework_text_quads_test.cpp)
 target_link_libraries(framework_text_quads_test PRIVATE framework_graphics_gpu)

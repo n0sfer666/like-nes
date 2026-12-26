@@ -7,8 +7,8 @@
 #include "quad_batch.hpp"
 
 // Шов кадра клипа к GPU (спека #24, В6б): клетка листа — один квад, оверлей `DebugDraw` — квады
-// на сплошной текстуре 1×1. Квад вне листа, с зумом меньше 1 или с поворотом остаётся нулевым и
-// считается.
+// на сплошной текстуре 1×1. Клетка вне листа или с зумом меньше 1 и квад оверлея с неединичным
+// `dir` остаются нулевыми.
 namespace framework::graphics {
 
 bool cel_quad(const ClipCel& cel, const CelPlace& at, TextureSize sheet, render::Quad& out);

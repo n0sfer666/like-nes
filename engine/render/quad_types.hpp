@@ -8,8 +8,9 @@ struct Quad {
     float tx = 0, ty = 0, tw = 0, th = 0;
     uint32_t rgba = 0xffffffffu;
     uint32_t flip = 0;
+    float dx = 1, dy = 0;
 };
-static_assert(sizeof(Quad) == 40);
+static_assert(sizeof(Quad) == 48);
 struct QuadRun {
     uint32_t first = 0, count = 0, texture = 0;
 };
