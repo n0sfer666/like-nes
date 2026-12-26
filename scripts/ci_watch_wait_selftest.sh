@@ -90,7 +90,7 @@ STUBEOF
 chmod +x "$STUB/gh"
 
 run_watcher() {
-    STUB_N="$STUB/n" CI_WATCH_GH="$STUB/gh" CI_WATCH_TIMEOUT_S=1 CI_WATCH_INTERVAL_S=1 \
+    STUB_N="$STUB/n" REPO_ROOT="$DIR/.." CI_WATCH_GH="$STUB/gh" CI_WATCH_TIMEOUT_S=1 CI_WATCH_INTERVAL_S=1 \
         bash "$1" >/dev/null 2>&1
 }
 rm -f "$STUB/n"
@@ -99,15 +99,14 @@ ok 0 "$?" "дедлайн при зелёном прогоне — вердик�
 
 # Позитивный контроль: реализация БЕЗ последнего взгляда обязана быть отбита. Без него фикстура
 # выше зелена и на том наблюдателе, который врал.
-sed '/^final_look$/d' "$DIR/ci_watch.sh" >"$STUB/no_final_look.sh"
+sed 's|^ROOT=.*|ROOT=$REPO_ROOT|' "$DIR/ci_watch.sh" >"$STUB/with_final_look.sh"
+sed '/^final_look$/d' "$STUB/with_final_look.sh" >"$STUB/no_final_look.sh"
+rm -f "$STUB/n"
+run_watcher "$STUB/with_final_look.sh"
+ok 0 "$?" "копия наблюдателя вне репозитория с последним взглядом проходит фикстуру"
 rm -f "$STUB/n"
 run_watcher "$STUB/no_final_look.sh"
-if [ "$?" -eq 0 ]; then
-    printf 'FAIL наблюдатель без последнего взгляда прошёл фикстуру — она ничего не сторожит\n'
-    fails=$((fails + 1))
-else
-    ok 1 1 "наблюдатель без последнего взгляда отбит"
-fi
+ok 2 "$?" "та же копия без последнего взгляда отбита кодом «узнать не удалось»"
 
 cat >"$STUB/gh_mixed" <<'STUBEOF'
 #!/usr/bin/env bash
