@@ -54,7 +54,7 @@ python3 scripts/check_sim_float.py --selftest  # 35 контролей на фи
   в кавычках не разбираются; плавающий тип, пришедший через `auto` из чужого заголовка, не виден.
 
 Самопроверка гоняется и перед гейтом (`selftest(verbose=False)`): сломанное правило молчит так же,
-как чистое дерево. В CI — `--selftest` на трёх ОС, гейт — на Linux (`ci.yml`, рядом с hash-seam).
+как чистое дерево. В CI гейт идёт на Linux в составе `lint`.
 
 Позитивный контроль 2026-10-06: `float leak;` в конце `depth_profile.hpp` → FAIL; после ревью —
 `#include <cmath>` и `constexpr auto leak_k = 1.5e2;` там же → две находки (строки 11 и 12), FAIL;

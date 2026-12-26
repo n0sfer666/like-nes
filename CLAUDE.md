@@ -85,6 +85,8 @@ SDK предоставляет физику, расписание
 |---|---|---|---|
 | сборка без предупреждений | `bash scripts/build_check.sh` | коммит | [build](.context/gates/build.md) |
 | линтер workflow | `python3 scripts/ci_lint.py` | коммит | [ci-lint](.context/gates/ci-lint.md) |
+| все тесты сборки | `python3 scripts/ci_tests.py [--build <каталог>]` | CI × 3 ОС · preflight | [ci](.context/gates/ci.md) |
+| санитайзеры, фаззер под ними, повторяемость | `bash scripts/san_build.sh` · `bash scripts/fuzz_san.sh` · `bash scripts/repro_build.sh` | CI на PR в `main` | [ci](.context/gates/ci.md) |
 | бюджет длины файлов | `python3 scripts/line_budget.py` | коммит | [line-budget](.context/gates/line-budget.md) |
 | кодировка на швах процесса | `python3 scripts/check_py_utf8.py` | коммит | [py-utf8](.context/gates/py-utf8.md) |
 | форма запуска python на швах | `python3 scripts/check_py_seam.py` | коммит | [py-seam](.context/gates/py-seam.md) |
@@ -93,14 +95,14 @@ SDK предоставляет физику, расписание
 | код в документации | `bash scripts/check_docs_snippets.sh` · `bash scripts/check_docs_examples.sh <каталог>` | коммит · preflight | [docs-examples](.context/gates/docs-examples.md) |
 | установка на чистой машине | `bash scripts/check_docs_start.sh [--live]` | коммит · `--live` руками | [docs-start](.context/gates/docs-start.md) |
 | список ручных гейтов | `bash scripts/check_owner_gates.sh` | коммит | [owner-gates](.context/gates/owner-gates.md) |
-| скрипт чистой машины §15/§16 | `bash scripts/clean_check_selftest.sh` · `powershell -File scripts/clean_check_selftest.ps1` · `make owner-import ARGS=<отчёт>` | preflight · CI × 3 ОС · ps1 — CI Windows · руками | [clean-check](.context/gates/clean-check.md) |
+| скрипт чистой машины §15/§16 | `bash scripts/clean_check_selftest.sh` · `powershell -File scripts/clean_check_selftest.ps1` · `make owner-import ARGS=<отчёт>` | preflight · ps1 — на Windows руками | [clean-check](.context/gates/clean-check.md) |
 | константы FNV в примитивах | `python3 scripts/check_hash_seam.py` | коммит | [hash-seam](.context/gates/hash-seam.md) |
 | симуляция драки без float | `python3 scripts/check_sim_float.py` | коммит | [sim-float](.context/gates/sim-float.md) |
 | состав SDK | `python3 scripts/check_sdk_composition.py` | коммит | [sdk-composition](.context/gates/sdk-composition.md) |
-| отчёт о кадрах В7 | `python3 scripts/frame_stats_verdict.py --selftest` · `[--budget] <log>` | CI × 3 ОС · замер руками | [frame-stats](.context/gates/frame-stats.md) |
+| отчёт о кадрах В7 | `python3 scripts/frame_stats_verdict.py --selftest` · `[--budget] <log>` | preflight · замер руками | [frame-stats](.context/gates/frame-stats.md) |
 | файловый ввод-вывод за швом | `python3 scripts/check_fs_seam.py` | коммит | [fs-seam](.context/gates/fs-seam.md) |
-| покрытие строк/алфавитов шрифтом | `framework_strings_test` · `framework_strings_limits_test` · assetc | CI Release/Debug/SAN · бейк | [ui-text](.context/gates/ui-text.md) |
-| видимый текст экранов только из strings | `python3 scripts/check_ui_text.py --selftest` · `--strings <tsv> --screens <cpp…>` | коммит · CI × 3 ОС · screens с #29 | [ui-text](.context/gates/ui-text.md) |
+| покрытие строк/алфавитов шрифтом | `framework_strings_test` · `framework_strings_limits_test` · assetc | CI × 3 ОС · санитайзеры на PR · бейк | [ui-text](.context/gates/ui-text.md) |
+| видимый текст экранов только из strings | `python3 scripts/check_ui_text.py --selftest` · `--strings <tsv> --screens <cpp…>` | коммит · CI (`lint`) · screens с #29 | [ui-text](.context/gates/ui-text.md) |
 | заголовки чужих целей голым уникальным именем | `python3 scripts/check_include_seam.py` | коммит | [include-seam](.context/gates/include-seam.md) |
 | лицензии чужих ассетов игр | `python3 scripts/check_asset_licenses.py [--write]` | коммит | [asset-licenses](.context/gates/asset-licenses.md) |
 | бюджет ассетов игры 30 МиБ | `python3 scripts/check_asset_budget.py` | коммит | [asset-budget](.context/gates/asset-budget.md) |
@@ -127,8 +129,8 @@ SDK предоставляет физику, расписание
 Conventional commits, английский: `feat(scope): …`, `fix(ci): …`, `docs: …`.
 Без AI-подписей и `Co-Authored-By`. Не коммитить код, не прошедший линтер/типы/сборку.
 
-**Каждый коммит — `git commit -s`.** Подпись DCO судит job `dco.yml`, и срабатывает он только на
-`pull_request`: забытая подпись лежит в ветке незамеченной до раунда и чинится единственным
+**Каждый коммит — `git commit -s`.** Подпись DCO судит job `lint` в `ci.yml` на каждый push;
+забытая подпись чинится единственным
 способом — rebase + force-push, то есть переписыванием ВСЕХ SHA ветки и всех ссылок на них в
 `.context/`, dev-log и теле PR. Так уже было 2026-09-23: 26 коммитов, 65 протухших ссылок.
 Локально то же утверждение проверяет `bash scripts/check_dco.sh` (первый этап preflight).

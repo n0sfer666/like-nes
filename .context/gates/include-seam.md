@@ -87,8 +87,7 @@ PUBLIC, `audio_core`/`input_core` → `asset_hash` вместо сырого `-I
 оболочки (`platform/android`, `platform/ios`) с 2026-09-28 — подкаталоги корня (`LIKE_NES_MOBILE`):
 `-I` приходят теми же целями, что на десктопе, через `game_core_target` из
 `example_ugly_game/game_sources.cmake`. CI их не собирает — сборку и линковку держит
-`scripts/xcompile_verify.sh` на macOS-хосте. Ручные шаги `.github/workflows/ci.yml` компилируют мимо CMake, и их `-I` перечислены
-руками — переименование или новое ребро требует правки там же.
+`scripts/xcompile_verify.sh` на macOS-хосте.
 
 Проверка совместимости 2026-11-02: многострочная вложенная f-строка в охраннике SDK не
 разбиралась системным Python 3.9 (и требовала синтаксис Python 3.12, хотя дерево требует 3.11).

@@ -5,7 +5,7 @@ bash clean_check.sh [<архив>.tar.gz]                                  # mac
 powershell -ExecutionPolicy Bypass -File clean_check.ps1 [<архив>]    # Windows, PowerShell 5.1
 make owner-import ARGS=<отчёт>                                        # = bash scripts/owner_import.sh
 bash scripts/clean_check_selftest.sh                                  # bash-половина на сломанных пакетах
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean_check_selftest.ps1   # CI Windows
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean_check_selftest.ps1   # руками на Windows
 ```
 
 Ручной гейт правила 18: §15 и §16 судятся только на машине, где дерево не собиралось. Скрипт —
@@ -57,11 +57,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean_check_selftest
 раннеров), сквозной прогон на поддельном пакете ОС раннера (`.dmg` через `hdiutil` /
 `.AppImage`-скрипт): PASS, маска, отчёт есть и без дома, кадры архива и установщика, `--gate6`
 установщика, его сумма, нет установщика, два архива, папка без записи (не под root); на macOS —
-том без ярлыка и том без `.app`. В CI × 3 ОС и в preflight. Мутанты: 15 первого прохода и 11 после
+том без ярлыка и том без `.app`. В preflight, в CI с 2026-12-26 нет. Мутанты: 15 первого прохода и 11 после
 ревью (FUSE, `--gate6` из `.dmg`, условие тома, сумма установщика, граница маски, маска в
 `cc_step`, отчёт не записан, карантин, число лицензий, состав bin, пути раннеров) — все убиты.
 
-`clean_check_selftest.ps1` + `clean_check_e2e.ps1` — 53 случая, только CI Windows (`pwsh` и
+`clean_check_selftest.ps1` + `clean_check_e2e.ps1` — 53 случая, только на Windows руками, в CI с 2026-12-26 нет (`pwsh` и
 `powershell` локально нет): exe-фикстура собирается `Add-Type -OutputType ConsoleApplication`,
 `msiexec` и `where` подменены функциями `Invoke-CcMsi`/`Get-CcWhere`, `tar` — переменной
 `$CcTar`. Путь с пробелом доходит до процесса, процесс идёт в каталоге лога, код и stderr возвращаются, отсутствующая программа —
@@ -72,4 +72,4 @@ PowerShell 5.1 читает файл без BOM в ANSI, `§` собираетс
 
 ## Находки
 
-- Проверка `.ps1` возможна только прогоном CI: первая версия ни разу не запускалась до push.
+- Проверка `.ps1` возможна только на Windows: первая версия ни разу не запускалась до push.

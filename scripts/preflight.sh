@@ -19,7 +19,7 @@ cd "$ROOT" || exit 1
 # shellcheck source=scripts/preflight_stage_lib.sh
 . "$ROOT/scripts/preflight_stage_lib.sh"
 
-# Конфигурация headless повторяет шаг Configure в CI дословно: набор опций меняет состав целей,
+# CI собирает полный набор опций, урезанный — только здесь: набор опций меняет состав целей,
 # и предупреждение, живущее в выключенной цели, локально бы не всплыло.
 build_config() {
     local dir=$1; shift
@@ -117,7 +117,7 @@ fi
 
 # Каталог build-ci, а не build: `build` — умолчание коммит-гейта, и оставлять его в урезанном
 # наборе опций значит выключить гейт для imgui, miniaudio и wasm до следующей ручной настройки.
-stage "Сборка headless (набор целей CI)" build_config build-ci \
+stage "Сборка с урезанным набором опций (headless)" build_config build-ci \
     -DAUDIO_MINIAUDIO=OFF -DPLUGIN_UI=OFF -DPLUGIN_WASM=OFF
 stage "Сборка полного набора опций (imgui, miniaudio, wasm, IDE)" build_config build-full
 

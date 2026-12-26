@@ -1,7 +1,7 @@
 # Бенч ресима на бюджете зонтика — `rumble_resim_bench`
 
 ```
-./build/rumble_resim_bench [--against <файл crossplay>]   # CI × 3 ОС, после шага crossplay
+./build/rumble_resim_bench [--against <файл crossplay>]   # руками: игра уехала из дерева, в CI бенча нет
 bash scripts/mobile_bench.sh ios-sim|ios-device|android  # телефон, ручной гейт §34 владельца
 ```
 
@@ -22,7 +22,7 @@ PASS — детерминизм и полнота бюджета, **не вре�
 печатаются. Цифра раннера описывает раннер; решение о глубине отката и бюджете врагов даёт самый
 слабый телефон (В9г, ручной гейт).
 
-- голден драки `resim bench fight hash = 0x0f60b3fbe989d27e` — в шаге CI, в Debug-шаге и в
+- голден драки `resim bench fight hash = 0x0f60b3fbe989d27e` — в
   `scripts/check_debug_golden.sh` (`STATE_TARGETS`, ci-lint `mirrors-var`);
 - ресим через `Session` кончается там же, где прямой прогон;
 - `rollbacks == 600`, `replayed == 4800`, `too_deep == 0`;

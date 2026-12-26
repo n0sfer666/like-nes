@@ -1,8 +1,8 @@
 # Хеши драки равны на трёх ОС — `scripts/check_crossplay.py`
 
 ```
-python3 scripts/check_crossplay.py <каталог>   # джоб crossplay в CI, после трёх ОС матрицы
-python3 scripts/check_crossplay.py --selftest  # 12 контролей, в checks.json и в джобе
+python3 scripts/check_crossplay.py <каталог>   # руками; джоба в CI с 2026-12-26 нет
+python3 scripts/check_crossplay.py --selftest  # 12 контролей, в checks.json
 ```
 
 Спека #25, В1; с В2в сценарии идут через `step_brawl` с архетипом манекена из

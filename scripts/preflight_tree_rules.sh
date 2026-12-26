@@ -17,6 +17,9 @@ cd "$ROOT" || exit 1
 stage "Состав SDK" python3 scripts/check_sdk_composition.py
 stage "Линтер workflow — самопроверка правил" python3 scripts/ci_lint.py --selftest
 stage "Линтер workflow — .github/workflows" python3 scripts/ci_lint.py
+stage "Раннер тестов — самопроверка вердикта" python3 scripts/ci_tests.py --selftest
+stage "Повторяемость сборки — самопроверка сравнения" bash scripts/repro_build.sh --selftest
+stage "Отчёт о кадрах — самопроверка вердикта" python3 scripts/frame_stats_verdict.py --selftest
 
 # Те же скрипты, что и шаги CI. Гейты статические, знание о нарушении полностью доступно
 # локально — узнавать про него из красного раннера значило платить двадцать минут за находку
