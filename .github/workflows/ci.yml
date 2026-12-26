@@ -80,7 +80,8 @@ jobs:
     env:
       CC: clang
       CXX: clang++
-      UBSAN_OPTIONS: print_stacktrace=1
+      ASAN_OPTIONS: abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:abort_on_error=1
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:

@@ -51,6 +51,11 @@ python3 scripts/ci_tests.py --selftest         # сломанные фиксту
 - `bash scripts/san_build.sh build-san`, затем раннер и `bash scripts/fuzz_san.sh build-san`.
 - `fuzz_san.sh` сначала требует, чтобы дырявая цель упала с отчётом ASan, и только потом гоняет
   зёрна; список зёрен читает из `fuzz_readers.cpp`.
+- Весь C в дереве чужой, поэтому C собирается с `-fno-sanitize=function`: flecs зовёт колбэки C++ через
+  приведённый указатель (`serialize_value.c:176`), и clang на Linux ронял на этом пять тестов IDE. Наш
+  C++ проверяется полностью. Apple clang эту проверку не включает — на macOS находка не видна.
+- `abort_on_error=1` в `sanitizers`: на Linux ASan по умолчанию выходит с кодом 1, и
+  `platform_process_test` не отличает аварию ребёнка от выхода. На macOS `abort` — умолчание.
 - На macOS `audio_music_rt_test` под ASan падает до `main`: подмена `pthread_mutex_lock` через dyld
   срабатывает раньше инициализации ASan. На Linux подмена другая (`--wrap`), судит CI.
 
