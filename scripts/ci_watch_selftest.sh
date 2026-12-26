@@ -135,7 +135,7 @@ fi
 # Позитивный контроль на ЖИВОМ дереве: ровно то утверждение, на котором наблюдатель врал сорок
 # минут. Разъедется дерево с этими числами — расходится не гейт, а знание о том, чего ждать.
 ok 1 "$(expected_runs push "$DIR/../.github/workflows")" "в дереве на push подписан один workflow"
-ok 2 "$(expected_runs pull_request "$DIR/../.github/workflows")" "а на pull_request — два"
+ok 1 "$(expected_runs pull_request "$DIR/../.github/workflows")" "и на pull_request — один: DCO судит job внутри ci.yml"
 
 # Сломанные реализации счёта. Первая — та самая константа, вторая — разбор, не заметивший фильтра
 # по тегам: обе дают на pull_request правильную двойку и расходятся ровно на push.
