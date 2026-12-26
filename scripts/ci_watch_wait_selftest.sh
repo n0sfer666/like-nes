@@ -109,6 +109,25 @@ else
     ok 1 1 "наблюдатель без последнего взгляда отбит"
 fi
 
+cat >"$STUB/gh_mixed" <<'STUBEOF'
+#!/usr/bin/env bash
+case "$1 ${2:-}" in
+    "run list") printf 'completed failure push 111 ci\nin_progress  workflow_dispatch 222 nightly build\n' ;;
+    "run view") printf '  asked %s\n' "$3" ;;
+esac
+STUBEOF
+chmod +x "$STUB/gh_mixed"
+
+mixed_report() {
+    CI_WATCH_GH="$STUB/gh_mixed" CI_WATCH_EXPECT_RUNS=2 CI_WATCH_TIMEOUT_S=5 CI_WATCH_INTERVAL_S=1 \
+        bash "$1" 2>&1 | grep -v '^ci-watch:'
+}
+MIXED_WANT='— ci (completed failure, push)
+  asked 111
+— nightly build (in_progress, workflow_dispatch)
+  asked 222'
+ok "$MIXED_WANT" "$(mixed_report "$DIR/ci_watch.sh")" "пустой conclusion не сдвигает id и имя прогона"
+
 if [ "$fails" -ne 0 ]; then
     printf '\nci-watch-wait-selftest: FAIL — проверок с находками %d\n' "$fails"
     exit 1
