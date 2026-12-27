@@ -1,5 +1,10 @@
 #include "quad_batch.hpp"
 
+#include <utility>
+
+#include "material_set.hpp"
+#include "quad_gpu.hpp"
+#include "quad_materials.hpp"
 #include "quad_pipeline.hpp"
 
 namespace render {
@@ -14,6 +19,10 @@ WGPUBuffer make_buffer(WGPUDevice device, WGPUBufferUsageFlags usage, uint64_t s
 
 } // namespace
 
+QuadRenderer::QuadRenderer() = default;
+
+QuadRenderer::~QuadRenderer() { shutdown(); }
+
 bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target,
                         uint32_t capacity) {
     shutdown();
@@ -21,6 +30,7 @@ bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat ta
     device_ = device;
     queue_ = queue;
     capacity_ = capacity;
+    target_ = target;
     texel_ = quad_texel_format(target);
     layout_ = make_quad_layout(device);
     pipeline_ = make_quad_pipeline(device, target, layout_);
@@ -33,23 +43,8 @@ bool QuadRenderer::add_texture(const uint8_t* rgba, uint32_t w, uint32_t h) {
     if (layout_ == nullptr || screen_ == nullptr || rgba == nullptr || w == 0 || h == 0)
         return false;
     Texture t;
-    WGPUTextureDescriptor td = {};
-    td.dimension = WGPUTextureDimension_2D;
-    td.size = WGPUExtent3D{w, h, 1};
-    td.format = texel_;
-    td.mipLevelCount = 1;
-    td.sampleCount = 1;
-    td.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
-    t.texture = wgpuDeviceCreateTexture(device_, &td);
+    t.texture = make_rgba8_texture(device_, queue_, texel_, rgba, w, h);
     if (t.texture == nullptr) return false;
-    WGPUImageCopyTexture dst = {};
-    dst.texture = t.texture;
-    dst.aspect = WGPUTextureAspect_All;
-    WGPUTextureDataLayout layout = {};
-    layout.bytesPerRow = 4 * w;
-    layout.rowsPerImage = h;
-    const WGPUExtent3D ext = {w, h, 1};
-    wgpuQueueWriteTexture(queue_, &dst, rgba, size_t{4} * w * h, &layout, &ext);
     t.view = wgpuTextureCreateView(t.texture, nullptr);
     WGPUBindGroupEntry b[2] = {};
     b[0].binding = 0; b[0].buffer = screen_; b[0].size = 16;
@@ -66,10 +61,32 @@ bool QuadRenderer::add_texture(const uint8_t* rgba, uint32_t w, uint32_t h) {
     return true;
 }
 
-bool QuadRenderer::upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h) {
+bool QuadRenderer::add_materials(const MaterialSource& source, MaterialSet& out) {
+    out = MaterialSet{};
+    if (device_ == nullptr) return false;
+    if (!materials_) {
+        auto materials = std::make_unique<QuadMaterials>();
+        if (!materials->init(device_, queue_, target_, capacity_)) return false;
+        materials_ = std::move(materials);
+    }
+    return materials_->add(source, out);
+}
+
+mat::Cache* QuadRenderer::material_cache(uint32_t material) {
+    return materials_ ? materials_->cache(material) : nullptr;
+}
+
+const mat::Cache* QuadRenderer::material_cache(uint32_t material) const {
+    return materials_ ? std::as_const(*materials_).cache(material) : nullptr;
+}
+
+bool QuadRenderer::upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h,
+                          std::span<const QuadParams> params) {
     uploaded_ = 0;
     if (device_ == nullptr || quads.size() > capacity_ || screen_w == 0 || screen_h == 0)
         return false;
+    if (!params.empty() && !materials_) return false;
+    if (materials_ && !materials_->upload(params)) return false;
     const float screen[4] = {static_cast<float>(screen_w), static_cast<float>(screen_h), 0, 0};
     wgpuQueueWriteBuffer(queue_, screen_, 0, screen, sizeof(screen));
     if (!quads.empty())
@@ -83,17 +100,30 @@ uint32_t QuadRenderer::draw(WGPURenderPassEncoder pass, std::span<const QuadRun>
     wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
     wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, 0, uint64_t{uploaded_} * sizeof(Quad));
     uint32_t draws = 0;
+    bool plain = true;
     for (const QuadRun& r : runs) {
         if (r.count == 0 || r.texture >= textures_.size()) continue;
         if (r.first > uploaded_ || r.count > uploaded_ - r.first) continue;
+        if (r.material != NO_MATERIAL) {
+            if (!materials_ || !materials_->bind(pass, r)) continue;
+            plain = false;
+            wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, uint64_t{r.first} * sizeof(Quad),
+                                                 uint64_t{r.count} * sizeof(Quad));
+        } else if (!plain) {
+            plain = true;
+            wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+            wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, 0,
+                                                 uint64_t{uploaded_} * sizeof(Quad));
+        }
         wgpuRenderPassEncoderSetBindGroup(pass, 0, textures_[r.texture].group, 0, nullptr);
-        wgpuRenderPassEncoderDraw(pass, 6, r.count, 0, r.first);
+        wgpuRenderPassEncoderDraw(pass, 6, r.count, 0, plain ? r.first : 0);
         ++draws;
     }
     return draws;
 }
 
 void QuadRenderer::shutdown() {
+    materials_.reset();
     for (Texture& t : textures_) {
         if (t.group) wgpuBindGroupRelease(t.group);
         if (t.view) wgpuTextureViewRelease(t.view);
@@ -110,7 +140,7 @@ void QuadRenderer::shutdown() {
     device_ = nullptr;
     queue_ = nullptr;
     capacity_ = uploaded_ = 0;
-    texel_ = WGPUTextureFormat_RGBA8Unorm;
+    texel_ = target_ = WGPUTextureFormat_RGBA8Unorm;
 }
 
 } // namespace render

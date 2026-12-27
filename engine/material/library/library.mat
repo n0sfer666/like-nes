@@ -1,8 +1,8 @@
 # Effect library of the engine (spec #18, decision 4).
 #
-# The shader field is the name of the FRAGMENT ENTRY POINT in sprite_effects.wgsl, and the guid of
-# the material's shader asset is the hash of that same string. One name, so there is no convention
-# between an asset name and an entry point for anyone to get wrong.
+# The shader field is the name of the EFFECT FUNCTION in sprite_effects.wgsl, and the guid of the
+# material's shader asset is the hash of that same string. One name, so there is no convention
+# between an asset name and a function for anyone to get wrong.
 #
 # Slot order is load-bearing: the baker packs parameters in declaration order into the lowest free
 # run, and engine/material/library/sprite_effects.wgsl reads them by offset. Reordering rows here
@@ -13,7 +13,7 @@
 
 # Texture slot 2 is the sprite NORMAL MAP and slot 3 is its OCCLUSION MAP. Slots 0 and 1 belong to
 # the material pass (albedo and the effect's aux texture); slots 2 and 3 are read by the normal and
-# the occluder pass of the lighting graph, which is why no fragment entry point in
+# the occluder pass of the lighting graph, which is why no effect in
 # sprite_effects.wgsl samples them. A material that declares no normal slot is lit as flat (0,0,1),
 # and one that declares no occlusion slot blocks no light -- absence is a value here, not a gap.
 #

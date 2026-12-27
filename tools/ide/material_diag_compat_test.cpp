@@ -41,6 +41,24 @@ const char* module_error() {
            "    expected expression, found ';'\n";
 }
 
+const char* type_error() {
+    return "Validation Error\n"
+           "\n"
+           "Caused by:\n"
+           "    In wgpuDeviceCreateShaderModule\n"
+           "    \n"
+           "Shader validation error: \n"
+           "    \xe2\x94\x8c\xe2\x94\x80 :181:94\n"
+           "    \xe2\x94\x82\n"
+           "181 \xe2\x94\x82 @fragment fn quad_entry_fs_flash(in: QuadOut) -> @location(0) vec4<f32>\n"
+           "    \xe2\x94\x82                       ^^^^^^^^^ invalid function call\n"
+           "\n"
+           "\n"
+           "    Entry point quad_entry_fs_flash at Fragment is invalid\n"
+           "    Call to [15] is invalid\n"
+           "    Requires 2 arguments, but 1 are provided\n";
+}
+
 const char* pipeline_error() {
     return "Validation Error\n"
            "\n"
@@ -58,6 +76,10 @@ int main() {
     const mat::ShaderDiag m = mat::parse_wgpu_error(file, module_error());
     check(m.line == 3 && m.col == 18, "position of a module error comes from the wgsl: marker");
     check(m.message == "expected expression, found ';'", "message is the reason, not the frame");
+
+    const mat::ShaderDiag t = mat::parse_wgpu_error(file, type_error());
+    check(t.line == 181 && t.col == 94, "position of a type error comes from the frame");
+    check(t.message == "Requires 2 arguments, but 1 are provided", "type error reason is the last line");
 
     const mat::ShaderDiag p = mat::parse_wgpu_error(file, pipeline_error());
     check(p.line == 0 && p.col == 0, "a pipeline error carries no position and does not invent one");

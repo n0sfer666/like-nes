@@ -11,7 +11,13 @@ struct Quad {
     float dx = 1, dy = 0;
 };
 static_assert(sizeof(Quad) == 48);
+inline constexpr uint32_t NO_MATERIAL = 0;
+struct QuadParams {
+    float value[8] = {};
+};
+static_assert(sizeof(QuadParams) == 32);
 struct QuadRun {
     uint32_t first = 0, count = 0, texture = 0;
+    uint32_t material = NO_MATERIAL, params = 0;
 };
 }

@@ -1,5 +1,6 @@
 #include "quad_pipeline.hpp"
 
+#include <array>
 #include <string>
 
 #include "gpu_util.hpp"
@@ -34,30 +35,16 @@ struct VOut {
 
 @vertex fn vs(in: VIn) -> VOut {
     let c = quad_corner(in.vi);
-    var q = c;
-    if ((in.flip & 2u) != 0u) { q.y = 1.0 - q.y; }
-    if ((in.flip & 4u) != 0u) { q.x = 1.0 - q.x; }
-    if ((in.flip & 1u) != 0u) { q = q.yx; }
     var o: VOut;
     o.pos = quad_position(in.rect, in.dir, c, screen.size);
-    o.texel = in.src.xy + q * in.src.zw;
+    o.texel = quad_texel(in.src, in.flip, c);
     o.src = in.src;
-    o.tint = unpack4x8unorm(in.rgba).wzyx;
+    o.tint = quad_tint(in.rgba);
     return o;
 }
 
-fn to_linear(c: vec3<f32>) -> vec3<f32> {
-    return select(pow((c + 0.055) / 1.055, vec3<f32>(2.4)), c / 12.92, c <= vec3<f32>(0.04045));
-}
-
-fn to_srgb(c: vec3<f32>) -> vec3<f32> {
-    return select(1.055 * pow(c, vec3<f32>(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3<f32>(0.0031308));
-}
-
 fn sample_quad(in: VOut) -> vec4<f32> {
-    let hi = in.src.xy + in.src.zw - vec2<f32>(1.0, 1.0);
-    let t = clamp(floor(in.texel), in.src.xy, hi);
-    return textureLoad(tex, vec2<i32>(t), 0);
+    return textureLoad(tex, vec2<i32>(quad_cell_texel(in.src, in.texel)), 0);
 }
 
 @fragment fn fs_srgb(in: VOut) -> @location(0) vec4<f32> {
@@ -81,20 +68,7 @@ fn sample_quad(in: VOut) -> vec4<f32> {
 } // namespace
 
 bool quad_target_srgb(WGPUTextureFormat target) {
-    return target == WGPUTextureFormat_RGBA8UnormSrgb || target == WGPUTextureFormat_BGRA8UnormSrgb;
-}
-
-WGPUBindGroupLayout make_quad_layout(WGPUDevice device) {
-    WGPUBindGroupLayoutEntry e[2] = {};
-    e[0].binding = 0; e[0].visibility = WGPUShaderStage_Vertex;
-    e[0].buffer.type = WGPUBufferBindingType_Uniform;
-    e[0].buffer.minBindingSize = 16;
-    e[1].binding = 1; e[1].visibility = WGPUShaderStage_Fragment;
-    e[1].texture.sampleType = WGPUTextureSampleType_Float;
-    e[1].texture.viewDimension = WGPUTextureViewDimension_2D;
-    WGPUBindGroupLayoutDescriptor d = {};
-    d.entryCount = 2; d.entries = e;
-    return wgpuDeviceCreateBindGroupLayout(device, &d);
+    return srgb_format(target);
 }
 
 WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat target,
@@ -102,17 +76,12 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     WGPUPipelineLayoutDescriptor pld = {};
     pld.bindGroupLayoutCount = 1; pld.bindGroupLayouts = &layout;
     WGPUPipelineLayout pl = wgpuDeviceCreatePipelineLayout(device, &pld);
-    WGPUShaderModule sm = make_shader(device, (std::string(QUAD_PLACE_WGSL) + kWgsl).c_str());
+    WGPUShaderModule sm = make_shader(device, (std::string(QUAD_PLACE_WGSL) + QUAD_SOURCE_WGSL + kWgsl).c_str());
 
-    WGPUVertexAttribute a[5] = {};
-    a[0].format = WGPUVertexFormat_Float32x4; a[0].offset = 0;  a[0].shaderLocation = 0;
-    a[1].format = WGPUVertexFormat_Float32x4; a[1].offset = 16; a[1].shaderLocation = 1;
-    a[2].format = WGPUVertexFormat_Uint32;    a[2].offset = 32; a[2].shaderLocation = 2;
-    a[3].format = WGPUVertexFormat_Uint32;    a[3].offset = 36; a[3].shaderLocation = 3;
-    a[4].format = WGPUVertexFormat_Float32x2; a[4].offset = 40; a[4].shaderLocation = 4;
+    const std::array<WGPUVertexAttribute, 5> attributes = quad_attributes();
     WGPUVertexBufferLayout vbl = {};
     vbl.arrayStride = sizeof(Quad); vbl.stepMode = WGPUVertexStepMode_Instance;
-    vbl.attributeCount = 5; vbl.attributes = a;
+    vbl.attributeCount = attributes.size(); vbl.attributes = attributes.data();
 
     WGPUBlendState blend = {};
     blend.color.operation = WGPUBlendOperation_Add;

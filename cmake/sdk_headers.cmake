@@ -93,7 +93,7 @@ set(LIKE_NES_SDK_STATIC
   framework_save framework_ui framework_music framework_haptic platform_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_scene framework_tune asset_view input_core input_gamepad platform_core render_core
-  render_surface platform_net platform_discovery net_core)
+  render_surface material_core material_gpu material_diag platform_net platform_discovery net_core)
 set(LIKE_NES_SDK_INTERFACE engine_core asset_hash framework_replay render_types)
 set(LIKE_NES_SDK_AUDIO_STATIC audio_device)
 set(LIKE_NES_SDK_DESKTOP_STATIC input_native glfw glfw3webgpu
@@ -106,7 +106,7 @@ set(LIKE_NES_SDK_ANDROID_STATIC native_app_glue)
 # То, что видит игра под like-nes::engine; окно и нативный ввод — отдельно, like-nes::window.
 set(LIKE_NES_SDK_ENGINE
   audio_core
-  framework_save framework_ui framework_music engine_core asset_hash asset_view platform_core input_core render_core render_surface
+  framework_save framework_ui framework_music engine_core asset_hash asset_view platform_core input_core render_core render_surface material_core material_gpu material_diag
   framework_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_replay framework_scene framework_tune)

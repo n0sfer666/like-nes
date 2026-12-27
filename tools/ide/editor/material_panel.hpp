@@ -30,7 +30,7 @@ public:
 
     const char* status() const { return status_.c_str(); }
     const char* diag() const { return diag_.c_str(); }
-    uint32_t reloads() const { return cache_.reloads(); }
+    uint32_t reloads() const { return scene_.cache() ? scene_.cache()->reloads() : 0; }
     uint32_t rejects() const { return hot_.rejects(); }
 
     // Отпечаток ПОСЛЕДНЕЙ отрисованной картинки. Наружу — ради гейта 3: «предыдущий вариант жив»
@@ -44,7 +44,6 @@ private:
     GpuContext* gpu_ = nullptr;
     std::vector<uint8_t> table_bytes_;   // таблица живёт указателями в него: `Table` его не копирует
     mat::Table table_;
-    mat::Cache cache_;
     mat::HotReload hot_;
     matgold::Scene scene_;
     std::string wgsl_;

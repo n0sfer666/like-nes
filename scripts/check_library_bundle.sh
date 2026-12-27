@@ -99,8 +99,8 @@ if [ -n "${checked:-}" ] && [ "${checked:-0}" -ge 1 ]; then
             --lights "$tmp/lights.txt" >"$tmp/bad.txt" 2>&1; then
         echo "  БИТЫЙ ШЕЙДЕР ПРИНЯТ — валидация не отбивает несобираемый WGSL"
         rc=1
-    elif ! grep -q "bad.wgsl:[0-9][0-9]*:[0-9][0-9]*: error:" "$tmp/bad.txt"; then
-        echo "  отказ без диагностики file:line:col — панель редактора её не разберёт"
+    elif ! grep -q "bad.wgsl:10:[0-9][0-9]*: error:" "$tmp/bad.txt"; then
+        echo "  отказ не назвал строку 10 файла автора (file:line:col) — панель откроет не то место"
         cat "$tmp/bad.txt"
         rc=1
     elif [ -f "$tmp/bad.bundle" ]; then

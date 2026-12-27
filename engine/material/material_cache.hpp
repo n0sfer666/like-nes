@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "diag.hpp"
-#include "material_instance.hpp"
+#include "effect_module.hpp"
 #include "material_table.hpp"
 
 namespace mat {
@@ -28,7 +28,7 @@ struct CacheDesc {
     WGPUQueue queue = nullptr;
     WGPUTextureFormat target = WGPUTextureFormat_RGBA8Unorm;
     const Table* table = nullptr;
-    const char* wgsl = nullptr;   // текст модуля библиотеки эффектов
+    const char* wgsl = nullptr;   // функции эффектов: вершинную ступень и обёртки добавляет движок
 };
 
 class Cache {
@@ -41,6 +41,7 @@ public:
     // и молчание — это одно и то же событие для того, кто смотрит, а розовый квад и строка в
     // stderr называют виновника.
     WGPURenderPipeline pipeline(uint32_t material);
+    WGPURenderPipeline ready(uint32_t material) const;
 
     // Собрать пайплайны всех материалов таблицы заранее. После этого `pipelines_created()` обязан
     // перестать расти — компиляция В КАДРЕ и есть тот фриз, ради которого написан инвариант 3.
@@ -52,7 +53,7 @@ public:
     // опечаткой — сцена погасла» стоит дороже, чем любая экономия на промежуточном наборе.
     bool reload(const char* wgsl, const std::string& file, ShaderDiag& diag);
 
-    WGPUBindGroupLayout layout() const { return bgl_; }
+    WGPUBindGroupLayout aux_layout() const { return aux_layout_; }
 
     uint32_t pipelines_created() const { return created_; }
     uint32_t fallbacks() const { return fallbacks_; }
@@ -64,17 +65,18 @@ private:
         WGPURenderPipeline pipe;
     };
 
+    bool srgb() const;
     WGPURenderPipeline build(const char* entry, uint8_t blend);
+    PipelineKey key_of(uint32_t material) const;
     WGPURenderPipeline find(const PipelineKey& k) const;
 
     WGPUDevice device_ = nullptr;
     WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
     const Table* table_ = nullptr;
-    const char* wgsl_ = nullptr;
-    std::string owned_wgsl_;   // текст, приехавший горячей заменой: кэш переживает его источник
+    std::string wgsl_;   // текст в собственности: кэш переживает его источник
     WGPUShaderModule module_ = nullptr;
     WGPUShaderModule fallback_module_ = nullptr;
-    WGPUBindGroupLayout bgl_ = nullptr;
+    WGPUBindGroupLayout aux_layout_ = nullptr;
     WGPUPipelineLayout layout_ = nullptr;
     WGPURenderPipeline fallback_ = nullptr;
     std::vector<Entry> entries_;
@@ -82,11 +84,5 @@ private:
     uint32_t fallbacks_ = 0;
     uint32_t reloads_ = 0;
 };
-
-// Раскладка вершинных буферов библиотеки: quad-VB (позиция+uv) и инстансный буфер `Instance`.
-// Живёт рядом с кэшем, потому что её обязаны знать ОБА — и тот, кто строит пайплайн, и тот, кто
-// подаёт буферы: разъехавшись, они дают не ошибку, а мусор на экране.
-constexpr uint32_t QUAD_STRIDE = 16;
-constexpr uint32_t INSTANCE_STRIDE = sizeof(Instance);
 
 } // namespace mat

@@ -36,6 +36,13 @@ target_include_directories(framework_rotation_golden PRIVATE
 target_copy_webgpu_binaries(framework_rotation_golden)
 reproducible_rpath(framework_rotation_golden)
 
+add_executable(framework_effect_golden
+  effect_golden_main.cpp effect_golden_scene.cpp effect_golden_ref.cpp effect_golden_library.cpp golden_target.cpp)
+target_link_libraries(framework_effect_golden PRIVATE
+  framework_graphics_gpu material_bake asset_view asset_hash webgpu)
+target_copy_webgpu_binaries(framework_effect_golden)
+reproducible_rpath(framework_effect_golden)
+
 add_executable(framework_quad_place_test framework_quad_place_test.cpp)
 target_link_libraries(framework_quad_place_test PRIVATE framework_graphics_gpu)
 target_copy_webgpu_binaries(framework_quad_place_test)

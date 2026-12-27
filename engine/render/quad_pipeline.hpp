@@ -1,9 +1,10 @@
 #pragma once
 #include <webgpu/webgpu.h>
 
+#include "quad_gpu.hpp"
+
 namespace render {
 
-WGPUBindGroupLayout make_quad_layout(WGPUDevice device);
 WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat target,
                                       WGPUBindGroupLayout layout);
 // Формат текстур квадов под цель кадра. Тексели PNG уже в sRGB: на sRGB-цели (её предпочитает

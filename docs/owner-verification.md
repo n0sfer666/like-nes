@@ -1401,6 +1401,12 @@ a comparison of your machine with itself.
 > **Reference re-baked 2026-12-27.** The sprite now has a soft edge and premultiplied colour, so
 > `painted` reads 31.4% instead of 30.4%. With the same soft sprite, the frame stayed within 2/255 of
 > the one drawn by the old blending, here and in §12. A dark fringe around a sprite is a finding.
+>
+> **Reference re-baked again 2026-12-27, with §12.** Materials are now drawn by the same quads as
+> every other sprite, and three things in the picture changed on purpose. Effects mix in linear
+> light, so a half-strength flash is lighter than before. Outline thickness is counted in texels of
+> the art, 2 screen pixels each here, instead of screen pixels. The ball is smaller, so that a ring
+> of 5 texels fits inside its cell. `painted` reads 23.9%. The counters did not move.
 
 ```sh
 cmake --build build --target material_golden
@@ -1414,7 +1420,7 @@ Expected, on the Metal machine the reference was baked on:
 [gpu] <adapter> | Metal | BC: yes
   warm-up: 3 pipeline(s) for 7 material(s), 0 fallback(s)
   frame: 28 instance(s) in 3 draw call(s)
-  painted: 31.4% of the frame
+  painted: 23.9% of the frame
   golden engine/render/golden/materials_640x360.png: mean=0.00000 max=0.00000 frac=0.00000
 material-gpu: PASS
 ```
@@ -1445,10 +1451,9 @@ Then open the PNG and answer four questions — this is the half the numbers do 
    `flash_gold` (0.5). Do the colours match the names, and is the ramp the right way up? Strongest
    at the bottom means the parameter arrives inverted.
 3. **Outline** — a ring OUTSIDE the silhouette, black in column 4 and red in column 5, starting at
-   1 px in the bottom row (2 px for `outline_danger`, its own thickness) and growing a pixel per
-   row. Does it ring the whole sprite, or only an arc? An arc means thickness is converted to UV
-   through the wrong size — the bug this gate caught on 2026-09-02, when the shader offset by a
-   screen-wide texel instead of the instance's own.
+   1 texel in the bottom row (2 for `outline_danger`, its own thickness) and growing a texel per
+   row. A texel of this art is 2 screen pixels. Does it ring the whole sprite, or only an arc? An
+   arc, or a ring cut straight by the edge of its cell, is a finding.
 4. **Dissolve** — the bottom sprite is whole (threshold 0) and holes eat it upward, with a coloured
    rim on the edge: orange in `dissolve`, ash-grey and twice as wide in `dissolve_ash`. Is the rim
    there, and is it the colour the material names?

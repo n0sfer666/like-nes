@@ -24,10 +24,10 @@ std::string flatten(const std::string& s) {
     return out;
 }
 
-// Позиция: "wgsl:<строка>:<колонка>" внутри рамки naga. Ищется первое вхождение — их в сообщении
-// одно, а взятое последним оно уехало бы на строку-указатель.
-bool find_position(const std::string& m, int& line, int& col) {
-    const std::string key = "wgsl:";
+// Позиция внутри рамки naga: "wgsl:<строка>:<колонка>" у ошибки разбора, " :<строка>:<колонка>" у
+// ошибки типов. Ищется первое вхождение — их в сообщении одно, а взятое последним оно уехало бы на
+// строку-указатель.
+bool find_position_after(const std::string& key, const std::string& m, int& line, int& col) {
     for (std::size_t i = m.find(key); i != std::string::npos; i = m.find(key, i + 1)) {
         int l = 0, c = 0;
         std::size_t p = i + key.size();
@@ -47,16 +47,23 @@ bool find_position(const std::string& m, int& line, int& col) {
     return false;
 }
 
+bool find_position(const std::string& m, int& line, int& col) {
+    return find_position_after("wgsl:", m, line, col) ||
+           find_position_after("\xe2\x94\x8c\xe2\x94\x80 :", m, line, col);
+}
+
 // Суть отказа. Сначала хвост строки, где стоит "error: " (так печатает разбор модуля), иначе
-// последняя непустая строка (так печатает отказ пайплайна: "Unable to find entry point ...").
-// Оба вида замерены пробой, а не выведены из документации.
+// последняя непустая строка (так печатают отказ пайплайна — "Unable to find entry point ..." — и
+// ошибка типов, у которой хвост после "error: " пуст). Все виды замерены пробой, а не выведены из документации.
 std::string extract_message(const std::string& m) {
     const std::string key = "error: ";
     std::size_t at = m.find(key);
     if (at != std::string::npos) {
         std::size_t start = at + key.size();
         std::size_t end = m.find('\n', start);
-        return flatten(m.substr(start, end == std::string::npos ? end : end - start));
+        const std::string reason =
+            flatten(m.substr(start, end == std::string::npos ? end : end - start));
+        if (!reason.empty()) return reason;
     }
     std::size_t end = m.size();
     while (end > 0) {

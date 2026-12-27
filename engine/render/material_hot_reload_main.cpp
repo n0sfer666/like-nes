@@ -145,7 +145,7 @@ int main(int argc, char** argv) {
     check(cache.reloads() == 1, "a rejected edit does not count as a reload");
     check(cache.pipelines_created() == 6, "a rejected edit compiles nothing into the cache");
     check(base_name(hot.diag().file) == "sprite_effects.wgsl", "the diagnostic names the file");
-    check(hot.diag().line > 0, "the diagnostic names the line");
+    check(hot.diag().line == 1, "the diagnostic names the line of the author's file");
     std::printf("  rejected: %s\n", mat::format_diag(hot.diag()).c_str());
     check(snapshot(cache, table.count()) == live, "the previous library is still the one drawing");
     check(cache.fallbacks() == 0, "a broken edit does not push materials onto the fallback");

@@ -12,9 +12,9 @@ add_library(render_core STATIC
   gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
-  quad_batch.cpp quad_pipeline.cpp)
+  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
-target_link_libraries(render_core PUBLIC render_types engine_core webgpu render_surface)
+target_link_libraries(render_core PUBLIC render_types material_gpu engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
 target_include_directories(stb_impl_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(render_core PRIVATE stb_impl_vendored)
@@ -78,10 +78,10 @@ endif()
 # реализацией он разъехался бы с голденом ровно в том, что голден и проверяет.
 add_library(material_preview STATIC material_scene.cpp material_textures.cpp material_frame.cpp)
 target_include_directories(material_preview PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(material_preview PUBLIC material_gpu webgpu)
+target_link_libraries(material_preview PUBLIC render_core material_gpu webgpu PRIVATE asset_view asset_hash)
 
 add_executable(material_golden material_golden_main.cpp)
-target_link_libraries(material_golden PRIVATE render_core material_preview material_bake
+target_link_libraries(material_golden PRIVATE material_preview material_bake
   platform_core webgpu)
 target_copy_webgpu_binaries(material_golden)
 reproducible_rpath(material_golden)

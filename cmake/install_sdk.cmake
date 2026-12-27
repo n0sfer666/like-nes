@@ -127,8 +127,9 @@ install(FILES "${sdk_library_bundle}"
         DESTINATION share/like-nes COMPONENT sdk)
 
 # stb в списке, хотя не поставляется: render_core отдаёт его каталог PUBLIC ради своего TU, а
-# проверка выше гарантирует, что ни один поставленный заголовок stb не подключает.
-list(APPEND LIKE_NES_SDK_INC_ALLOWED "${stb_SOURCE_DIR}")
+# проверка выше гарантирует, что ни один поставленный заголовок stb не подключает. engine/material —
+# так же: архивы нужны render_core, а его поставленные заголовки типы материалов только объявляют.
+list(APPEND LIKE_NES_SDK_INC_ALLOWED "${stb_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/engine/material")
 foreach(dir IN LISTS sdk_dirs)
   list(APPEND LIKE_NES_SDK_INC_ALLOWED "${CMAKE_SOURCE_DIR}/${dir}")
 endforeach()

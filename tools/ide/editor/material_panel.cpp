@@ -29,8 +29,8 @@ std::string panel_line(const mat::ShaderDiag& d) {
 
 } // namespace
 
-// Отказ на ЛЮБОМ шаге откатывает всё, что успело подняться: кэш к этому моменту уже создал layout
-// и запасной модуль, а сцена — свои буферы, и панель, у которой `init` вернул false, больше никто
+// Отказ на ЛЮБОМ шаге откатывает всё, что успело подняться: сцена к этому моменту уже создала
+// буферы и пайплайны, и панель, у которой `init` вернул false, больше никто
 // не выключит — `shutdown()` зовётся только у поднявшейся. Та же поломка уже была у игры
 // (`MaterialFx::fail`), и второй раз она пишется не по невнимательности, а потому что путь отказа
 // здесь свой.
@@ -38,7 +38,6 @@ bool MaterialPanel::fail() {
     if (view_) { wgpuTextureViewRelease(view_); view_ = nullptr; }
     if (tex_) { wgpuTextureRelease(tex_); tex_ = nullptr; }
     scene_.shutdown();
-    cache_.shutdown();
     table_ = mat::Table{};
     return false;
 }
@@ -58,15 +57,7 @@ bool MaterialPanel::init(GpuContext& gpu, const std::string& library_dir) {
         status_ = "library.mat:" + std::to_string(err.line) + ": " + err.message;
         return fail();
     }
-    mat::CacheDesc d;
-    d.device = gpu.device;
-    d.queue = gpu.queue;
-    d.target = WGPUTextureFormat_RGBA8Unorm;
-    d.table = &table_;
-    d.wgsl = wgsl_.c_str();
-    if (!cache_.init(d)) { status_ = "cache refused to start"; return fail(); }
-    cache_.warm_up();
-    if (!scene_.init(gpu.device, gpu.queue, PREVIEW, PREVIEW, cache_.layout())) {
+    if (!scene_.init(gpu.device, gpu.queue, PREVIEW, PREVIEW, table_, wgsl_.c_str())) {
         status_ = "preview scene resources unavailable";
         return fail();
     }
@@ -87,7 +78,6 @@ bool MaterialPanel::init(GpuContext& gpu, const std::string& library_dir) {
 }
 
 bool MaterialPanel::render_preview() {
-    scene_.build(table_, cache_);
     const std::vector<uint8_t> px = matgold::render_frame(*gpu_, scene_, PREVIEW, PREVIEW, draws_);
     if (px.size() != static_cast<std::size_t>(PREVIEW) * PREVIEW * 4) return false;
     WGPUImageCopyTexture dst = {};
@@ -104,7 +94,7 @@ bool MaterialPanel::render_preview() {
 
 void MaterialPanel::poll() {
     if (!ready_ || !hot_.watching()) return;
-    switch (hot_.poll(cache_, /*timeout_ms=*/0)) {
+    switch (hot_.poll(*scene_.cache(), /*timeout_ms=*/0)) {
         case mat::ReloadEvent::Reloaded:
             diag_.clear();
             status_ = render_preview() ? "reloaded" : "reloaded, but the preview did not render";
@@ -129,7 +119,7 @@ void MaterialPanel::draw() {
         }
         ImGui::Text("%s", path_.c_str());
         ImGui::Text("%u pipeline(s), %u reload(s), %u rejected, %u draw call(s), %s watch",
-                    cache_.pipelines_created(), cache_.reloads(), hot_.rejects(), draws_,
+                    scene_.cache()->pipelines_created(), reloads(), hot_.rejects(), draws_,
                     hot_.backend() == platform::WatchBackend::Native ? "native" : "polling");
         ImGui::TextUnformatted(status_.c_str());
         if (!diag_.empty())
@@ -144,7 +134,6 @@ void MaterialPanel::shutdown() {
     if (view_) { wgpuTextureViewRelease(view_); view_ = nullptr; }
     if (tex_) { wgpuTextureRelease(tex_); tex_ = nullptr; }
     scene_.shutdown();
-    cache_.shutdown();
     ready_ = false;
 }
 
