@@ -146,8 +146,8 @@ std::vector<uint8_t> reference(const Pictures& from, std::span<const Item> items
         for (std::size_t k = 0; k < items.size(); ++k) {
             double x = 0, y = 0;
             if (!texel_of(items[k].quad, i % W + 0.5, i / W + 0.5, rule, x, y)) continue;
-            const std::size_t from = rule == Rule::ParamsShifted ? (k + 1) % items.size() : k;
-            Rgba c = shade(s, items[k], items[from].params, x, y);
+            const std::size_t taken = rule == Rule::ParamsShifted ? (k + 1) % items.size() : k;
+            Rgba c = shade(s, items[k], items[taken].params, x, y);
             if (c.a <= 0) continue;
             if (!srgb) {
                 const double a = c.a;
