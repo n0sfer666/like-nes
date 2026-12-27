@@ -1,10 +1,12 @@
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "assetc_emit.hpp"
 #include "assetc_manifest_mode.hpp"
 #include "bakers.hpp"
+#include "library_textures.hpp"
 #include "platform_args.hpp"
 #include "validate_materials.hpp"
 
@@ -22,7 +24,8 @@ namespace {
 int usage() {
     std::fprintf(stderr,
                  "usage: assetc --manifest <manifest> <out.bundle> [--depfile D] [--basisu P] [--strict]\n"
-                 "       assetc --materials <library.mat> <effects.wgsl> <out.bundle> [--lights L.txt]\n"
+                 "       assetc --materials <library.mat> <effects.wgsl> <out.bundle> [--lights L.txt]"
+                 " [--textures T.manifest]\n"
                  "       assetc --synthetic <out.bundle>\n");
     return 2;
 }
@@ -42,31 +45,44 @@ int main(int argc, char** argv) {
         if (argc < 5) {
             std::fprintf(stderr,
                          "usage: assetc --materials <library.mat> <effects.wgsl> <out.bundle>"
-                         " [--lights <lights.txt>]\n");
+                         " [--lights <lights.txt>] [--textures <textures.manifest>]\n");
             return 2;
         }
         // Светы едут ИМЕНОВАННЫМ флагом, а не четвёртым позиционным путём: у этого режима уже был
         // трёхаргументный вид, где третий путь был выходом, и устаревший бинарь написал бандл
         // ПОВЕРХ исходника шейдера. Позиция, меняющая смысл, — тот же капкан по второму разу.
         const char* lights_src = nullptr;
+        const char* textures_src = nullptr;
         // Хвост разбирается ПО ОДНОМУ аргументу с отказом на неузнанном: шаг через два и условие
         // `i + 1 < argc` проглатывали и флаг без значения, и флаг, поставленный не на свою
         // позицию, — молча, кодом 0 и бандлом БЕЗ секции света. Тишина здесь стоит дороже отказа:
         // отсутствие таблицы всплывает у потребителя, а не у того, кто её не положил.
         for (int i = 5; i < argc; ++i) {
-            if (std::strcmp(argv[i], "--lights") != 0 || i + 1 >= argc) {
+            const bool lights = std::strcmp(argv[i], "--lights") == 0;
+            const bool textures = std::strcmp(argv[i], "--textures") == 0;
+            if ((!lights && !textures) || i + 1 >= argc) {
                 std::fprintf(stderr, "assetc --materials: unexpected argument '%s'\n", argv[i]);
                 std::fprintf(stderr,
                              "usage: assetc --materials <library.mat> <effects.wgsl> <out.bundle>"
-                             " [--lights <lights.txt>]\n");
+                             " [--lights <lights.txt>] [--textures <textures.manifest>]\n");
                 return 2;
             }
-            lights_src = argv[++i];
+            (lights ? lights_src : textures_src) = argv[++i];
         }
 
         std::vector<AssetInput> massets;
         if (!bakers::materials(argv[2], argv[3], massets)) return 1;
         if (lights_src && !bakers::lights(lights_src, massets)) return 1;
+        std::string why;
+        if (textures_src &&
+            !bakers::material_textures(textures_src, std::string(argv[4]) + ".ktx2.tmp", massets, why)) {
+            std::fprintf(stderr, "[assetc] %s\n", why.c_str());
+            return 1;
+        }
+        if (!bakers::check_material_textures(massets, why)) {
+            std::fprintf(stderr, "[assetc] %s: %s\n", argv[2], why.c_str());
+            return 1;
+        }
         // Валидация стоит МЕЖДУ бейком и записью: отвергнутая библиотека не должна оставлять на
         // диске бандл, которым потом кто-то нарисует кадр (гейт 2 спеки #18).
         if (!validate_materials(massets, argv[3])) return 1;

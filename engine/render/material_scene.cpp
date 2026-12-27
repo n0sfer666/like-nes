@@ -59,7 +59,7 @@ bool Scene::init(WGPUDevice device, WGPUQueue queue, uint32_t w, uint32_t h,
     const std::vector<uint8_t> noise = noise_pixels();
     const render::MaterialTexture textures[] = {
         {asset::fnv1a(NOISE_NAME.data(), NOISE_NAME.size()), noise.data(), TEXTURE_SIDE,
-         TEXTURE_SIDE}};
+         TEXTURE_SIDE, true}};
     if (!quads_.add_texture(sprite.data(), TEXTURE_SIDE, TEXTURE_SIDE) ||
         !quads_.add_materials(render::MaterialSource{&table, wgsl, textures}, materials_)) {
         shutdown();

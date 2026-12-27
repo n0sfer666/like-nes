@@ -64,11 +64,14 @@ struct ParamRow {
 };
 static_assert(sizeof(ParamRow) == 24, "ParamRow layout pinned (zero-parse ABI)");
 
+constexpr uint8_t TEXTURE_DATA = 1u;
+
 struct TextureRow {
     uint64_t guid;
     uint32_t name_off;
     uint8_t binding;
-    uint8_t reserved[3];
+    uint8_t flags;
+    uint8_t reserved[2];
 };
 static_assert(sizeof(TextureRow) == 16, "TextureRow layout pinned (zero-parse ABI)");
 

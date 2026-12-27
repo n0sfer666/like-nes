@@ -27,7 +27,13 @@ asset::AssetInput table(const char* name, std::vector<uint8_t> bytes) {
             asset::Residency::Mmap, std::move(bytes), size};
 }
 
-bool bundle(bool missing_texture, asset::BundleView& view, const char* legacy = nullptr) {
+asset::AssetInput backdrop(uint32_t flags) {
+    return {asset::fnv1a_str("absent"), asset::AssetType::Texture, asset::Codec::Raw, asset::Residency::Stream,
+            {1, 2, 3, 4}, 4, 1, 1, asset::TEX_FORMAT_RGBA8_UNORM, flags};
+}
+
+bool bundle(bool missing_texture, asset::BundleView& view, const char* legacy = nullptr,
+            const asset::AssetInput* texture = nullptr) {
     tm::ParsedMap grid;
     grid.name = "room";
     grid.width = 2;
@@ -66,6 +72,7 @@ bool bundle(bool missing_texture, asset::BundleView& view, const char* legacy = 
         table("visual", std::move(visuals)), table("objects", std::move(object_bytes))};
     if (legacy && std::strcmp(legacy, "clips") == 0)
         tables.push_back(table("clips", {'L', 'N', 'C', 'L', 1, 0, 0, 0}));
+    if (texture != nullptr) tables.push_back(*texture);
     const auto bytes = asset::write_bundle(std::move(tables));
     alignas(64) static std::array<uint8_t, 32768> storage;
     if (bytes.size() > storage.size()) return false;
@@ -119,6 +126,12 @@ int main() {
           "the texture phase reports its own failure");
     check(!sc::load_level(view, "room", level, error) && error.fault == sc::LoadFault::Texture && empty(level),
           "a failed complete load resets all SDK state");
+    const asset::AssetInput colour = backdrop(0), data = backdrop(asset::TEXTURE_FLAG_DATA);
+    check(bundle(true, view, nullptr, &colour) && sc::load_level(view, "room", level, error),
+          "a colour texture is loaded by the level that names it");
+    check(bundle(true, view, nullptr, &data) && !sc::load_level(view, "room", level, error) &&
+              error.fault == sc::LoadFault::Texture && std::strstr(error.text, "marked data") != nullptr,
+          "a data texture is not drawn as an image layer");
     check(!sc::open_level(view, nullptr, level, error) && error.fault == sc::LoadFault::NoLevel && empty(level),
           "a null level name resets a previously used level");
     check(bundle(false, view, "tilemap") && !sc::open_level(view, "room", level, error) &&

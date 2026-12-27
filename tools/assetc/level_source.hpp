@@ -8,10 +8,16 @@
 
 namespace asset::manifest {
 
+struct TextureImage {
+    framework::tiled::Image image;
+    bool data = false;
+};
+
+using Textures = std::map<std::string, TextureImage>;
+
 class LevelSource final : public framework::tiled::Source {
 public:
-    LevelSource(std::string base, const std::map<std::string, framework::tiled::Image>& textures,
-                std::vector<std::string>& deps)
+    LevelSource(std::string base, const Textures& textures, std::vector<std::string>& deps)
         : base_(std::move(base)), textures_(textures), deps_(deps) {}
 
     bool tileset(const std::string& from, const std::string& rel, std::string& file, std::vector<uint8_t>& bytes,
@@ -23,7 +29,7 @@ private:
     bool join(const std::string& from, const std::string& rel, std::string& out, std::string& error) const;
 
     std::string base_;
-    const std::map<std::string, framework::tiled::Image>& textures_;
+    const Textures& textures_;
     std::vector<std::string>& deps_;
 };
 

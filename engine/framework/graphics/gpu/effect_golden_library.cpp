@@ -12,7 +12,7 @@ constexpr const char* REVERSED = R"(material | dissolve | fs_dissolve | alpha
 param | edge_color | color | raw | 1, 1, 1, 1
 param | threshold | scalar | fraction | 0
 param | edge | scalar | fraction | 0.1
-tex | noise | noise_rgba | 1
+tex | noise | noise_rgba | 1 | data
 
 material | outline | fs_outline | alpha
 param | color | color | raw | 1, 1, 1, 1
@@ -38,6 +38,18 @@ bool load(const std::string& dir, Library& out) {
 }
 
 bool load_reversed(const std::string& dir, Library& out) { return bake(REVERSED, dir, out); }
+
+bool load_unmarked(const std::string& dir, Library& out) {
+    std::string source = REVERSED;
+    const std::string mark = " | data";
+    const std::size_t at = source.find(mark);
+    return at != std::string::npos && bake(source.erase(at, mark.size()), dir, out);
+}
+
+bool load_mixed(const std::string& dir, Library& out) {
+    const std::string source = REVERSED;
+    return bake(source + "\nmaterial | glow | fs_flash | alpha\ntex | noise | noise_rgba | 1\n", dir, out);
+}
 
 void spoil(Library& library) {
     std::fill(library.bytes.begin(), library.bytes.end(), uint8_t{0xff});

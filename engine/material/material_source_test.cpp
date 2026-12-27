@@ -44,6 +44,8 @@ const Case REJECTED[] = {
     {"material | a | s | alpha\ntex | n | noise | 0\ntex | m | other | 0\n",
      "two textures on one binding"},
     {"material | a | s | alpha\ntex | n | noise | 9\n", "a binding past the slot count"},
+    {"material | a | s | alpha\ntex | n | noise | 0 | colour\n", "a texture option nobody parses"},
+    {"material | a | s | alpha\ntex | n | noise | 0 | data | x\n", "a texture row with a sixth field"},
     {"material | a | s | alpha\nplease | draw | it | nicely\n", "a row keyword nobody parses"},
     {"# nothing but a comment\n", "a source with no materials at all"},
     {"material |  | s | alpha\n", "a material with an empty name"},
@@ -67,6 +69,7 @@ void test_accepted() {
         "material | a | s | alpha\n"
         "param | p | scalar | raw | 0\n"
         "tex | n | noise | 0\n"
+        "tex | m | other | 1 | data\n"
         "instance | i | a\n"
         "set | p | 1\n";
     std::vector<uint8_t> bytes;

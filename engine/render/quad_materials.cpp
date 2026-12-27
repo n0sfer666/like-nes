@@ -1,15 +1,23 @@
 #include "quad_materials.hpp"
 
 #include <cstdio>
+#include <string>
 #include <utility>
 
+#include "material_bundle.hpp"
 #include "quad_gpu.hpp"
 
 namespace render {
 namespace {
 
-constexpr uint8_t AUX_BINDING = 1;
 constexpr uint8_t EMPTY_TEXEL[4] = {0, 0, 0, 0};
+
+bool accepts(const mat::Table& table, uint32_t row, const mat::TextureRow& wanted, bool data) {
+    std::string error;
+    if (same_use(table, row, wanted, data, error)) return true;
+    std::fprintf(stderr, "[material] %s\n", error.c_str());
+    return false;
+}
 
 } // namespace
 
@@ -44,8 +52,10 @@ bool QuadMaterials::add_aux(Set& set, const MaterialTexture& source) {
     if (source.rgba == nullptr || source.width == 0 || source.height == 0) return false;
     Aux a;
     a.guid = source.guid;
-    a.texture = make_rgba8_texture(device_, queue_, WGPUTextureFormat_RGBA8Unorm, source.rgba,
-                                   source.width, source.height);
+    a.data = source.data;
+    const WGPUTextureFormat format =
+        source.data ? WGPUTextureFormat_RGBA8Unorm : WGPUTextureFormat_RGBA8UnormSrgb;
+    a.texture = make_rgba8_texture(device_, queue_, format, source.rgba, source.width, source.height);
     if (a.texture) a.view = wgpuTextureCreateView(a.texture, nullptr);
     if (a.view) {
         WGPUBindGroupEntry entry = {};
@@ -70,11 +80,13 @@ bool QuadMaterials::pick_aux(Set& set, const MaterialSource& source, uint32_t ro
     const mat::TextureRow& wanted = set.table.texture(static_cast<uint32_t>(at));
     for (uint32_t i = 1; i < set.aux.size(); ++i) {
         if (set.aux[i].guid != wanted.guid) continue;
+        if (!accepts(set.table, row, wanted, set.aux[i].data)) return false;
         set.aux_of.push_back(i);
         return true;
     }
     for (const MaterialTexture& t : source.textures) {
         if (t.guid != wanted.guid) continue;
+        if (!accepts(set.table, row, wanted, t.data)) return false;
         if (!add_aux(set, t)) break;
         set.aux_of.push_back(static_cast<uint32_t>(set.aux.size() - 1));
         return true;

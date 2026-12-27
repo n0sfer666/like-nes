@@ -83,6 +83,7 @@ bool bake_materials(const std::string& text, std::vector<uint8_t>& out, BakeErro
             tr.guid = guid(t.asset);
             tr.name_off = strings.add(t.name);
             tr.binding = t.binding;
+            tr.flags = t.data ? TEXTURE_DATA : uint8_t{0};
             textures.push_back(tr);
         }
     }

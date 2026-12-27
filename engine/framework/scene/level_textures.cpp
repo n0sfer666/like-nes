@@ -28,10 +28,11 @@ bool add_guid(Level& l, uint64_t guid, LoadError& error) {
 
 bool load_texture(Level& l, uint32_t i, LoadError& error) {
     const asset::LookupFault f = asset::raw_rgba8(l.bundle, l.guids[i], l.pixels[i]);
-    if (f == asset::LookupFault::Ok) return true;
+    if (f == asset::LookupFault::Ok && !l.pixels[i].data) return true;
     return load_fail(error, LoadFault::Texture,
                      std::string("level ") + l.name + ": texture " + guid_text(l.guids[i]) + ": " +
-                         asset::lookup_fault_name(f));
+                         (f == asset::LookupFault::Ok ? "marked data, cannot be drawn as colour"
+                                                      : asset::lookup_fault_name(f)));
 }
 
 } // namespace

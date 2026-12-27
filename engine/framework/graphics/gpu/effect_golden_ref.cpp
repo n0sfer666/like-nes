@@ -29,25 +29,37 @@ Rgba scaled(const Rgba& c, double k) { return {c.r * k, c.g * k, c.b * k, c.a * 
 
 double mix(double a, double b, double t) { return a * (1 - t) + b * t; }
 
+Rgba straight(const Picture& p, double x, double y) {
+    const std::size_t i = (static_cast<std::size_t>(y) % p.h * p.w + static_cast<std::size_t>(x) % p.w) * 4;
+    return {p.px[i] / 255.0, p.px[i + 1] / 255.0, p.px[i + 2] / 255.0, p.px[i + 3] / 255.0};
+}
+
+Rgba premultiplied(const Rgba& c) {
+    const Rgba lin = each(c, to_linear);
+    return {lin.r * c.a, lin.g * c.a, lin.b * c.a, c.a};
+}
+
 struct Sampler {
-    std::vector<uint8_t> atlas = atlas_straight();
-    std::vector<uint8_t> aux = noise();
+    const Pictures& from;
     Rule rule = Rule::Right;
 
     Rgba at(const render::Quad& q, double x, double y) const {
         const bool leak = rule == Rule::NeighbourLeak;
-        const double x0 = leak ? 0 : double{q.tx}, x1 = leak ? ATLAS_W : double{q.tx} + CELL;
-        if (x < x0 || x >= x1 || y < 0 || y >= CELL) return {};
-        const std::size_t i = (static_cast<std::size_t>(y) * ATLAS_W + static_cast<std::size_t>(x)) * 4;
-        const Rgba c{atlas[i] / 255.0, atlas[i + 1] / 255.0, atlas[i + 2] / 255.0, atlas[i + 3] / 255.0};
-        const Rgba lin = each(c, to_linear);
-        return {lin.r * c.a, lin.g * c.a, lin.b * c.a, c.a};
+        const double x0 = leak ? 0 : double{q.tx}, x1 = leak ? from.atlas.w : double{q.tx} + double{q.tw};
+        if (x < x0 || x >= x1 || y < 0 || y >= double{q.th}) return {};
+        return premultiplied(straight(from.atlas, x, y));
     }
 
     double noise_at(double x, double y) const {
-        const std::size_t i = (static_cast<std::size_t>(y) * CELL + static_cast<std::size_t>(x)) * 4;
-        const double v = aux[i] / 255.0;
+        const double v = straight(from.noise, x, y).r;
         return rule == Rule::NoiseDecoded ? to_linear(v) : v;
+    }
+
+    Rgba tone_at(double x, double y) const {
+        const Rgba c = straight(from.tone, x, y);
+        if (rule == Rule::ToneStraight) return each(c, to_linear);
+        const Rgba right = premultiplied(c);
+        return rule == Rule::ToneRaw ? each(right, to_srgb) : right;
     }
 };
 
@@ -99,7 +111,9 @@ Rgba shade(const Sampler& s, const Item& it, const render::QuadParams& p, double
     const Rgba c = tinted(s.at(it.quad, x, y), tint_of(it.quad));
     if (it.effect == Effect::Flash) return flash(c, p, s.rule);
     if (it.effect == Effect::Outline) return outline(s, it, p, x, y);
-    if (it.effect == Effect::Dissolve) return dissolve(s, c, p, x, y);
+    const double in_x = x - double{it.quad.tx}, in_y = y - double{it.quad.ty};
+    if (it.effect == Effect::Dissolve) return dissolve(s, c, p, in_x, in_y);
+    if (it.effect == Effect::Tone) return scaled(s.tone_at(in_x, in_y), c.a);
     return c;
 }
 
@@ -113,8 +127,8 @@ bool texel_of(const render::Quad& q, double px, double py, Rule rule, double& x,
         if ((q.flip & 4u) != 0) u = 1 - u;
         if ((q.flip & 1u) != 0) std::swap(u, v);
     }
-    x = double{q.tx} + std::floor(u * CELL);
-    y = std::floor(v * CELL);
+    x = double{q.tx} + std::floor(u * double{q.tw});
+    y = double{q.ty} + std::floor(v * double{q.th});
     return true;
 }
 
@@ -122,9 +136,8 @@ uint8_t byte(double v) { return static_cast<uint8_t>(std::lround(std::clamp(v, 0
 
 } // namespace
 
-std::vector<uint8_t> reference(std::span<const Item> items, bool srgb, Rule rule) {
-    Sampler s;
-    s.rule = rule;
+std::vector<uint8_t> reference(const Pictures& from, std::span<const Item> items, bool srgb, Rule rule) {
+    const Sampler s{from, rule};
     Rgba clear{CLEAR[0] / 255.0, CLEAR[1] / 255.0, CLEAR[2] / 255.0, 1};
     if (srgb) clear = each(clear, to_linear);
     std::vector<uint8_t> out;

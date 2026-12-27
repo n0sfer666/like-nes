@@ -59,6 +59,7 @@ bool record(const std::vector<std::string>& f, uint32_t line, std::span<const Ki
     if (!path_ok(path, why)) return fail(err, line, why);
     rec = Record{line, f[0], f[1], no_codec ? std::string() : f[2], path, f[0] == "level" && f.size() == 5 && f[4] == "viewport",
                  f[0] == "strings" ? f[4] : std::string()};
+    rec.data = f[0] == "texture" && f.size() == 5;
     if (f[0] == "music" && !music_options(f, line, err, rec.music)) return false;
     return true;
 }

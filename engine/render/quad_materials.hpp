@@ -28,6 +28,7 @@ public:
 private:
     struct Aux {
         uint64_t guid = 0;
+        bool data = false;
         WGPUTexture texture = nullptr;
         WGPUTextureView view = nullptr;
         WGPUBindGroup group = nullptr;

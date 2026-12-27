@@ -62,7 +62,8 @@ CASES = {
     "framework_alpha_golden": (Case(want=("alpha-golden: PASS",)),),
     "framework_clip_golden": (Case(want=("clip-golden: PASS", "srgb: 0 pixel(s) differ")),),
     "framework_effect_golden": (Case(want=(
-        "effect-golden: PASS", "unorm: 0 mismatched", "srgb: 0 mismatched",
+        "effect-golden: PASS", "effect-golden: unorm: 0 mismatched", "effect-golden: srgb: 0 mismatched",
+        "bundle unorm: 0 mismatched", "bundle srgb: 0 mismatched",
     )),),
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),

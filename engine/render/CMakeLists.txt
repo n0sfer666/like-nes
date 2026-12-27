@@ -12,9 +12,9 @@ add_library(render_core STATIC
   gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
-  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp)
+  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
-target_link_libraries(render_core PUBLIC render_types material_gpu engine_core webgpu render_surface)
+target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
 target_include_directories(stb_impl_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(render_core PRIVATE stb_impl_vendored)
@@ -41,6 +41,11 @@ add_executable(render_surface_frame_test surface_frame_test.cpp)
 target_link_libraries(render_surface_frame_test PRIVATE render_surface)
 target_copy_webgpu_binaries(render_surface_frame_test)
 reproducible_rpath(render_surface_frame_test)
+
+add_executable(render_material_bundle_test material_bundle_test.cpp)
+target_link_libraries(render_material_bundle_test PRIVATE render_core material_bake asset_core)
+target_copy_webgpu_binaries(render_material_bundle_test)
+reproducible_rpath(render_material_bundle_test)
 
 # Ядро ImGui + glfw + WebGPU-бэкенд + общая оконная обвязка (wgpu_imgui). Оба shell'а
 # (plugin + editor) рендерят через WebGPU — без deprecated OpenGL. OFF в headless CI.

@@ -29,7 +29,7 @@ const char* load_reason(LoadResult r) {
     case LoadResult::BadRange: return "a row points outside its section";
     case LoadResult::BadSlot: return "parameter slots overflow or overlap the instance block";
     case LoadResult::BadBase: return "material base is out of range or cyclic";
-    case LoadResult::BadEnum: return "unknown parameter type, unit or blend";
+    case LoadResult::BadEnum: return "unknown parameter type, unit, blend or texture flag";
     }
     return "unknown";
 }
@@ -80,6 +80,7 @@ LoadResult Table::load(const void* base, std::size_t size) {
     for (uint32_t i = 0; i < h->texture_count; ++i) {
         if (textures[i].name_off >= str_len) return LoadResult::BadString;
         if (textures[i].binding >= MAX_TEXTURES) return LoadResult::BadRange;
+        if ((textures[i].flags & ~TEXTURE_DATA) != 0) return LoadResult::BadEnum;
     }
 
     for (uint32_t i = 0; i < h->material_count; ++i) {

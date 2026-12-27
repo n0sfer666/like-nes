@@ -7,7 +7,8 @@
 //   s.p0, s.p1          the eight material parameters, straight values as authored
 //   sprite_color(s)     the sprite texel multiplied by the quad tint
 //   sprite_at(s, off)   the texel `off` TEXELS away, no tint; transparent outside the sprite's cell
-//   aux_at(s)           the texture of slot 1, texel for texel from the corner of the cell, repeated
+//   aux_at(s)           the texture of slot 1, texel for texel from the corner of the cell, repeated;
+//                       linear and premultiplied like the sprite, a `data` texture as stored
 //   to_linear(rgb)      authored sRGB colour to linear light
 //
 // Sprite colour is LINEAR and premultiplied by alpha on every target, and so is the returned value:

@@ -1,7 +1,10 @@
 #include "quad_batch.hpp"
 
+#include <cstdio>
+#include <string>
 #include <utility>
 
+#include "material_bundle.hpp"
 #include "material_set.hpp"
 #include "quad_gpu.hpp"
 #include "quad_materials.hpp"
@@ -70,6 +73,18 @@ bool QuadRenderer::add_materials(const MaterialSource& source, MaterialSet& out)
         materials_ = std::move(materials);
     }
     return materials_->add(source, out);
+}
+
+bool QuadRenderer::add_materials(const asset::BundleView& own, MaterialSet& out,
+                                 const asset::BundleView* library) {
+    out = MaterialSet{};
+    BundleMaterials read;
+    std::string error;
+    if (!read_materials(own, library, read, error)) {
+        std::fprintf(stderr, "[material] %s\n", error.c_str());
+        return false;
+    }
+    return add_materials(MaterialSource{&read.table, read.wgsl, read.textures}, out);
 }
 
 mat::Cache* QuadRenderer::material_cache(uint32_t material) {

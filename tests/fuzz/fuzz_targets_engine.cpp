@@ -73,7 +73,7 @@ bool read_bundle(const uint8_t* data, size_t size) {
 const char* const MATERIAL_SRC =
     "material | a | s | alpha\n"
     "param | p | scalar | raw | 0\n"
-    "tex | n | noise | 0\n"
+    "tex | n | noise | 0 | data\n"
     "instance | i | a\n"
     "set | p | 1\n";
 
@@ -100,7 +100,7 @@ bool read_materials(const uint8_t* data, size_t size) {
         }
         for (uint16_t k = 0; k < r.texture_count; ++k) {
             const mat::TextureRow& x = t.texture(r.texture_first + k);
-            consume_all(x.guid, x.binding);
+            consume_all(x.guid, x.binding, x.flags);
             consume_str(t.name(x.name_off));
         }
         // Разрешение наследования — отдельный проход по цепочке `base`, и без него мутация по

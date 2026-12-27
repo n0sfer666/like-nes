@@ -17,11 +17,17 @@ bool texture(const std::vector<std::string>& f, uint32_t line, Error& err) {
     if (f.size() == 3)
         return fail(err, line, "texture record needs a codec: texture|<name>|pixel|<path> or "
                                "texture|<name>|hd|<path>");
-    if (f.size() != 4)
+    if (f.size() != 4 && f.size() != 5)
         return fail(err, line, "texture record has " + std::to_string(f.size()) +
-                                   " fields, expected texture|<name>|<codec>|<path>");
+                                   " fields, expected texture|<name>|<codec>|<path> or "
+                                   "texture|<name>|pixel|<path>|data");
     if (f[2] != "pixel" && f[2] != "hd")
         return fail(err, line, "unknown codec '" + f[2] + "', expected pixel or hd");
+    if (f.size() == 5 && f[4] != "data")
+        return fail(err, line, "unknown texture option '" + f[4] + "', expected data");
+    if (f.size() == 5 && f[2] == "hd")
+        return fail(err, line, "codec hd compresses with losses and cannot hold data, expected "
+                               "texture|<name>|pixel|<path>|data");
     return true;
 }
 

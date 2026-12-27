@@ -4,7 +4,7 @@
 # таблицей, а ядро едет в desktop-префикс SDK как `like-nes::assetc_core`.
 add_library(assetc_core STATIC bakers.cpp bakers_pixel.cpp assetc_manifest.cpp
   assetc_manifest_paths.cpp assetc_depfile.cpp assetc_emit.cpp assetc_tool.cpp manifest_bake.cpp
-  manifest_kind_bake.cpp manifest_viewport.cpp manifest_shapes.cpp manifest_strings.cpp manifest_mode.cpp level_source.cpp bakers_level.cpp
+  manifest_kind_bake.cpp manifest_texture.cpp manifest_viewport.cpp manifest_shapes.cpp manifest_strings.cpp manifest_mode.cpp level_source.cpp bakers_level.cpp
   bakers_clips.cpp bakers_fonts.cpp bakers_credits.cpp bakers_touch.cpp push_table.cpp manifest_music.cpp
   assetc_tune.cpp)
 target_include_directories(assetc_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -12,7 +12,7 @@ target_link_libraries(assetc_core PUBLIC asset_core framework_core framework_til
   framework_touch framework_music framework_tune audio_core)
 
 # Пекари библиотеки материалов и света используются в `assetc`.
-add_library(assetc_tables STATIC bakers_table.cpp)
+add_library(assetc_tables STATIC bakers_table.cpp library_textures.cpp)
 target_link_libraries(assetc_tables PUBLIC assetc_core material_bake light_bake)
 
 # Гейт 1 спеки #12: пекарь собирается и печёт на всех трёх ОС — запуск кодеков ушёл
@@ -36,6 +36,8 @@ add_executable(assetc_kinds_test assetc_kinds_test.cpp)
 target_link_libraries(assetc_kinds_test PRIVATE assetc_core)
 add_executable(assetc_bake_test assetc_bake_test.cpp)
 target_link_libraries(assetc_bake_test PRIVATE assetc_core)
+add_executable(assetc_materials_test assetc_materials_test.cpp)
+target_link_libraries(assetc_materials_test PRIVATE assetc_tables)
 add_executable(assetc_hd_test assetc_hd_test.cpp)
 target_link_libraries(assetc_hd_test PRIVATE assetc_core)
 add_executable(assetc_level_test assetc_level_test.cpp)

@@ -17,12 +17,15 @@ install(TARGETS assetc RUNTIME DESTINATION bin CONFIGURATIONS Release COMPONENT 
 
 set(material_source "${CMAKE_SOURCE_DIR}/engine/material/library/library.mat")
 set(effects_source "${CMAKE_SOURCE_DIR}/engine/material/library/sprite_effects.wgsl")
+set(textures_source "${CMAKE_SOURCE_DIR}/engine/material/library/library.manifest")
+set(noise_source "${CMAKE_SOURCE_DIR}/engine/material/library/noise.png")
 set(lights_source "${CMAKE_SOURCE_DIR}/engine/light/library/lights.txt")
 add_custom_command(OUTPUT "${sdk_library_bundle}"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${sdk_bundle_dir}"
   COMMAND assetc --materials "${material_source}" "${effects_source}" "${sdk_library_bundle}"
-    --lights "${lights_source}"
-  DEPENDS assetc "${material_source}" "${effects_source}" "${lights_source}"
+    --lights "${lights_source}" --textures "${textures_source}"
+  DEPENDS assetc "${material_source}" "${effects_source}" "${lights_source}" "${textures_source}"
+    "${noise_source}"
   VERBATIM)
 
 # Ядро пекаря (спека #29, В2а): инструмент игры собирается против префикса и приносит свои виды

@@ -119,6 +119,8 @@ void refusals(const std::string& root) {
     refused(root, tmj, "texture|city|pixel|art/city.png\nlevel|one|tiled|levels/one.tmj\n",
             "image 'levels/deco.png' is not a texture record; add a line such as texture|deco|pixel|levels/deco.png",
             "image without a texture record");
+    refused(root, tmj, with(MANIFEST, "art/sky.png", "art/sky.png|data").c_str(),
+            "image 'art/sky.png' is marked data and cannot be drawn as colour", "data texture as a level image");
     refused(root, with(tmj, "../art/tiles.tsj", "../art/Tiles.tsj"), MANIFEST, "spelled 'tiles.tsj'",
             "tileset path case checked on disk");
     refused(root, with(tmj, "../art/tiles.tsj", "../../tiles.tsj"), MANIFEST, "leaves the manifest directory",

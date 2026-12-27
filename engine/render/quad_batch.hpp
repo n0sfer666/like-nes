@@ -15,6 +15,10 @@ namespace mat {
 class Cache;
 }
 
+namespace asset {
+class BundleView;
+}
+
 namespace render {
 
 class MaterialSet;
@@ -38,6 +42,8 @@ public:
     bool add_texture(const uint8_t* rgba, uint32_t w, uint32_t h);
     uint32_t texture_count() const { return static_cast<uint32_t>(textures_.size()); }
     bool add_materials(const MaterialSource& source, MaterialSet& out);
+    bool add_materials(const asset::BundleView& own, MaterialSet& out,
+                       const asset::BundleView* library = nullptr);
     mat::Cache* material_cache(uint32_t material);
     const mat::Cache* material_cache(uint32_t material) const;
     bool upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h,

@@ -13,6 +13,8 @@
 # строку, — и гейт краснеет на windows-latest, ничего не говоря про сами материалы (прогон 192ed67).
 *.wgsl text eol=lf
 *.mat text eol=lf
+engine/material/library/*.manifest text eol=lf
+engine/material/library/*.png binary
 # Шаблоны configure_file — тот же класс, но следствие тоньше: configure_file переводы строк ВХОДА
 # сохраняет, поэтому шаблон, выехавший из checkout с CRLF, даёт version.txt с `\r` в конце строк, и
 # якорный греп гейта (`^target …$`) упирается в него на единственной ОС, где гейт и должен ловить

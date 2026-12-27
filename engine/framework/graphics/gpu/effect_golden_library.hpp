@@ -15,6 +15,8 @@ struct Library {
 
 bool load(const std::string& dir, Library& out);
 bool load_reversed(const std::string& dir, Library& out);
+bool load_unmarked(const std::string& dir, Library& out);
+bool load_mixed(const std::string& dir, Library& out);
 void spoil(Library& library);
 
 } // namespace effect_golden

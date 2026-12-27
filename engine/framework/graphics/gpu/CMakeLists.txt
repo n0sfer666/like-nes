@@ -23,7 +23,7 @@ reproducible_rpath(framework_clip_golden)
 
 # Полупрозрачные квады на обычной и sRGB-цели против эталона из неумноженных цветов.
 add_executable(framework_alpha_golden alpha_golden_main.cpp golden_target.cpp)
-target_link_libraries(framework_alpha_golden PRIVATE framework_graphics_gpu asset_view webgpu)
+target_link_libraries(framework_alpha_golden PRIVATE framework_graphics_gpu webgpu)
 target_include_directories(framework_alpha_golden PRIVATE
   $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
 target_copy_webgpu_binaries(framework_alpha_golden)
@@ -37,9 +37,12 @@ target_copy_webgpu_binaries(framework_rotation_golden)
 reproducible_rpath(framework_rotation_golden)
 
 add_executable(framework_effect_golden
-  effect_golden_main.cpp effect_golden_scene.cpp effect_golden_ref.cpp effect_golden_library.cpp golden_target.cpp)
+  effect_golden_main.cpp effect_golden_scene.cpp effect_golden_ref.cpp effect_golden_library.cpp
+  effect_golden_frame.cpp effect_golden_bundle.cpp effect_golden_bundle_scene.cpp golden_target.cpp)
 target_link_libraries(framework_effect_golden PRIVATE
-  framework_graphics_gpu material_bake asset_view asset_hash webgpu)
+  framework_graphics_gpu material_bake asset_core webgpu)
+target_compile_definitions(framework_effect_golden PRIVATE LIBRARY_BUNDLE="sdk/$<CONFIG>/library.bundle")
+add_dependencies(framework_effect_golden like_nes_sdk_library)
 target_copy_webgpu_binaries(framework_effect_golden)
 reproducible_rpath(framework_effect_golden)
 

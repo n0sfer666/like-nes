@@ -11,6 +11,7 @@
 // Манифест бейка игры (спека #24, В4–В5): `|`-грамматика, одна запись на строку, `#` — комментарий.
 //
 //   texture|<имя>|pixel|<путь>     PNG → RGBA8 Raw, без внешних инструментов
+//   texture|<имя>|pixel|<путь>|data   то же без умножения на альфу: шум, нормали, маски
 //   texture|<имя>|hd|<путь>        PNG → KTX2 UASTC через basisu
 //   level|<имя>|tiled|<путь>.tmj   карта Tiled → записи секций tilemap, visual и objects
 //   level|<имя>|tiled|<путь>.tmj|viewport   то же плюс покрытие слоёв под политикой вьюпорта
@@ -37,6 +38,7 @@ struct Record {
     bool viewport = false;
     std::string font{}; // named font for strings; empty for other records
     MusicOptions music{};
+    bool data = false;
 };
 
 struct Error {

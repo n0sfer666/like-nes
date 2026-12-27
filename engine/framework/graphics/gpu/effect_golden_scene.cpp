@@ -29,23 +29,24 @@ Item item(Effect effect, float x, float y, float scale, std::array<float, 8> par
     return it;
 }
 
-} // namespace
+Color noise_texel(uint32_t x, uint32_t y) {
+    const auto v = static_cast<uint8_t>(20 + (y * CELL + x) * 37 % 64 * 215 / 63);
+    return {v, v, v, 255};
+}
 
-std::vector<uint8_t> atlas_straight() {
-    std::vector<uint8_t> out;
-    for (uint32_t y = 0; y < ATLAS_H; ++y)
-        for (uint32_t x = 0; x < ATLAS_W; ++x)
-            for (const uint8_t c : texel(x, y)) out.push_back(c);
+template <class F>
+Picture painted(uint32_t w, uint32_t h, F at) {
+    Picture out{{}, w, h};
+    for (uint32_t y = 0; y < h; ++y)
+        for (uint32_t x = 0; x < w; ++x)
+            for (const uint8_t c : at(x, y)) out.px.push_back(c);
     return out;
 }
 
-std::vector<uint8_t> noise() {
-    std::vector<uint8_t> out;
-    for (uint32_t i = 0; i < CELL * CELL; ++i) {
-        const auto v = static_cast<uint8_t>(20 + i * 37 % 64 * 215 / 63);
-        out.insert(out.end(), {v, v, v, 255});
-    }
-    return out;
+} // namespace
+
+Pictures pictures() {
+    return {painted(ATLAS_W, ATLAS_H, texel), painted(CELL, CELL, noise_texel), {}};
 }
 
 std::vector<Item> scene() {

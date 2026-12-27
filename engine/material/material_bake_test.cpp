@@ -119,6 +119,24 @@ void test_units() {
     check(near(v[3], 2.5f), "pixels are stored as authored");
 }
 
+void test_texture_use() {
+    const std::string head = "material | a | s | alpha\ntex | n | noise | 1";
+    std::vector<uint8_t> colour, data;
+    mat::BakeError err;
+    check(mat::bake_materials(head + "\n", colour, err) && mat::bake_materials(head + " | data\n", data, err),
+          "both texture uses bake");
+    mat::Table c, d;
+    if (c.load(colour.data(), colour.size()) != mat::LoadResult::Ok ||
+        d.load(data.data(), data.size()) != mat::LoadResult::Ok) {
+        check(false, "both tables load");
+        return;
+    }
+    check(c.texture(0).flags == 0 && d.texture(0).flags == mat::TEXTURE_DATA, "only the marked slot carries the flag");
+    std::size_t differ = 0;
+    for (std::size_t i = 0; i < colour.size() && i < data.size(); ++i) differ += colour[i] != data[i] ? 1u : 0u;
+    check(colour.size() == data.size() && differ == 1, "the mark changes one byte of the table");
+}
+
 void test_determinism() {
     std::vector<uint8_t> a, b;
     mat::BakeError err;
@@ -136,6 +154,7 @@ int main() {
     test_shape();
     test_slots_and_inheritance();
     test_units();
+    test_texture_use();
     test_determinism();
     std::printf(failures == 0 ? "PASS\n" : "FAIL\n");
     return failures == 0 ? 0 : 1;

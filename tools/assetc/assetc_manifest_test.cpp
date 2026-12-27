@@ -37,6 +37,14 @@ void rejects(const char* text, uint32_t line, const char* part) {
     check(has(err.message, part), std::string("'") + part + "' in: " + err.message);
 }
 
+void accepts_data() {
+    std::vector<manifest::Record> recs;
+    manifest::Error err;
+    check(manifest::parse("texture|n|pixel|n.png|data\ntexture|a|pixel|a.png\n", recs, err) && recs.size() == 2 &&
+              recs[0].data && !recs[1].data,
+          "data marks only the texture that names it: " + err.message);
+}
+
 void grammar() {
     std::vector<manifest::Record> recs;
     manifest::Error err;
@@ -73,7 +81,10 @@ void grammar() {
     rejects("texture|a|a.png\n", 1, "needs a codec");
     rejects("texture|a|pixel\n", 1, "needs a path: texture|<name>|pixel|<path>");
     rejects("\xEF\xBB\xBFtexture|a|pixel|a.png\n", 1, "UTF-8 BOM");
-    rejects("texture|a|pixel|a.png|x\n", 1, "has 5 fields");
+    rejects("texture|a|pixel|a.png|x\n", 1, "unknown texture option 'x', expected data");
+    rejects("texture|a|pixel|a.png|data|x\n", 1, "has 6 fields");
+    rejects("texture|a|hd|a.png|data\n", 1, "codec hd compresses with losses and cannot hold data");
+    accepts_data();
     rejects("texture|a|lossy|a.png\n", 1, "unknown codec 'lossy'");
     rejects("texture|a b|pixel|a.png\n", 1, "name 'a b'");
     rejects("texture||pixel|a.png\n", 1, "name ''");

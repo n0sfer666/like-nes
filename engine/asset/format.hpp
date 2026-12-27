@@ -35,6 +35,8 @@ enum class Codec : uint32_t {
 // и его потребитель выводит мету из контейнера. Оба пути хранят payload Ogg без изменений.
 constexpr uint32_t AUDIO_FLAG_LOOP = 1u;
 
+constexpr uint32_t TEXTURE_FLAG_DATA = 1u;
+
 // WGPUTextureFormat_RGBA8Unorm: пекарь пишет target-native значение, а ни пекарь, ни читатель
 // бандла webgpu не линкуют. Сверка с заголовком wgpu — static_assert в `assetc_main.cpp`.
 constexpr uint32_t TEX_FORMAT_RGBA8_UNORM = 0x12;
