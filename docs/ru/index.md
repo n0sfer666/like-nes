@@ -1,4 +1,4 @@
-<!-- en-sha256: 3c29a7fd989d54c23b353e362b4824d641685956b2cfa9b892d8d019e3c44e39 -->
+<!-- en-sha256: ef4c4c42c4cddc8a505a8fffda90b8b9b608c8f7684fe896fb353276f4352cd5 -->
 
 # Документация like-nes
 
@@ -21,6 +21,7 @@
 - [Установка SDK и своя игра](guide/sdk-and-your-game.md)
 - [Анимации в Aseprite](guide/aseprite-animations.md)
 - [Уровни в Tiled](guide/tiled-levels.md)
+- [Материалы и свои эффекты](guide/materials.md)
 - [Тела и кинематическое движение](guide/bodies-and-hits.md)
 - [Хотсит и локальное лобби](guide/hotseat.md)
 - [Камера и секции](guide/camera-and-sections.md)

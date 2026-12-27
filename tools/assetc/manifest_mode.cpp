@@ -9,7 +9,6 @@
 #include "assetc_manifest.hpp"
 #include "assetc_tool.hpp"
 #include "manifest_bake.hpp"
-#include "platform_path.hpp"
 
 namespace asset::manifest {
 namespace {
@@ -57,12 +56,7 @@ int run_manifest(int argc, char** argv, std::span<const Kind> kinds) {
     }
     if (const int rc = emit("manifest", out, std::move(b.assets)); rc != 0) return rc;
     if (!depfile) return 0;
-    const std::string text = depfile::text(out, b.deps, platform::is_sep('\\'));
-    if (!codec::write_file(depfile, std::vector<uint8_t>(text.begin(), text.end()))) {
-        std::fprintf(stderr, "[assetc] write failed: %s\n", depfile);
-        return 1;
-    }
-    return 0;
+    return depfile::write(depfile, out, b.deps) ? 0 : 1;
 }
 
 } // namespace asset::manifest

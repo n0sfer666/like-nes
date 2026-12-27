@@ -15,6 +15,8 @@
 *.mat text eol=lf
 engine/material/library/*.manifest text eol=lf
 engine/material/library/*.png binary
+docs/examples/sdk/materials/*.manifest text eol=lf
+docs/examples/sdk/materials/*.png binary
 # Шаблоны configure_file — тот же класс, но следствие тоньше: configure_file переводы строк ВХОДА
 # сохраняет, поэтому шаблон, выехавший из checkout с CRLF, даёт version.txt с `\r` в конце строк, и
 # якорный греп гейта (`^target …$`) упирается в него на единственной ОС, где гейт и должен ловить

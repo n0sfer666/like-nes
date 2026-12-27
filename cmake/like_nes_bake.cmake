@@ -8,6 +8,7 @@
 # поведения у любой игры, а не того, что задал её cmake_minimum_required (у < 3.20 — OLD и
 # предупреждение). Функции запоминают политики в момент определения, поэтому ставится здесь.
 cmake_policy(SET CMP0116 NEW)
+include("${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_place.cmake")
 
 function(like_nes_bake target)
   cmake_parse_arguments(PARSE_ARGV 1 _lnb "" "MANIFEST;OUT;TOOL" "")
@@ -17,13 +18,7 @@ function(like_nes_bake target)
   if(_lnb_UNPARSED_ARGUMENTS OR NOT _lnb_MANIFEST OR NOT _lnb_OUT)
     message(FATAL_ERROR "like_nes_bake: usage like_nes_bake(<target> MANIFEST <file> OUT <bundle> [TOOL <tool>])")
   endif()
-  if(_lnb_OUT MATCHES "[/\\]")
-    message(FATAL_ERROR "like_nes_bake: OUT '${_lnb_OUT}' must be a file name; it lands next to the executable")
-  endif()
-  get_filename_component(manifest "${_lnb_MANIFEST}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
-  if(NOT EXISTS "${manifest}")
-    message(FATAL_ERROR "like_nes_bake: manifest not found: ${manifest}")
-  endif()
+  like_nes_bake_source(like_nes_bake MANIFEST "${_lnb_MANIFEST}" manifest)
   # Инструмент игры — цель этой же сборки или готовый бинарь хоста (мобильная сборка не может
   # запустить то, что собирает под телефон). Путь — абсолютный и существующий: относительный
   # разрешился бы от каталога сборки, и опечатка всплыла бы посреди сборки, а не здесь. Пустой
@@ -54,38 +49,10 @@ function(like_nes_bake target)
     set(tool "${_lnb_TOOL}")
     set(tool_dep "${_lnb_TOOL}")
   else()
-    if(NOT LIKE_NES_ASSETC)
-      message(FATAL_ERROR "like_nes_bake: a mobile SDK bakes with the desktop SDK's assetc; "
-                          "pass -DLIKE_NES_HOST_PREFIX=<desktop like-nes prefix>")
-    endif()
-    if(NOT EXISTS "${LIKE_NES_ASSETC}")
-      message(FATAL_ERROR "like_nes_bake: SDK prefix has no ${LIKE_NES_ASSETC}")
-    endif()
-    set(tool "${LIKE_NES_ASSETC}")
-    set(tool_dep "${LIKE_NES_ASSETC}")
+    like_nes_bake_assetc(like_nes_bake tool)
+    set(tool_dep "${tool}")
   endif()
-  if(NOT EXISTS "${LIKE_NES_LIBRARY_BUNDLE}")
-    message(FATAL_ERROR "like_nes_bake: SDK prefix has no ${LIKE_NES_LIBRARY_BUNDLE}")
-  endif()
-
-  # Имена сравниваются без учёта ASCII-регистра для переносимости между файловыми системами.
-  # Hex keys не зависят от допустимых символов имени CMake-цели или разделителей list().
-  string(TOLOWER "${_lnb_OUT}" out_folded)
-  string(SHA256 out_key "${out_folded}")
-  string(SHA256 dep_key "${out_folded}.d")
-  get_target_property(path_keys ${target} LIKE_NES_BAKE_PATH_KEYS)
-  if(out_folded STREQUAL "library.bundle" OR out_key IN_LIST path_keys OR dep_key IN_LIST path_keys)
-    message(FATAL_ERROR "like_nes_bake: OUT '${_lnb_OUT}' collides with a bundle or depfile for ${target}")
-  endif()
-  set_property(TARGET ${target} APPEND PROPERTY LIKE_NES_BAKE_PATH_KEYS "${out_key}" "${dep_key}")
-
-  # Свой подкаталог, а не каталог exe: у одноконфигурационного генератора они совпали бы, копия
-  # ниже стала бы копией файла в себя, и гейт SDK на Ninja не судил бы шаг, без которого у Visual
-  # Studio и Xcode бандла рядом с exe нет. Подкаталог цели — чтобы игра и, скажем, её редактор с
-  # одним OUT в одном каталоге не дали два правила на один выход.
-  set(bake_dir "${CMAKE_CURRENT_BINARY_DIR}/like_nes_bake/${target}")
-  file(MAKE_DIRECTORY "${bake_dir}")
-  set(bundle "${bake_dir}/${_lnb_OUT}")
+  like_nes_bake_claim(like_nes_bake ${target} "${_lnb_OUT}" bundle)
   # PNG и прочие исходники приходят только через depfile: в DEPENDS их не перечислить, их знает
   # лишь манифест. Сам инструмент — в DEPENDS, иначе новый SDK не перепёк бы старый бандл.
   add_custom_command(OUTPUT "${bundle}"
@@ -95,28 +62,5 @@ function(like_nes_bake target)
     DEPFILE "${bundle}.d"
     COMMENT "Baking ${_lnb_OUT} from ${_lnb_MANIFEST}"
     VERBATIM)
-  # В мобильном приложении бандлы едут в `assets/` `.app` или APK, а не рядом с exe.
-  if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
-    like_nes_mobile_assets(${target} "${bundle}" "${LIKE_NES_LIBRARY_BUNDLE}")
-    return()
-  endif()
-  # Копия — отдельной всегда исполняемой целью, а не POST_BUILD: тот идёт только при перелинковке
-  # exe, и перепечённый после правки PNG бандл не доехал бы до каталога exe.
-  if(NOT path_keys)
-    if(TARGET ${target}_bundle)
-      message(FATAL_ERROR "like_nes_bake: target '${target}_bundle' is already defined")
-    endif()
-    add_custom_target(${target}_bundle
-      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${LIKE_NES_LIBRARY_BUNDLE}"
-              "$<TARGET_FILE_DIR:${target}>/library.bundle"
-      VERBATIM)
-    add_dependencies(${target} ${target}_bundle)
-  endif()
-  set(copy_target "${target}_bundle_${out_key}")
-  add_custom_target(${copy_target}
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:${target}>"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${bundle}" "$<TARGET_FILE_DIR:${target}>/${_lnb_OUT}"
-    DEPENDS "${bundle}"
-    VERBATIM)
-  add_dependencies(${target}_bundle ${copy_target})
+  like_nes_bake_place(like_nes_bake ${target} "${bundle}")
 endfunction()

@@ -41,6 +41,13 @@ find_package и другие платформы описаны в docs/ru/guide/
 
   bash scripts/check_library_bundle.sh /absolute/path/to/sdk/bin/assetc /absolute/path/to/sdk/share/like-nes/library.bundle
 
+Эффекты игры против SDK, поставленного в свежий пустой каталог:
+
+  python3 scripts/check_sdk_materials.py --engine-build build-sdk
+
+Последняя строка: sdk-materials gate: PASS (macos). На Linux и Windows в
+скобках linux и windows.
+
 Для мобильного SDK сначала установите десктопный SDK той же версии и ревизии.
 При конфигурировании укажите его абсолютный путь через LIKE_NES_HOST_PREFIX.
 После установки сравните share/like-nes/library.bundle обоих префиксов

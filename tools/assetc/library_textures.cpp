@@ -38,7 +38,8 @@ bool fits(const AssetInput& texture, const mat::TextureRow& row, std::string& er
 } // namespace
 
 bool material_textures(const std::string& manifest, const std::string& tmp,
-                       std::vector<AssetInput>& out, std::string& error) {
+                       std::vector<AssetInput>& out, std::vector<std::string>& deps,
+                       std::string& error) {
     manifest::Bake b;
     b.manifest = manifest;
     b.tools = codec::Tools{"tint", "basisu"};
@@ -59,6 +60,7 @@ bool material_textures(const std::string& manifest, const std::string& tmp,
         }
     }
     std::ranges::move(b.assets, std::back_inserter(out));
+    std::ranges::move(b.deps, std::back_inserter(deps));
     return true;
 }
 

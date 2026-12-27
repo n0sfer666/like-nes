@@ -18,6 +18,9 @@ endif()
 
 if(NOT CMAKE_CROSSCOMPILING)
   like_nes_add_game(sdk_consumer)
+  if(NOT LIKE_NES_COMPONENT)
+    add_subdirectory(materials)
+  endif()
 endif()
 
 foreach(component local_lobby net_lobby)

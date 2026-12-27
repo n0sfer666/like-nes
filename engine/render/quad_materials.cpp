@@ -72,27 +72,28 @@ bool QuadMaterials::add_aux(Set& set, const MaterialTexture& source) {
 }
 
 bool QuadMaterials::pick_aux(Set& set, const MaterialSource& source, uint32_t row) {
-    const int32_t at = set.table.texture_at(row, AUX_BINDING);
+    const mat::Table& table = set.rows->table;
+    const int32_t at = table.texture_at(row, AUX_BINDING);
     if (at < 0) {
         set.aux_of.push_back(0);
         return true;
     }
-    const mat::TextureRow& wanted = set.table.texture(static_cast<uint32_t>(at));
+    const mat::TextureRow& wanted = table.texture(static_cast<uint32_t>(at));
     for (uint32_t i = 1; i < set.aux.size(); ++i) {
         if (set.aux[i].guid != wanted.guid) continue;
-        if (!accepts(set.table, row, wanted, set.aux[i].data)) return false;
+        if (!accepts(table, row, wanted, set.aux[i].data)) return false;
         set.aux_of.push_back(i);
         return true;
     }
     for (const MaterialTexture& t : source.textures) {
         if (t.guid != wanted.guid) continue;
-        if (!accepts(set.table, row, wanted, t.data)) return false;
+        if (!accepts(table, row, wanted, t.data)) return false;
         if (!add_aux(set, t)) break;
         set.aux_of.push_back(static_cast<uint32_t>(set.aux.size() - 1));
         return true;
     }
     std::fprintf(stderr, "[material] `%s`: no usable texture for slot `%s`\n",
-                 set.table.name(set.table.row(row).name_off), set.table.name(wanted.name_off));
+                 table.name(table.row(row).name_off), table.name(wanted.name_off));
     return false;
 }
 
@@ -102,24 +103,24 @@ bool QuadMaterials::add(const MaterialSource& source, MaterialSet& out) {
         return false;
     auto set = std::make_unique<Set>();
     const std::span<const uint8_t> bytes = source.table->bytes();
-    set->bytes = std::make_shared<const std::vector<uint8_t>>(bytes.begin(), bytes.end());
-    if (set->table.load(set->bytes->data(), set->bytes->size()) != mat::LoadResult::Ok) return false;
-    set->first = next_;
+    auto rows = std::make_shared<MaterialRows>();
+    rows->bytes.assign(bytes.begin(), bytes.end());
+    if (rows->table.load(rows->bytes.data(), rows->bytes.size()) != mat::LoadResult::Ok) return false;
+    rows->first = next_;
+    set->rows = std::move(rows);
     mat::CacheDesc desc;
     desc.device = device_;
     desc.queue = queue_;
     desc.target = target_;
-    desc.table = &set->table;
+    desc.table = &set->rows->table;
     desc.wgsl = source.wgsl;
     if (!set->cache.init(desc)) return false;
     if (!add_aux(*set, MaterialTexture{0, EMPTY_TEXEL, 1, 1})) return false;
-    for (uint32_t row = 0; row < set->table.count(); ++row)
+    for (uint32_t row = 0; row < set->rows->table.count(); ++row)
         if (!pick_aux(*set, source, row)) return false;
     set->cache.warm_up();
-    out.bytes_ = set->bytes;
-    out.table_ = set->table;
-    out.first_ = set->first;
-    next_ += set->table.count();
+    out.rows_ = set->rows;
+    next_ += set->rows->table.count();
     sets_.push_back(std::move(set));
     return true;
 }
@@ -135,7 +136,8 @@ bool QuadMaterials::upload(std::span<const QuadParams> params) {
 
 QuadMaterials::Set* QuadMaterials::set_of(uint32_t material) const {
     for (const std::unique_ptr<Set>& s : sets_)
-        if (material >= s->first && material - s->first < s->table.count()) return s.get();
+        if (material >= s->rows->first && material - s->rows->first < s->rows->table.count())
+            return s.get();
     return nullptr;
 }
 
@@ -152,7 +154,7 @@ const mat::Cache* QuadMaterials::cache(uint32_t material) const {
 bool QuadMaterials::bind(WGPURenderPassEncoder pass, const QuadRun& run) const {
     const Set* set = set_of(run.material);
     if (set == nullptr || run.params > uploaded_ || run.count > uploaded_ - run.params) return false;
-    const uint32_t row = run.material - set->first;
+    const uint32_t row = run.material - set->rows->first;
     wgpuRenderPassEncoderSetPipeline(pass, set->cache.ready(row));
     wgpuRenderPassEncoderSetBindGroup(pass, 1, set->aux[set->aux_of[row]].group, 0, nullptr);
     wgpuRenderPassEncoderSetVertexBuffer(pass, 1, params_, uint64_t{run.params} * sizeof(QuadParams),

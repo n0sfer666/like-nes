@@ -14,6 +14,7 @@
 #include "hash.hpp"
 #include "material_cache.hpp"
 #include "material_set.hpp"
+#include "material_source.hpp"
 #include "platform_args.hpp"
 #include "premultiply.hpp"
 

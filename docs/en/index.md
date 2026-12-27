@@ -19,6 +19,7 @@ Build the repository, open the editor, and run the checks described in the curre
 - [SDK setup and your game](guide/sdk-and-your-game.md)
 - [Animations in Aseprite](guide/aseprite-animations.md)
 - [Levels in Tiled](guide/tiled-levels.md)
+- [Materials and your own effects](guide/materials.md)
 - [Bodies and kinematic movement](guide/bodies-and-hits.md)
 - [Hotseat and local lobby](guide/hotseat.md)
 - [Camera and sections](guide/camera-and-sections.md)

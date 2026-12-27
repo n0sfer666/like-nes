@@ -77,6 +77,9 @@ The SDK builds `library.bundle`. The game defines its manifest and its own bundl
 Paths in the manifest are relative to it. `like_nes_bake(target MANIFEST game.manifest OUT game.bundle)`
 adds the bake to the CMake build, tracks source dependencies and places both bundles with the
 target. On mobile it uses the desktop tool, and the app receives the bundles in `assets/`.
+Sprite effects have their own function, `like_nes_bake_materials`: see [Materials and your own
+effects](materials.md).
+
 For custom record kinds, build a desktop tool against the installed SDK. Include
 `assetc_manifest_mode.hpp` and pass the game's kind table to `asset::manifest::run_manifest`.
 Link `like-nes::assetc_core` and `like-nes::engine`. The engine target supplies the public include

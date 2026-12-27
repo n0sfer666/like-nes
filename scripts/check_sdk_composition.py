@@ -92,7 +92,8 @@ def common_files(static, platform, debug):
         files |= {f"{LIB}/debug/{name}" for name in archives}
     files.add(f"{SHARE}/library.bundle")
     files |= {f"{CONFIG}/{name}" for name in ("like-nesConfig.cmake", "like-nesConfigVersion.cmake",
-                                             "like_nes_bake.cmake", "sdk_platform.cmake")}
+                                             "like_nes_bake.cmake", "like_nes_bake_materials.cmake",
+                                             "like_nes_bake_place.cmake", "sdk_platform.cmake")}
     return files
 
 

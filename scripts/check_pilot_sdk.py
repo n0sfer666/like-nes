@@ -2,45 +2,17 @@
 """Install the freshly built SDK, build Pilot as a consumer, and exercise both modes."""
 
 import argparse
-import os
 from pathlib import Path
 import platform
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 
+from sdk_consumer_lib import EXE, ROOT, SYSTEM, capture, check_inventory, configure, install, run
 
-ROOT = Path(__file__).resolve().parent.parent
+
 PILOT = ROOT / "games" / "pilot"
-SDK_CONFIG = Path("lib/cmake/like-nes")
-EXE = ".exe" if os.name == "nt" else ""
-
-
-def run(*cmd, cwd=ROOT):
-    args = list(map(str, cmd))
-    print("+", subprocess.list2cmdline(args), flush=True)
-    subprocess.run(args, cwd=cwd, check=True)
-
-
-def capture(*cmd, accepted=0, cwd=ROOT):
-    result = subprocess.run(
-        list(map(str, cmd)), cwd=cwd, text=True, encoding="utf-8", errors="replace",
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30,
-    )
-    if result.returncode != accepted:
-        raise RuntimeError(result.stdout)
-    return result.stdout
-
-
-def install(build, prefix, component):
-    run("cmake", "--install", build, "--config", "Release", "--prefix", prefix, "--component", component)
-
-
-def configure(prefix, output):
-    return ("cmake", "-S", PILOT, "-B", output, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
-            f"-Dlike-nes_DIR={(prefix / SDK_CONFIG).as_posix()}")
 
 
 def compare_bundles(baker, prepared, work):
@@ -75,21 +47,15 @@ def verify_golden(game):
 def check(build, work):
     prefix = work / "sdk"
     install(build, prefix, "sdk")
-    rejected = capture(*configure(prefix, work / "missing-lobby"), accepted=1)
+    rejected = capture(*configure(PILOT, prefix, work / "missing-lobby"), accepted=1)
     if "local_lobby" not in rejected:
         raise RuntimeError(f"incomplete prefix did not name local_lobby:\n{rejected}")
     install(build, prefix, "local_lobby")
 
-    system = {"Darwin": "macos", "Linux": "linux", "Windows": "windows"}[platform.system()]
-    inventory = [sys.executable, ROOT / "scripts" / "check_sdk_composition.py", "--prefix", prefix,
-                 "--platform", system, "--component", "local_lobby"]
-    archives = prefix / "lib/like-nes"
-    if (archives / ("audio_device.lib" if os.name == "nt" else "libaudio_device.a")).is_file():
-        inventory.append("--audio-device")
-    run(*inventory)
+    check_inventory(prefix, "local_lobby")
 
     out = work / "pilot"
-    run(*configure(prefix, out))
+    run(*configure(PILOT, prefix, out))
     run("cmake", "--build", out, "--config", "Release")
     run("ctest", "--test-dir", out, "--output-on-failure", "-C", "Release")
     compare_bundles(out / f"pilot_assetc{EXE}", out / "pilot.bundle", work)
@@ -107,7 +73,7 @@ def check(build, work):
     game = portable / f"game_pilot{EXE}"
     verify_golden(game)
     run(sys.executable, PILOT / "tests/live_tuning.py", "--game", game, "--source", PILOT / "tuning")
-    print(f"Pilot installed SDK: PASS ({system})")
+    print(f"Pilot installed SDK: PASS ({SYSTEM[platform.system()]})")
 
 
 def main():

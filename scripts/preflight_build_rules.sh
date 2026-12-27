@@ -37,6 +37,8 @@ stage "Все тесты и голдены ядра (гейт 2 спеки #11)"
     python3 scripts/ci_tests.py --build build-full
 stage "Библиотека материалов сверена с независимым бейком" \
     bash scripts/check_goldens.sh bundle
+stage "Эффекты игры против установленного SDK (спека #30)" \
+    python3 scripts/check_sdk_materials.py --engine-build build-full
 # Гейт 9 аудита #21. Каталог ПОЛНЫЙ, а не build-ci: сцена IDE уходит под `#if` вместе с IDE_POC, и
 # на урезанной конфигурации прогон проверял бы девять форматов из десяти, не сказав об этом ни
 # строкой. Отсюда же греп по ЧИСЛУ целей, а не по одному слову PASS.

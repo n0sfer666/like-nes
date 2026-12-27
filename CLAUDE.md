@@ -111,6 +111,7 @@ SDK предоставляет физику, расписание
 | пин wasmtime C-API в deps/ | `bash scripts/check_wasmtime_pin.sh` | preflight | [wasmtime-pin](.context/gates/wasmtime-pin.md) |
 | пин wgpu-native по релизу upstream | `bash scripts/check_wgpu_pin.sh [<build>]` · конфигурирование | preflight | [wgpu-pin](.context/gates/wgpu-pin.md) |
 | минимальный потребитель установленного SDK | [docs/examples/sdk](docs/examples/sdk/) | локальная приёмка | [sdk-composition](.context/gates/sdk-composition.md) |
+| эффекты игры против установленного SDK | `python3 scripts/check_sdk_materials.py --engine-build build` | CI × 3 ОС · preflight | [sdk-materials](.context/gates/sdk-materials.md) |
 | релизный пакет | `bash scripts/check_release.sh` | preflight | [release](.context/gates/release.md) |
 | пакет Linux с машины macOS | `bash scripts/check_release_container.sh [--live]` | preflight · `--live` руками | [release-container](.context/gates/release-container.md) |
 | образ macOS | `bash scripts/check_release_dmg.sh` | preflight | [release-dmg](.context/gates/release-dmg.md) |

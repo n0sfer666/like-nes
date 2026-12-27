@@ -155,5 +155,7 @@ write_basic_package_version_file("${CMAKE_BINARY_DIR}/sdk/like-nesConfigVersion.
 install(FILES "${CMAKE_BINARY_DIR}/sdk/like-nesConfig.cmake"
               "${CMAKE_BINARY_DIR}/sdk/like-nesConfigVersion.cmake"
               "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake.cmake"
+              "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_materials.cmake"
+              "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_place.cmake"
               "${CMAKE_CURRENT_LIST_DIR}/sdk_platform.cmake"
         DESTINATION "${SDK_CMAKE}" COMPONENT sdk)

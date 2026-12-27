@@ -14,4 +14,7 @@ namespace asset::depfile {
 std::string text(const std::string& target, const std::vector<std::string>& deps,
                  bool backslash_is_sep);
 
+bool write(const std::string& path, const std::string& target,
+           const std::vector<std::string>& deps);
+
 } // namespace asset::depfile

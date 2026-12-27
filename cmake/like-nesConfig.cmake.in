@@ -174,3 +174,4 @@ foreach(_ln_c IN LISTS _ln_requested_components)
 endforeach()
 
 include("${CMAKE_CURRENT_LIST_DIR}/like_nes_bake.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_materials.cmake")

@@ -7,7 +7,9 @@
 #include <vector>
 
 #include "material_cache.hpp"
+#include "material_rows.hpp"
 #include "material_set.hpp"
+#include "material_source.hpp"
 
 namespace render {
 
@@ -35,10 +37,8 @@ private:
     };
     struct Set {
         ~Set();
-        std::shared_ptr<const std::vector<uint8_t>> bytes;
-        mat::Table table;
+        std::shared_ptr<const MaterialRows> rows;
         mat::Cache cache;
-        uint32_t first = 0;
         std::vector<Aux> aux;
         std::vector<uint32_t> aux_of;
     };

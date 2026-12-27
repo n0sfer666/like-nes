@@ -7,6 +7,7 @@
 
 #include "material_cache.hpp"
 #include "material_set.hpp"
+#include "material_source.hpp"
 #include "material_table.hpp"
 #include "quad_batch.hpp"
 

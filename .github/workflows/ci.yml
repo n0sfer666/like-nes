@@ -54,6 +54,9 @@ jobs:
       - name: Build Pilot against the installed SDK
         shell: bash
         run: python3 scripts/check_pilot_sdk.py --engine-build build
+      - name: Draw game effects against the installed SDK
+        shell: bash
+        run: python3 scripts/check_sdk_materials.py --engine-build build
 
   lint:
     name: tree rules and DCO

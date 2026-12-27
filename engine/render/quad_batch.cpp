@@ -6,6 +6,7 @@
 
 #include "material_bundle.hpp"
 #include "material_set.hpp"
+#include "material_source.hpp"
 #include "quad_gpu.hpp"
 #include "quad_materials.hpp"
 #include "quad_pipeline.hpp"

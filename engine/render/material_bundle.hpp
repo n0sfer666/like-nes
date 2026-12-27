@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "bundle_view.hpp"
-#include "material_set.hpp"
+#include "material_source.hpp"
 
 namespace render {
 
