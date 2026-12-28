@@ -15,13 +15,13 @@ inline constexpr uint32_t DRAW_BREAKS = 5;
 const char* draw_break_name(DrawBreak cause);
 
 struct DrawItem {
-    QuadRun range;
+    QuadRun range{};
     DrawKind kind = DrawKind::Quads;
     int16_t layer = 0;
 };
 
 struct DrawRun {
-    QuadRun range;
+    QuadRun range{};
     DrawKind kind = DrawKind::Quads;
     DrawBreak cause = DrawBreak::First;
     int16_t layer = 0;

@@ -13,13 +13,13 @@ struct Point {
 
 struct Field {
     FieldKind kind = FieldKind::Circle;
-    Point at;
+    Point at{};
     Point dir{1, 0};
     float size[4] = {};
 };
 
 struct ShapePlace {
-    Point at;
+    Point at{};
     Point dir{1, 0};
     float scale = 1;
 };
@@ -36,7 +36,7 @@ struct ShapePaint {
 };
 
 struct ShapeStyle {
-    ShapePaint fill;
+    ShapePaint fill{};
     float stroke = 0;
     uint32_t stroke_rgba = 0xffffffffu;
     float merge = 0;
