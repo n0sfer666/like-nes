@@ -1,5 +1,8 @@
 # Мобильный экран и тач #26 В2г
 
+> **Больше не нужно (2026-12-28).** Тесты `rumble_*` и `check_sdk_game.sh` удалены вместе с игрой. Живы `touch_verdict.py`
+> и пробы тача оболочек. Ниже — история.
+
 Из корня, после сборки:
 
 ```
@@ -29,7 +32,7 @@ bash scripts/check_sdk_game.sh
   и пропуск позднего входа при сохранении ownership локальными production-мутантами не проходят. Строгая сборка; скрипт использует native-пути
   на Windows. UIKit/JNI и GPU этим не проверяются.
 - Пакеты installed SDK дополнительно проверяют compiled Android theme/manifest и iOS plist;
-  JNI mock26 исключений и сломанный NewStringUTF — в [sdk-game](sdk-game.md).
+  JNI mock26 исключений и сломанный NewStringUTF — в удалённом гейте `sdk-game`.
 
 Результат 2026-11-02: CPU Release/Debug и полный инструментированный ASan+UBSan граф PASS;
 GPU PASS в локальном Linux-контейнере на Vulkan/llvmpipe LLVM19, GCC14.2,6 production cpp + test

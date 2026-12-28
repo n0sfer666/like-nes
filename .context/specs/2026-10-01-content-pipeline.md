@@ -1,5 +1,8 @@
 # Спецификация #24: Контент-пайплайн — SDK-пакет, Tiled, Aseprite, параллакс, вьюпорт, лицензии
 
+> **Больше не нужно (2026-12-28).** Касается Neon Rumble и §19: проверку клипов ведёт
+> [синтетический потребитель](../gates/sdk-probe.md). Пайплайн действует.
+
 - **Дата:** 2026-10-01
 - **Статус:** **Закрыта** 2026-10-15 (решение владельца) — вертикали в `dev` и `main`, CI × 3 ОС
   зелёный; открыто только ручное окно §19 `owner-verification.md` (реальный экспорт Aseprite) — у
@@ -244,7 +247,7 @@ Aseprite или `.sheet`). Регионы — в своей секции (`LNVL`
   (`WGPUTextureFormat_RGBA8Unorm`; литерал, чтобы пекарь не тянул webgpu, совпадение держит
   `static_assert` в `assetc_main.cpp`). `hd` проверяет тот же PNG (`png_info`) до вызова basisu.
 - `like_nes_bake` печёт в `<build>/like_nes_bake/<цель>/` и копирует в каталог exe всегда исполняемой
-  целью `<игра>_bundle` (подробно — `.context/gates/sdk-game.md`). `assetc` поставлен в префикс
+  целью `<игра>_bundle` (подробно — гейт удалён, см. `.context/gates/sdk-probe.md`). `assetc` поставлен в префикс
   (`LIKE_NES_ASSETC`); его отсутствие — отказ `find_package`.
 - Загрузка `game.bundle` в GPU — В5, не В4. Сверка `bundle.hash` — в `check_sdk_game.sh` (джоб
   `sdk-game` на трёх ОС), отдельного шага CI нет.

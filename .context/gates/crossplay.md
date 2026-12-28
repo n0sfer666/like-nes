@@ -1,5 +1,8 @@
 # Хеши драки равны на трёх ОС — `scripts/check_crossplay.py`
 
+> **Больше не нужно (2026-12-28).** Хеши печатал тест удалённой игры, скрипт `check_crossplay.py` удалён вместе с ней.
+> Равенство трёх ОС судит `golden.txt` [синтетического потребителя SDK](sdk-probe.md). Ниже — история.
+
 ```
 python3 scripts/check_crossplay.py <каталог>   # руками; джоба в CI с 2026-12-26 нет
 python3 scripts/check_crossplay.py --selftest  # 12 контролей, в checks.json

@@ -72,6 +72,6 @@ Coordinates are whole pixels from the cell's pivot at bottom centre. Supply `ima
 ## Looking at the result
 
 Build `clip_dump` from the engine checkout and run it on the baked bundle to inspect names
-and events. The reader asks you to rebuild when a bundle contains a v1 clip section. Local
-tests use small PNG and JSON inputs. The live export and overlay check use Pilot monk artwork
-in [§19 of owner verification](../../owner-verification.md#19-gate-3-of-24--boxes-and-an-event-out-of-a-real-aseprite).
+and events. The reader asks you to rebuild when a bundle contains a v1 clip section. The engine
+tests use small PNG, JSON and `.sheet` inputs. An export from a live Aseprite has not been run on the
+current clip format: compare the dump of your first export with the source file.

@@ -1,5 +1,9 @@
 # iOS-симулятор, два пальца — `scripts/ios_sim_gate.sh`
 
+> **Больше не нужно (2026-12-28).** Гейт гонял удалённую игру; `scripts/ios_sim_gate.sh`,
+> `scripts/ios_sim_run.sh` и `scripts/ios_sim_gate_live_selftest.sh` удалены. Жив
+> `python3 scripts/ios_touch_verdict.py --selftest`. Ниже — история.
+
 ```
 bash scripts/ios_sim_gate.sh                     # гейт, этап preflight (в CI его нет)
 python3 scripts/ios_touch_verdict.py --selftest  # правила вердикта на фикстурах, правила дерева

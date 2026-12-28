@@ -1,18 +1,19 @@
 # Owner verification: the gates a runner cannot close
 
-**28 of the 43 gates below are closed**, with their recorded results. The other 15 stay here with
-their original outcomes. Sections marked **Historical (SDK 0.1)** record checks on the removed
-samples. Sections marked **Deferred to Pilot (#29)** name checks to rerun with Pilot content.
-`make owner-check` lists the active SDK 0.2 checks.
+**38 of the 43 gates below are closed**, with their recorded results. The other 5 stay here and wait
+for a machine. Sections marked **Historical (SDK 0.1)** record checks on the removed samples. Ten
+gates closed on 2026-12-28, when the owner removed every game from the tree: a machine test answers
+§19, and nine are no longer needed. [The first real game](#the-first-real-game) lists what to look at
+then. `make owner-check` lists the open checks.
 
 **SDK 0.2.** Run `make check` and the [SDK composition check](../.context/gates/sdk-composition.md).
 Use the [SDK guide](en/guide/sdk-and-your-game.md) to prepare the desktop and mobile prefixes.
 The original game procedures and evidence are available in the
 [SDK 0.1 verification record](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md).
 
-**По-русски.** Разделы **Historical (SDK 0.1)** хранят результаты старых стендов. Проверки
-**Deferred to Pilot (#29)** перенесены на материалы Pilot. Текущие команды приведены
-в [шпаргалке владельца](owner-setup.txt) и [руководстве SDK](ru/guide/sdk-and-your-game.md).
+**По-русски.** Разделы **Historical (SDK 0.1)** хранят результаты старых стендов. Проверки, которым
+нужна была игра, сняты 2026-12-28; что смотреть на первой настоящей игре, перечислено в разделе
+[The first real game](#the-first-real-game). Текущие команды приведены в [шпаргалке владельца](owner-setup.txt) и [руководстве SDK](ru/guide/sdk-and-your-game.md).
 
 | Gate | Spec | Where | Closed | Re-run when a commit touches |
 |---|---|---|---|---|
@@ -23,19 +24,19 @@ The original game procedures and evidence are available in the
 | A target-size level costs a small one's tick, and that tick fits a frame | [#16](../.context/specs/2026-07-26-character-tilemap.md) 7 | Linux **and** Windows | 2026-09-01 | `games/kits/platformer`, `engine/framework/character`, `engine/framework/tilemap`, query window |
 | The platformer sample plays: slope, one-way, moving platform, and it feels responsive | [#16](../.context/specs/2026-07-26-character-tilemap.md) 8 | **all three** | 2026-08-30, re-closed with artefacts 2026-09-01 | `games/kits/platformer`, `engine/framework/character`, `engine/framework/tilemap`, `example_ugly_game/platformer_*` |
 | The samples look the same after being moved onto the graphics framework | [#17](../.context/specs/2026-07-26-graphics-framework.md) 9 | **any one** | 2026-09-02 | `example_ugly_game/platformer_view.*`, `example_ugly_game/fx*`, `example_ugly_game/sprite_out.*`, `engine/framework/graphics` |
-| The reference frame holds against a real GPU driver, not a software rasteriser | [#17](../.context/specs/2026-07-26-graphics-framework.md) 2 | **all three** (a real AMD/NVIDIA/Intel driver each) | — | `engine/render/*`, `example_ugly_game/golden/scene_960x540.png`, shader sources |
+| The reference frame holds against a real GPU driver, not a software rasteriser | [#17](../.context/specs/2026-07-26-graphics-framework.md) 2 | **all three** (a real AMD/NVIDIA/Intel driver each) | 2026-12-28 | `engine/render/*`, `example_ugly_game/golden/scene_960x540.png`, shader sources |
 | The effect library draws all three effects, and they are what the material says | [#18](../.context/specs/2026-07-26-materials-shaders.md) 1 | **macOS** (the reference is pinned on Metal) | 2026-10-03 | `engine/material/library/*`, `engine/material/cache.cpp`, `engine/render/material_*` |
 | The sample game plays with library materials, and the effects land where they should | [#18](../.context/specs/2026-07-26-materials-shaders.md) 9 | **any one** with a screen | 2026-10-03 | `engine/material/library/*`, `example_ugly_game/material_fx.*`, `example_ugly_game/assets/library.bundle` |
 | A shader edit lands without a restart, and a broken one leaves the picture alone | [#18](../.context/specs/2026-07-26-materials-shaders.md) 3 | **any one** with a screen | 2026-10-03 | `engine/material/hot_reload.cpp`, `engine/material/reload.cpp`, `tools/ide/editor/material_panel*`, `example_ugly_game/material_fx.*` |
 | Five lights out of a table light the scene, and the light is where the data says | [#18](../.context/specs/2026-07-26-materials-shaders.md) 7 | **macOS** (the reference is pinned on Metal) | 2026-11-10 | `engine/light/*`, `engine/render/light_*`, `engine/render/shaders_light.cpp` |
 | The network frame — rollback, recording and socket — fits a real frame budget | [#22](../.context/specs/2026-09-02-deterministic-net.md) 8 | **the slowest machine you own** | 2026-10-04 | `engine/net/*`, `engine/framework/rollback/*`, `example_ugly_game/platformer_peer*` |
-| A live session between two machines: one input, one state over a real wire (windows still missing) | [#22](../.context/specs/2026-09-02-deterministic-net.md) 9 | **two machines on one network** | — | `engine/net/*`, `engine/framework/rollback/*`, `example_ugly_game/platformer_peer*` |
+| A live session between two machines: one input, one state over a real wire (windows still missing) | [#22](../.context/specs/2026-09-02-deterministic-net.md) 9 | **two machines on one network** | 2026-12-28 | `engine/net/*`, `engine/framework/rollback/*`, `example_ugly_game/platformer_peer*` |
 | An engine package built here runs on a box that never saw this source tree | [#20](../.context/specs/2026-07-26-release-installers.md) 1 | **all three**, each a box that never built this tree | — | `cmake/install_engine.cmake`, `scripts/release*.sh`, `packaging/` |
 | The forms people actually install from — `.dmg`, `.AppImage`, `.msi` — install and start | [#20](../.context/specs/2026-07-26-release-installers.md) 3 | **all three** | — | `scripts/release_dmg*`, `scripts/release_appimage*`, `packaging/like-nes.wxs.in` |
 | No Visual C++ Redistributable on the box, and a silent install still lands | [#20](../.context/specs/2026-07-26-release-installers.md) 4 | **Windows** | — | `cmake/msvc_runtime.cmake`, `cmake/msvc_redist.cmake`, `packaging/like-nes.wxs.in` |
 | The install page followed by someone who did not write it | [#19](../.context/specs/2026-07-26-docs-en-ru.md) 5 | **macOS and Windows** (the container answered for Linux) | — | `docs/en/getting-started/**`, `docs/ru/getting-started/**` |
 | Level 1 survives a save in a real Tiled and bakes to the same bytes | [#24](../.context/specs/2026-10-01-content-pipeline.md) 3 | **any one** with Tiled 1.10+ | 2026-10-03/04 | `games/neon-rumble/levels/*`, `engine/framework/tilemap/tiled/*`, `tools/assetc/level_source.*` |
-| Boxes and an event drawn in a real Aseprite 1.3 reach the clip table | [#24](../.context/specs/2026-10-01-content-pipeline.md) 3 | **any one** with Aseprite 1.3+ | — | `engine/framework/graphics/aseprite_*`, `engine/framework/graphics/clip_*`, `tools/assetc/bakers_clips.cpp` |
+| Boxes and an event drawn in a real Aseprite 1.3 reach the clip table | [#24](../.context/specs/2026-10-01-content-pipeline.md) 3 | **any one** with Aseprite 1.3+ | 2026-12-28 | `engine/framework/graphics/aseprite_*`, `engine/framework/graphics/clip_*`, `tools/assetc/bakers_clips.cpp` |
 | The street of Neon Rumble on a real screen: parallax, signs, 21:9 and 4:3, the credits, a fresh Tiled save | [#24](../.context/specs/2026-10-01-content-pipeline.md) 7 | **any one** with Tiled 1.10+ | 2026-10-07 | `games/neon-rumble/levels/*`, `games/neon-rumble/src/rumble_credits.*`, `engine/framework/graphics/viewport_fit.*`, `engine/framework/graphics/text_*` |
 | Three Puffolotti fighters walk level 1 in depth, the nearer one on top, and their style sits in the street | [#25](../.context/specs/2026-10-05-brawl-framework.md) 1 | **any one** with a screen and a keyboard | 2026-10-06 | `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_roster_quads.*`, `games/neon-rumble/sim/*` |
 | Banderas jabs, kicks and jump-kicks the dummy Adler, strikes pass through the ally Rainbird, F3 shows the hit frames and the depth bands | [#25](../.context/specs/2026-10-05-brawl-framework.md) 2 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_kinds.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_depth_overlay.*`, `games/neon-rumble/sim/hit_*`, `engine/framework/hits/*` |
@@ -45,19 +46,19 @@ The original game procedures and evidence are available in the
 | Banderas holds a block on I and leaves it on the release; O rolls him forward through Adler, and nothing stops the roll | [#25](../.context/specs/2026-10-05-brawl-framework.md) 6 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/body_guard.*`, `games/neon-rumble/sim/body_react.*`, `games/neon-rumble/sim/hit_apply.cpp`, `games/neon-rumble/sim/brawl_step.cpp`, `games/neon-rumble/sim/body_clip.*`, `engine/framework/input/flick.*` |
 | Banderas grabs Adler on H and throws him; Adler flies, lies and rises, and the jump kick hits him lying | [#25](../.context/specs/2026-10-05-brawl-framework.md) 7 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/hit_grab.*`, `games/neon-rumble/sim/hit_collect.cpp`, `games/neon-rumble/sim/hit_apply.cpp`, `games/neon-rumble/sim/body_react.*`, `games/neon-rumble/sim/body_clip.*` |
 | Banderas goes through all of B3 in one fight with Adler — chain, jump kick, the hit on the ground, roll, block, grab, then every key again — and no pose sticks and no key dies | [#25](../.context/specs/2026-10-05-brawl-framework.md) 8 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/sim/*`, `engine/framework/input/flick.*`, `engine/framework/input/action_buffer.*`, `engine/framework/hits/*`, `engine/framework/graphics/camera_autoscroll.*` |
-| Two players on two devices: a pad or a key joins, the banner asks, a pulled pad pauses and comes back, each leaves on his own key | [#25](../.context/specs/2026-10-05-brawl-framework.md) 9 | **all three**, with two pads and a keyboard with a numpad | — | `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_banner.*`, `engine/framework/input/lobby*`, `engine/input/source_*` |
+| Two players on two devices: a pad or a key joins, the banner asks, a pulled pad pauses and comes back, each leaves on his own key | [#25](../.context/specs/2026-10-05-brawl-framework.md) 9 | **all three**, with two pads and a keyboard with a numpad | 2026-12-28 | `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_banner.*`, `engine/framework/input/lobby*`, `engine/input/source_*` |
 | AI Adlers hold a ring around Banderas and only the one with the token closes in; a knock-out puts Banderas back inside the view, a cleared wave is followed by the next one | [#25](../.context/specs/2026-10-05-brawl-framework.md) 10 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/src/rumble_brain.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/sim/*` |
 | The stage camera follows Banderas along a street of three screens and stops at its ends; an arena locks it, waves stand up on the spawn points of the level, a two-player wave is skipped for one player, the release lets the camera go | [#25](../.context/specs/2026-10-05-brawl-framework.md) 11 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/sim/stage_*`, `games/neon-rumble/sim/wave_step.*`, `games/neon-rumble/sim/level_clamp.*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Neon Rumble opens on a menu: arrows and Enter pick the level, the wave or the credits, Esc leaves the level for the menu, a level that does not load is a red line over the items | [#25](../.context/specs/2026-10-05-brawl-framework.md) 12 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/src/rumble_flow.*`, `games/neon-rumble/src/rumble_menu*`, `games/neon-rumble/src/rumble_window.*`, `games/neon-rumble/src/rumble_keys.*`, `engine/framework/scene/scene_stack.*` |
 | Past the street, after the last arena, Banderas runs on the tiles of a platform section: a belt carries him, a lift takes him up to a ledge he jumps through from below, H in the air takes a rope he swings on | [#25](../.context/specs/2026-10-05-brawl-framework.md) 13 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_stage_quads.*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/rope_*`, `engine/framework/physics/pendulum.*`, `games/neon-rumble/sim/stage_movers.*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*`, `engine/framework/character/slide.hpp` |
-| The resim bench on the weakest phone: an 8-tick rollback every frame at the umbrella budget, and the scenario hashes of CI on the phone | [#25](../.context/specs/2026-10-05-brawl-framework.md) 14 | **the slowest phone you own**, iOS or Android | — | `games/neon-rumble/sim/*`, `games/neon-rumble/sim/*`, `engine/framework/input/action_buffer.*`, `engine/framework/rollback/*`, `games/neon-rumble/src/rumble_mobile.cpp`, `games/neon-rumble/src/rumble_bench.*`, `platform/mobile/mobile_host.hpp`, `platform/ios/host.mm`, `platform/android/android_host.cpp`, `platform/ios/view.mm`, `platform/android/native_main.cpp`, `platform/mobile/resim_bench.cmake`, `scripts/mobile_bench.sh`, `engine/framework/hits/*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
+| The resim bench on the weakest phone: an 8-tick rollback every frame at the umbrella budget, and the scenario hashes of CI on the phone | [#25](../.context/specs/2026-10-05-brawl-framework.md) 14 | **the slowest phone you own**, iOS or Android | 2026-12-28 | `games/neon-rumble/sim/*`, `games/neon-rumble/sim/*`, `engine/framework/input/action_buffer.*`, `engine/framework/rollback/*`, `games/neon-rumble/src/rumble_mobile.cpp`, `games/neon-rumble/src/rumble_bench.*`, `platform/mobile/mobile_host.hpp`, `platform/ios/host.mm`, `platform/android/android_host.cpp`, `platform/ios/view.mm`, `platform/android/native_main.cpp`, `platform/mobile/resim_bench.cmake`, `scripts/mobile_bench.sh`, `engine/framework/hits/*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Two players in hotseat go through level 1 of `--wave`: both arenas with their two-player waves, a knock-out of each back on the checkpoint, the platform section with the belt, and P2 leaving and joining again inside it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 15 | **any one** with a screen, a keyboard with a numpad and, if you have one, a pad | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/sim/seat_*`, `games/neon-rumble/sim/section_*`, `games/neon-rumble/sim/stage_*`, `games/neon-rumble/sim/wave_*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
-| Neon Rumble on a real Android phone, built against the mobile SDK prefix: it starts, Home and back re-attach the surface to the same fight, and it is the desktop's fight | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 1 | **an Android phone**, Android 10 or newer | — | `platform/android/*`, `platform/mobile/*`, `games/neon-rumble/src/rumble_mobile.*`, `games/neon-rumble/src/rumble_demo.*`, `cmake/like_nes_mobile_app.cmake`, `scripts/android_rumble.sh` |
+| Neon Rumble on a real Android phone, built against the mobile SDK prefix: it starts, Home and back re-attach the surface to the same fight, and it is the desktop's fight | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 1 | **an Android phone**, Android 10 or newer | 2026-12-28 | `platform/android/*`, `platform/mobile/*`, `games/neon-rumble/src/rumble_mobile.*`, `games/neon-rumble/src/rumble_demo.*`, `cmake/like_nes_mobile_app.cmake`, `scripts/android_rumble.sh` |
 | The pilot art goes through its own package: one style, the monk at 96 px and the bandit at 104 px in one cell each, three bandit palettes by ramps only, one background screen tiling by x | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 1 | **any one** with Pixelorama 1.2.3 and ChatGPT Images | 2026-11-16 (macOS, §37) | `docs/art/*` |
-| The five touch buttons are reachable while walking level 1 with both thumbs, in both landscapes, and no hold survives rotation or backgrounding | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 2 | **a physical phone** with interactive Neon Rumble | — | `games/neon-rumble/controls/touch.txt`, `games/neon-rumble/src/rumble_touch*`, `games/neon-rumble/src/rumble_mobile*`, `platform/ios/*`, `platform/android/*` |
-| Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | — | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
-| Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | — | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
-| Pilot #29 scaffold has a readable jump and chain, keyboard and pad hotseat, and a throw affects one enemy | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 2 | **any desktop** with a screen, keyboard and pad | — | `games/pilot/src/*`, `games/pilot/tuning/*` |
+| The five touch buttons are reachable while walking level 1 with both thumbs, in both landscapes, and no hold survives rotation or backgrounding | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 2 | **a physical phone** with interactive Neon Rumble | 2026-12-28 | `games/neon-rumble/controls/touch.txt`, `games/neon-rumble/src/rumble_touch*`, `games/neon-rumble/src/rumble_mobile*`, `platform/ios/*`, `platform/android/*` |
+| Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | 2026-12-28 | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
+| Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | 2026-12-28 | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
+| Pilot #29 scaffold has a readable jump and chain, keyboard and pad hotseat, and a throw affects one enemy | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 2 | **any desktop** with a screen, keyboard and pad | 2026-12-28 | `games/pilot/src/*`, `games/pilot/tuning/*` |
 | The load scene of #30 holds 60 frames per second on an Intel UHD 620, and its GPU price list is recorded with the name of the card | [#30](../.context/specs/2026-12-26-shapes.md) 9 | **the laptop with the UHD 620**, Windows **and** Linux | — | `engine/render/load/*`, `engine/render/quad_*`, `engine/render/light_pass.*` |
 
 The pilot art (§37) closed on 2026-11-16. The owner accepted the road and confirmed the
@@ -126,7 +127,8 @@ tool leaves its step open. To exercise the installed SDK separately, install it 
 prefix and follow the [SDK composition check](../.context/gates/sdk-composition.md).
 
 The music RT check `audio_music_rt_test` covers Release and Debug. It measures callbacks with
-both mixer backends and tests worker lifetime. The live phone frame budget belongs to Pilot.
+both mixer backends and tests worker lifetime. The frame budget on a live phone waits for
+[the first real game](#the-first-real-game).
 The [setup sheet](owner-setup.txt) lists the current local and manual commands.
 
 ## 1. Gate 6 of #13 — X11 and Wayland (Linux)
@@ -269,7 +271,8 @@ cmake --build build --target build_loop_test
 It compiles a fixture, edits it, and verifies that the editor's load loop reaches the new module.
 Record the result and the `best` and `median` times printed by `make owner-check`.
 The [SDK 0.1 visual comparison](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#2-gate-8-of-13--the-end-to-end-loop-linux-and-windows)
-used a sample game. Repeat the live edit-to-frame check with Pilot content.
+used a sample game. The live edit-to-frame check waits for
+[the first real game](#the-first-real-game).
 
 ## 3. Gate 8 of #14 — live input (Linux and Windows)
 
@@ -457,7 +460,8 @@ the run where it was forgotten, and a gate whose precondition is only a habit is
    `pad 0 DISCONNECTED -> profile falls back to 'generic'`, keyboard control keeps working, nothing
    sticks held. Plug it back in — the CONNECTED line comes again.
 The [SDK 0.1 live game result](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#3-gate-8-of-14--live-input-linux-and-windows)
-used the sample preset in a game. Repeat gameplay bindings, device loss and recovery in Pilot.
+used the sample preset in a game. Gameplay bindings, device loss and recovery wait for
+[the first real game](#the-first-real-game).
 
 ## 4. Gate 8 of #15 — the physics frame cost (Linux and Windows)
 
@@ -1270,9 +1274,10 @@ With both halves answered, gate 9 is closed.
 
 ## 8. Gate 2 of #17 — the reference frame on a real GPU
 
-<!-- gate: open | make owner — стадия gpu: game_sidescroller --golden scene_960x540.png --golden-selftest (control, repeat, frame PASS) и строка [gpu]; адаптер AMD или Radeon — ответ гейта, другой — note и гейт открыт; промах кладёт кадр g8-actual.png на лист; руками: make owner на машине с AMD, прислать отчёт; эталон не перепекать -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Capture a Pilot reference frame and repeat the comparison on the target GPU drivers. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. The tolerance held on Metal and on Intel UHD 620; an AMD card never answered.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 > **Machine-side, and green on three runners.** The gate itself is automated: the shooter renders
 > frame 239 of the scripted run and compares it to `example_ugly_game/golden/scene_960x540.png`,
@@ -1647,7 +1652,7 @@ not a failure), and the pipeline/reload/reject counters. With the window on scre
 
 ### The game half
 
-Repeat the live shader edit with Pilot materials when that game is available. The
+The live shader edit inside a game waits for [the first real game](#the-first-real-game). The
 [SDK 0.1 sample game result](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#the-game-half) covers the previous shader library.
 
 ## 12. Gate 7 of #18 — the lit frame on a real GPU
@@ -2021,9 +2026,10 @@ that fits.
 
 ## 14. Gate 9 of #22 — a live session (two machines)
 
-<!-- gate: open | ДВЕ машины, один коммит: прогон A сходимость по проводу (--listen/--at), прогон B живая сессия с окном на обеих сторонах (game_platformer_net_live, 3600 тиков, Esc = код 10) -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Check a live Pilot session on two machines and compare the replay and state. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. One machine cannot answer it and the peers were sample games.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 > **Both halves of this gate became runnable on 2026-09-06.** The convergence half — two processes
 > on two machines, one input, one state, over a wire with real latency — has been runnable since
@@ -2975,19 +2981,19 @@ then replace the hand-written ones in the tree.
 
 ## 19. Gate 3 of #24 — boxes and an event out of a real Aseprite
 
-<!-- gate: open | На этапе Pilot экспортировать клипы монаха с pivot, именованными областями и событием, перепечь бандл и сверить кадры в рантайме. -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Live Aseprite export moves to the monk artwork. / Живой экспорт
-> Aseprite переносится на материалы монаха в Pilot.
+> **Closed 2026-12-28** by a machine test on a `.sheet` file. The owner chose `.sheet` as the format to
+> check, and no game with Aseprite artwork is left in the tree.
 
-Export the Pilot monk sheet as PNG and Aseprite JSON Array with frame tags and slices. Include a
-`pivot` slice, two named regions on one frame, a later 0×0 key that disables a region and an event
-at a known frame. Bake the manifest with the installed `assetc` and inspect the resulting bundle
-with the tree's `clip_dump`. Confirm the names, event frame and disabled region. Open the same
-clip in Pilot and compare the overlay with the export around the pivot after a turn and reflection.
-Attach the export metadata, dump and a frame from that run.
+`probe_clip` runs inside the [synthetic SDK consumer](../.context/gates/sdk-probe.md) on three
+systems. It bakes `tests/sdk_probe/art/probe.sheet` with the installed SDK and reads the clips back.
+It checks the pivot, the named box, a frame without that box, the frame of the event, a turn and a
+reflection. The Aseprite JSON import keeps its own tests in the engine: packed frames, rotation and
+rejection of v1. An export from a live Aseprite has not been run on the current format; that check is
+on the list for [the first real game](#the-first-real-game).
 
-The local SDK v2 fixtures cover import, packed frames, rotation and rejection of v1. The
+The
 [previous Queen procedure and recorded runs](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#19-gate-3-of-24--boxes-and-an-event-out-of-a-real-aseprite)
 remain in Git. See the guides on [Aseprite animations](en/guide/aseprite-animations.md) and
 [анимации Aseprite](ru/guide/aseprite-animations.md).
@@ -3773,9 +3779,10 @@ is 0.
 
 ## 29. Gate 9 of #25 — two players on two devices
 
-<!-- gate: open | окно neon_rumble на каждой из трёх ОС: надпись «P2: press a button to join» без rainbird; пад + клавиатура — кнопка пада сажает P2 (seat joining/present, rainbird на спавне, надпись гаснет, нажатие входа не прыжок), Back снимает; одна клавиатура — стрелка или нампад сажает P2, оба играют разом, минус нампада снимает; два пада — Backspace снимает P1, кнопки падов сажают P1 и P2, клавиатура никого не ведёт; выдернуть пад P2 — пауза, «P2: reconnect the pad», вставить и нажать кнопку — бой идёт с места; прислать строки seat шагов 3–6 по ОС, скриншот надписи и сочетания клавиш, которые клавиатура глотает -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Check explicit player assignment, controller loss and rejoin in Pilot. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. Joining and leaving belong to the game; `local_lobby` keeps its tests.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 B4 of spec #25 made input per player: `InputEngine` and `ActionMap` keep a layout per player, and
 `Lobby` hands devices to seats. B4d put Neon Rumble on them: Banderas is player 1, on the keyboard
@@ -4226,9 +4233,10 @@ is 0.
 
 ## 34. Gate 14 of #25 — the resim bench on the weakest phone
 
-<!-- gate: open | make owner — стадия phone: Android-телефон в adb (эмулятор не в счёт, первый ABI arm64-v8a), bash scripts/mobile_bench.sh android дважды после зелёного CI на HEAD — «against …: match» и «brawl-resim-bench: PASS», строка [bench] и frame p50/p99 худшего прогона в отчёте; руками: самый слабый телефон — iPhone через bash scripts/mobile_bench.sh ios-device и Cmd+R в Xcode (шаг 6 §R owner-setup.txt), два прогона; прислать строку [bench], p50/p99 худшего прогона и вердикт -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Measure Pilot rollback and frame time on the slowest target phone. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. The rollback bench went away with Neon Rumble.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 The bench entry belongs to Neon Rumble: `rumble_mobile.cpp` selects `make_bench_game` from
 `rumble_bench.cpp` with `RUMBLE_RESIM_BENCH`. The SDK shell supplies generic device/asset services
@@ -4363,9 +4371,10 @@ is 0.
 
 ## 36. Gate 1 of #26 — Neon Rumble on an Android phone
 
-<!-- gate: open | make owner — стадия phone: Android 10+ по USB в adb (эмулятор не в счёт, первый ABI arm64-v8a), после сборки check_sdk_game.sh --keep — bash scripts/android_rumble.sh, «as the phone» и «[android-rumble] PASS», модель, версия Android и phone.logcat в отчёте; руками: с adb logcat -s like-nes — Home и возврат из недавних, поворот, экран кнопкой питания на 5 с — каждая пара detached / attached с равными tick и world, драка идёт дальше; прислать пары detached / attached из logcat -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Run the Pilot mobile application on a physical phone and check surface re-attachment. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. The phone application was Neon Rumble; the mobile shell keeps its own checks.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 B1 of spec #26 moved the mobile shells into the SDK: Neon Rumble is a `mobile::Game` built against
 an installed mobile prefix, not against the tree, and on Android every trip to the background takes
@@ -4414,15 +4423,15 @@ of the hand steps from `logcat -s like-nes`.
 > eight `swap-*` entries. Sprite sheet exports from RGBA copies matched the indexed projects
 > pixel for pixel. The road reassembles from 16×16 cells and the 640×360 village export matched its
 > six-layer composition. The source projects, exports and generation log are in the owner's
-> pilot art folder, as specified by the [workflow](art/workflow.md).
+> pilot art folder, as specified by the [workflow](https://github.com/n0sfer666/like-nes/blob/b8780b8/docs/art/workflow.md).
 
-B1 of spec #29 is not code: it is the package in [`docs/art/`](art/README.md) that takes the pilot's
+B1 of spec #29 is not code: it is the package in [`docs/art/`](https://github.com/n0sfer666/like-nes/blob/b8780b8/docs/art/README.md) that takes the pilot's
 art from a style sheet to a sprite sheet the bake reads. Its prompts sit in
-[`docs/art/prompts.md`](art/prompts.md) ready to paste, with the palette inside each and the file to
+[`docs/art/prompts.md`](https://github.com/n0sfer666/like-nes/blob/b8780b8/docs/art/prompts.md) ready to paste, with the palette inside each and the file to
 attach above it. Whether a prompt gives a usable figure only a run with the real tools shows; no
 runner has ChatGPT Images or a person who judges a pose.
 
-Steps: 0–11 of [`docs/art/workflow.md`](art/workflow.md), in that order; the background (step 10)
+Steps: 0–11 of [`docs/art/workflow.md`](https://github.com/n0sfer666/like-nes/blob/b8780b8/docs/art/workflow.md), in that order; the background (step 10)
 may go at any time after step 1. The editor is Pixelorama 1.2.3; clips, boxes and events are the
 text file `.sheet`, not Aseprite JSON.
 
@@ -4438,21 +4447,22 @@ itself is your call, not a finding of the package.
 
 Send back: `monk.png`/`.sheet` and `bandit.png`/`.sheet` with their `clip_dump` output, the three
 bandit variants side by side, the village layers, the generation log of
-[`docs/art/export.md`](art/export.md), and every prompt you had to change, with the change.
+[`docs/art/export.md`](https://github.com/n0sfer666/like-nes/blob/b8780b8/docs/art/export.md), and every prompt you had to change, with the change.
 
 ## 38. Gate 2 of #26 — the touch layout on a phone
 
-<!-- gate: open | docs/ru/guide/mobile-touch.md: настоящий телефон, интерактивный Neon Rumble с --wave без --demo (level mode wave), P1 первым PUNCH, пройти уровень1 двумя большими пальцами — по10 нажатий PUNCH/KICK/JUMP/GRAB/BLOCK при удержанном стике, BLOCK+флик, обе landscape-стороны, отмена удержаний на180°/Home/питании; прислать модель/ОС/экран, коммит, nonce log, два скриншота, промахи/случайные нажатия по кнопкам и нужную правку раскладки; отдельный долг эргономики после первичной приёмки движения/атаки в эмуляторе -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Test the Pilot touch layout on a physical phone in both landscape orientations. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. The layout belonged to Neon Rumble.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 The emulator and CPU gates can prove routing and coordinates. They cannot decide whether a thumb
 reaches BLOCK without changing grip or a button hides an enemy. The owner's 2026-11-02 decision
 sets live movement/attacks from virtual controls in an emulator as the immediate criterion before
-B3. This physical ergonomics gate remains open as a separate follow-up.
+B3. This physical ergonomics gate was a separate follow-up.
 
 Follow [Touch controls on a phone](en/guide/mobile-touch.md)
-([Русский](ru/guide/mobile-touch.md)); owner setup R.5c points to the same procedure. Start a fresh
+([Русский](ru/guide/mobile-touch.md)). Start a fresh
 interactive process with `--wave` (`[game] level mode wave`): the old phone parity script explicitly launches `--demo`, which cannot judge
 the controls. Play level 1 with both thumbs, try each of the five labelled buttons while walking,
 flick with BLOCK, rotate to both landscapes and return from Home and the power button.
@@ -4465,16 +4475,17 @@ claimed here; those belong to B3.
 
 Send back: commit, model/OS/screen size and density, the nonce-scoped log and both screenshots,
 missed/accidental presses per button, progress through level 1, pass or the exact discomfort and
-the proposed layout change. This gate remains open: no physical phone run has been recorded.
+the proposed layout change. No physical phone run has been recorded.
 
 ## 39. Gate 3 of #26 — frame budget on the slowest phone
 
-<!-- gate: open | физический самый медленный телефон владельца: Release Neon Rumble из SDK с AUDIO_MINIAUDIO=ON, запустить --frame-stats без demo; меню, PUNCH для входа, стик и атака, слышимый трек; после [frame-stats-ready] Home, снять строку [frame-stats], python3 scripts/frame_stats_verdict.py --budget <log>; прислать модель, ОС, коммит, лог и save_ms -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Measure the interactive Pilot frame budget and background save on the slowest phone. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. The measured stand was Neon Rumble; `frame_stats_verdict.py` stays.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 Use a Release build against the SDK with `AUDIO_MINIAUDIO=ON`, on the slowest physical phone
-available. Follow R.5d in [owner setup](owner-setup.txt) to launch the stand with `--frame-stats`.
+available. Launch the stand with `--frame-stats`.
 Confirm the menu draws and the synthetic track plays. When the fight opens, tap PUNCH to join,
 hold the stick to move, and tap PUNCH or KICK to attack. After `[frame-stats-ready]`, press Home
 or use the Home gesture. Take the one `[frame-stats]` line from the same process's log.
@@ -4483,15 +4494,16 @@ Run `python3 scripts/frame_stats_verdict.py --budget <log>`. A pass requires a c
 a successful SDK save and strictly less than 1% lost 60 Hz intervals. Send the phone model, OS,
 build commit, the tagged report and the verdict. Report audible glitches and any failure to
 finish writing while backgrounding, with the measured `save_ms`. The window run, emulator
-and CPU fixture are useful diagnostics; the physical phone gate remains open.
+and CPU fixture are useful diagnostics; they do not replace a physical phone.
 
 ## 40. Gate 1 of #27 — Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay
-<!-- gate: open | Run the LAN, NAT64 and VPS scenarios in section T and record each result. -->
+<!-- gate: closed 2026-12-28 -->
 
-> **Deferred to Pilot (#29).** Test Pilot sessions across physical LAN, NAT64 and relay peers. / Проверка перенесена в Pilot.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. Both peers were Neon Rumble; `net_lobby` and the relay keep their tests.
+> Look at it again on [the first real game](#the-first-real-game). The text below is the record.
 
 Use the same Release game and library bundles for both players. Launch the separate network mode
-as in section T of [owner-setup.txt](owner-setup.txt). Each player must move and attack while the
+as in section T of [owner-setup.txt at that revision](https://github.com/n0sfer666/like-nes/blob/1e80932/docs/owner-setup.txt). Each player must move and attack while the
 other sees it. Record both network overlays and the confirmed tick. Capture the OS pair and
 transport for each run.
 
@@ -4513,24 +4525,12 @@ transport for each run.
 
 ## 41. Gate 2 of #29 — Pilot scaffold on a keyboard and pad
 
-<!-- gate: open | Запустить Pilot на десктопе, проверить прыжок и цепочку, хотсит с переподключением пада и захват одной из двух целей. -->
+<!-- gate: closed 2026-12-28 -->
 
-Run the installed-SDK build of `game_pilot`. The [SDK consumer gate](../.context/gates/sdk-game.md)
-shows the build and launch commands. The scene is one gray screen with placeholder actors.
+> **Closed 2026-12-28** — no longer needed: the owner removed every game from the tree. Nobody ran this check. Jump and chain
+> feel, joining with a pad and the grab belong to the next game.
 
-1. Walk with WASD and jump with Space. Check that the jump feels high enough and that landing
-   puts the monk back on the original depth of the road. Use F5 to restart the same wave.
-2. Close in on the regular enemy. Press J, then queue J again during the first and second attacks.
-   Check that the first two strikes let the next one connect and the last strike knocks the target away.
-3. Press Start on the pad to join the second monk. Move both players independently with WASD and
-   the left stick. On the pad, use the south button to jump, west to strike, and east to grab or throw.
-   Disconnect the pad, then reconnect and press Start. Verify that the second monk resumes control
-   in the same seat. F3 toggles the combat rectangles.
-4. Start `game_pilot --scenario grab`. Face the two enemies, press K to hold the closer one,
-   then K again to throw him. Only the held enemy should be thrown.
-
-Send back the operating system, controller model, the commit, and the results of all four steps.
-Include a screenshot with F3 if an attack box or the grab looks wrong.
+The [procedure and the code](https://github.com/n0sfer666/like-nes/tree/b8780b8/games/pilot) stay in Git.
 
 ## 42. Gate 9 of #30 — load scene and GPU price list on the UHD 620
 
@@ -4569,13 +4569,25 @@ On Windows, build with `scripts\win-dev.bat build`. Run the same three `render_l
 
 Send back the complete text of every run, `overdraw.png` and the commit.
 
-In the record, 28 of the 43 are closed, and the open 15 retain their recorded status.
-The current report lists the actionable sections for SDK 0.2. The sections marked for Pilot cover
-game-dependent GPU references, touch and frame time on physical phones, windowed play and rejoin,
-live crossplay, and the Tiled and Aseprite content workflow where applicable.
+In the record, 38 of the 43 are closed, and the open 5 wait for a machine: a clean installation
+(§15, §16), Getting Started (§17) and the UHD 620 (§42).
 
 The [SDK 0.1 record](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#beyond-the-gates) holds the old sample
 commands and results. Use [the current setup sheet](owner-setup.txt) for the local procedure.
+
+## The first real game
+
+No game is left in the tree, so these checks wait for the first real one. They are not gates now: turn
+the ones that game needs into gates of its own spec.
+
+- The reference frame of the game on real AMD, NVIDIA and Intel drivers (§8).
+- A session of two machines on one network, then LAN discovery, NAT64 and the relay (§14, §40).
+- Players joining on two devices, a pad unplugged and plugged back in (§3, §29, §41).
+- Rollback time and lost frames on the slowest phone, with sound (§34, §39).
+- A phone sent to the background and back, with the same state after it (§36).
+- The touch layout under two thumbs, in both landscapes (§38).
+- An export from a live Aseprite, if the game uses it instead of `.sheet` (§19).
+- A shader and a tuning file edited while the game runs (§2, §11).
 
 ## What to send back
 
@@ -4583,7 +4595,6 @@ commands and results. Use [the current setup sheet](owner-setup.txt) for the loc
 - For §15 and §16, the clean installation report and platform-specific installer observations.
 - For §17, the exact command and output at each deviation from Getting Started, plus the editor
   window, adapter and hot-reload result.
-- For a Pilot check, attach its build and content revision, the actual input, and the logs or
-  capture named under the section.
+- For §42, the complete text of every run, `overdraw.png` and the commit.
 
 See the [original checklist](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#what-to-send-back) for results from the removed samples.

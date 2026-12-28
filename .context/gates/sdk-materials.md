@@ -29,5 +29,5 @@ python3 scripts/check_sdk_materials.py --engine-build build
   функции `like_nes_mobile_assets`.
 - Смешивания `opaque` и `additive`: пример рисует только `alpha`.
 
-Общие для этого гейта и [Pilot](sdk-game.md) установка и конфигурирование — `scripts/sdk_consumer_lib.py`,
+Общие для этого гейта и [синтетического потребителя](sdk-probe.md) установка и конфигурирование — `scripts/sdk_consumer_lib.py`,
 случаи CMake — `scripts/sdk_bake_cases.py`.

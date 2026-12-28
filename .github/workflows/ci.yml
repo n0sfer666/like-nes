@@ -51,9 +51,9 @@ jobs:
         run: |
           python3 scripts/ci_tests.py --selftest
           python3 scripts/ci_tests.py
-      - name: Build Pilot against the installed SDK
+      - name: Check the synthetic consumer against the installed SDK
         shell: bash
-        run: python3 scripts/check_pilot_sdk.py --engine-build build
+        run: python3 scripts/check_sdk_probe.py --engine-build build
       - name: Draw game effects against the installed SDK
         shell: bash
         run: python3 scripts/check_sdk_materials.py --engine-build build
