@@ -31,9 +31,8 @@ Forgot to sign off? Amend the last commit with `git commit -s --amend --no-edit`
 or fix a whole branch with `git rebase --signoff <base branch of your PR>`
 (usually `dev`), then force-push.
 
-History predating the DCO gate is exempt: `.github/workflows/dco.yml` skips
-every commit reachable from the `DCO_SINCE` pin. Only work merged after the gate
-landed has to be signed.
+The `lint` job in `.github/workflows/ci.yml` checks every commit that is not in
+`main` yet; history already merged there is exempt.
 
 By signing off you agree that your contribution is dual-licensed **MIT OR
 Apache-2.0**, matching the project (see [`LICENSE`](LICENSE)). No additional

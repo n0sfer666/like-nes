@@ -1,5 +1,11 @@
 #include "assetc_depfile.hpp"
 
+#include <cstdint>
+#include <cstdio>
+
+#include "codec.hpp"
+#include "platform_path.hpp"
+
 namespace asset::depfile {
 namespace {
 
@@ -25,6 +31,14 @@ std::string text(const std::string& target, const std::vector<std::string>& deps
     }
     out += '\n';
     return out;
+}
+
+bool write(const std::string& path, const std::string& target,
+           const std::vector<std::string>& deps) {
+    const std::string body = text(target, deps, platform::is_sep('\\'));
+    if (codec::write_file(path, std::vector<uint8_t>(body.begin(), body.end()))) return true;
+    std::fprintf(stderr, "[assetc] write failed: %s\n", path.c_str());
+    return false;
 }
 
 } // namespace asset::depfile

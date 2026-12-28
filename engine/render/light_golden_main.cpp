@@ -86,18 +86,12 @@ int main(int argc, char** argv) {
         gpu.shutdown();
         return 1;
     }
-    mat::CacheDesc cd;
-    cd.device = gpu.device; cd.queue = gpu.queue; cd.table = &mtable; cd.wgsl = wgsl.c_str();
-    mat::Cache cache;
-    if (!cache.init(cd)) {
-        std::printf("light-gpu: FAIL (cache did not start)\n");
+    matgold::Scene scene;
+    if (!scene.init(gpu.device, gpu.queue, W, H, mtable, wgsl.c_str())) {
+        std::printf("light-gpu: FAIL (the material scene did not start)\n");
         gpu.shutdown();
         return 1;
     }
-    cache.warm_up();
-    matgold::Scene scene;
-    check(scene.init(gpu.device, gpu.queue, W, H, cache.layout()), "scene resources are ready");
-    scene.build(mtable, cache);
 
     lightgfx::Pass pass;
     const float aspect = static_cast<float>(W) / static_cast<float>(H);
@@ -176,7 +170,6 @@ int main(int argc, char** argv) {
     bank.shutdown();
     pass.shutdown();
     scene.shutdown();
-    cache.shutdown();
     gpu.shutdown();
     const int fails = lightgold::failures();
     std::printf("light-gpu: %s\n", fails == 0 ? "PASS" : "FAIL");

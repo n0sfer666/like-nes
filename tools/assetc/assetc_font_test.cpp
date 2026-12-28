@@ -102,7 +102,7 @@ void baked(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0xcdcd2840d0b4c917ull, "golden bundle_hash of the font and credits manifest");
+    check(hash == 0x3b92f0e7392be924ull, "golden bundle_hash of the font and credits manifest");
 }
 
 void refused(const std::string& root, const std::string& font, const std::string& credits, const char* part,

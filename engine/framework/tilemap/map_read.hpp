@@ -5,6 +5,7 @@
 
 #include "grid.hpp"
 #include "map_format.hpp"
+#include "section_open.hpp"
 
 // Рантайм-чтение таблицы карт прямо из mmap-региона бандла: `open` проверяет магию, версию и
 // границы, дальше — только указатели внутрь чужой памяти. Владения нет: регион обязан жить дольше
@@ -21,9 +22,10 @@ class TileMapTable {
 public:
     TileMapTable() = default;
     bool open(const void* data, std::size_t size);
-    bool valid() const { return header_ != nullptr; }
+    bool valid() const { return section_.header != nullptr; }
+    const char* last_error() const { return error_; }
 
-    uint32_t count() const { return header_ != nullptr ? header_->map_count : 0; }
+    uint32_t count() const { return static_cast<uint32_t>(rows_.size()); }
     const char* name(uint32_t index) const;
     // Сетка возвращается `optional`, а не через out-параметр с флагом: `TileGrid` не имеет
     // умолчания намеренно — пустая сетка отвечала бы «пусто» на любой запрос, и уровень, который
@@ -32,11 +34,9 @@ public:
     std::optional<TileGrid> find(const char* name) const;
 
 private:
-    const uint8_t* base_ = nullptr;
-    const MapHeader* header_ = nullptr;
-    const MapRow* rows_ = nullptr;
-    const char* strings_ = nullptr;
-    uint32_t strings_size_ = 0;
+    core::SectionView section_;
+    std::span<const MapRow> rows_;
+    const char* error_ = "";
 };
 
 } // namespace framework::tilemap

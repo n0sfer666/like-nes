@@ -169,12 +169,15 @@ def group_drift(entries):
 
 
 def check(files, read):
-    """Позитивный контроль на саму сверку: ноль маркеров в дереве — это переехавший формат
-    комментария, а не «сверять нечего», и читается такое молчание как чистый прогон. Чтение
-    приходит снаружи параметром, поэтому контроль проверяется фикстурой без единого файла."""
+    """Позитивный контроль применяется, когда workflow перечисляет исходники вручную."""
     findings, seen, groups = [], 0, {}
+    manual_sources = False
     for rel in files:
         text = read(rel)
+        for line in text.splitlines():
+            assignment = ASSIGN.match(line)
+            if assignment and any(SOURCE.fullmatch(token) for token in assignment.group(2).split()):
+                manual_sources = True
         for line, kind, name, _ref, list_name, listed in markers(text):
             seen += 1
             if kind != "group":
@@ -187,7 +190,7 @@ def check(files, read):
         findings += analyze(rel, text, read)
     for name in sorted(groups):
         findings += group_drift(groups[name])
-    if not seen:
+    if not seen and manual_sources:
         findings.append(Finding(".github/workflows", 0, RULE,
                                 "ни одного маркера сверки: гейт ничего не проверил"))
     return findings

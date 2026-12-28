@@ -53,11 +53,16 @@ fetch() {
 }
 
 report_jobs() {
-    local status conclusion event id name
-    while read -r status conclusion event id name; do
-        [ -n "${status:-}" ] || continue
-        printf '— %s (%s %s, %s)\n' "$name" "$status" "$conclusion" "$event"
-        "$GH" run view "$id" --json jobs --jq '.jobs[] | "  \(.conclusion) \(.name)"' 2>&1 ||
+    local line rest status conclusion event id name
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        status=${line%% *}
+        rest=${line#* }
+        conclusion=${rest%% *}
+        read -r event id name <<<"${rest#* }"
+        printf '— %s (%s%s, %s)\n' "$name" "$status" "${conclusion:+ $conclusion}" "$event"
+        "$GH" run view "$id" --json jobs \
+            --jq '.jobs[] | "  \(if (.conclusion // "") == "" then .status else .conclusion end) \(.name)"' 2>&1 ||
             printf '  (job'"'"'ы этого прогона запросить не удалось)\n'
     done
 }

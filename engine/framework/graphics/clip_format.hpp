@@ -6,11 +6,8 @@
 namespace framework::graphics {
 
 constexpr uint8_t CLIP_MAGIC[4] = {'L', 'N', 'C', 'L'};
-constexpr uint32_t CLIP_VERSION = 1;
-constexpr uint8_t MAX_BOXES_OF_KIND = 4;
+constexpr uint32_t CLIP_VERSION = 2;
 constexpr uint16_t CLIP_FLAGS_ALL = CLIP_LOOP | CLIP_PINGPONG;
-
-enum class BoxKind : uint8_t { Hit = 0, Hurt = 1, Push = 2 };
 
 struct Rect16 {
     int16_t x;
@@ -43,21 +40,19 @@ struct ClipCel {
     int16_t anchor_y;
     uint16_t first_box;
     uint16_t box_count;
+    uint16_t flags;
 };
-static_assert(sizeof(ClipCel) == 16, "ClipCel layout pinned (zero-parse ABI)");
+static_assert(sizeof(ClipCel) == 18, "ClipCel layout pinned (zero-parse ABI)");
+
+constexpr uint16_t CLIP_CEL_ROTATED = 1u << 0;
+constexpr uint16_t CLIP_CEL_FLAGS_ALL = CLIP_CEL_ROTATED;
 
 struct ClipBox {
-    uint8_t kind;
-    uint8_t index;
-    uint16_t pad;
+    uint32_t name_offset;
     Rect16 rect;
 };
 static_assert(sizeof(ClipBox) == 12, "ClipBox layout pinned (zero-parse ABI)");
 
 static_assert(sizeof(ClipFrame) == 6, "ClipFrame layout pinned (zero-parse ABI)");
-
-inline uint8_t box_limit(uint8_t kind) {
-    return kind == static_cast<uint8_t>(BoxKind::Push) ? 1 : MAX_BOXES_OF_KIND;
-}
 
 } // namespace framework::graphics

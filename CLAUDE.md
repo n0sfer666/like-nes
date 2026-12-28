@@ -31,10 +31,10 @@ decisions, notes). Читать перед началом любой задач�
 
 Промежуточные коммиты внутри раунда в `main` не попадают отдельно — только через PR раунда.
 
-## SDK — только абстракции (решение владельца 2026-10-19, ADR 0021)
+## SDK — граница движка (ADR 0021)
 
-SDK не даёт игре жанровых функций: «цикл драки», «прыжок», «бросок», «волна врагов», «цепочка
-ударов», «ИИ с жетонами атаки» пишет игра. SDK даёт то, на чём они строятся: физика, расписание
+Игра отвечает за цикл драки, прыжок, бросок, волны врагов, цепочки ударов и ИИ с жетонами атаки.
+SDK предоставляет физику, расписание
 систем, корутины и циклы, клипы и шкала времени, реплей и откат, камера с политиками, тайлмап,
 параллакс, ввод (раскладки, профили падов, тач). Новое в `engine/` проходит вопрос «понадобится ли
 это игре другого жанра как есть?» — нет → в `games/<игра>/`. Граница и разбор старого —
@@ -85,6 +85,8 @@ SDK не даёт игре жанровых функций: «цикл драк�
 |---|---|---|---|
 | сборка без предупреждений | `bash scripts/build_check.sh` | коммит | [build](.context/gates/build.md) |
 | линтер workflow | `python3 scripts/ci_lint.py` | коммит | [ci-lint](.context/gates/ci-lint.md) |
+| все тесты сборки | `python3 scripts/ci_tests.py [--build <каталог>]` | CI × 3 ОС · preflight | [ci](.context/gates/ci.md) |
+| санитайзеры, фаззер под ними, повторяемость | `bash scripts/san_build.sh` · `bash scripts/fuzz_san.sh` · `bash scripts/repro_build.sh` | CI на PR в `main` | [ci](.context/gates/ci.md) |
 | бюджет длины файлов | `python3 scripts/line_budget.py` | коммит | [line-budget](.context/gates/line-budget.md) |
 | кодировка на швах процесса | `python3 scripts/check_py_utf8.py` | коммит | [py-utf8](.context/gates/py-utf8.md) |
 | форма запуска python на швах | `python3 scripts/check_py_seam.py` | коммит | [py-seam](.context/gates/py-seam.md) |
@@ -93,12 +95,14 @@ SDK не даёт игре жанровых функций: «цикл драк�
 | код в документации | `bash scripts/check_docs_snippets.sh` · `bash scripts/check_docs_examples.sh <каталог>` | коммит · preflight | [docs-examples](.context/gates/docs-examples.md) |
 | установка на чистой машине | `bash scripts/check_docs_start.sh [--live]` | коммит · `--live` руками | [docs-start](.context/gates/docs-start.md) |
 | список ручных гейтов | `bash scripts/check_owner_gates.sh` | коммит | [owner-gates](.context/gates/owner-gates.md) |
-| оконная половина гейтов Neon Rumble | `make owner` · `bash scripts/owner_run_selftest.sh` | руками · CI × 3 ОС | [owner-run](.context/gates/owner-run.md) |
+| скрипт чистой машины §15/§16 | `bash scripts/clean_check_selftest.sh` · `powershell -File scripts/clean_check_selftest.ps1` · `make owner-import ARGS=<отчёт>` | preflight · ps1 — на Windows руками | [clean-check](.context/gates/clean-check.md) |
 | константы FNV в примитивах | `python3 scripts/check_hash_seam.py` | коммит | [hash-seam](.context/gates/hash-seam.md) |
 | симуляция драки без float | `python3 scripts/check_sim_float.py` | коммит | [sim-float](.context/gates/sim-float.md) |
-| хеши драки равны на трёх ОС | `python3 scripts/check_crossplay.py <каталог>` · `--selftest` | CI джоб `crossplay` · коммит | [crossplay](.context/gates/crossplay.md) |
-| бенч ресима на бюджете зонтика | `./build/brawl_resim_bench [--against <файл>]` | CI × 3 ОС | [resim-bench](.context/gates/resim-bench.md) |
+| состав SDK | `python3 scripts/check_sdk_composition.py` | коммит | [sdk-composition](.context/gates/sdk-composition.md) |
+| отчёт о кадрах В7 | `python3 scripts/frame_stats_verdict.py --selftest` · `[--budget] <log>` | preflight · замер руками | [frame-stats](.context/gates/frame-stats.md) |
 | файловый ввод-вывод за швом | `python3 scripts/check_fs_seam.py` | коммит | [fs-seam](.context/gates/fs-seam.md) |
+| покрытие строк/алфавитов шрифтом | `framework_strings_test` · `framework_strings_limits_test` · assetc | CI × 3 ОС · санитайзеры на PR · бейк | [ui-text](.context/gates/ui-text.md) |
+| видимый текст экранов только из strings | `python3 scripts/check_ui_text.py --selftest` · `--strings <tsv> --screens <cpp…>` | коммит · CI (`lint`) · screens с #29 | [ui-text](.context/gates/ui-text.md) |
 | заголовки чужих целей голым уникальным именем | `python3 scripts/check_include_seam.py` | коммит | [include-seam](.context/gates/include-seam.md) |
 | лицензии чужих ассетов игр | `python3 scripts/check_asset_licenses.py [--write]` | коммит | [asset-licenses](.context/gates/asset-licenses.md) |
 | бюджет ассетов игры 30 МиБ | `python3 scripts/check_asset_budget.py` | коммит | [asset-budget](.context/gates/asset-budget.md) |
@@ -106,13 +110,12 @@ SDK не даёт игре жанровых функций: «цикл драк�
 | инварианты дерева, копии признака обхода | `bash scripts/tree_invariants.sh` · `python3 scripts/check_tree_roots.py` | коммит | [preflight](.context/gates/preflight.md) |
 | пин wasmtime C-API в deps/ | `bash scripts/check_wasmtime_pin.sh` | preflight | [wasmtime-pin](.context/gates/wasmtime-pin.md) |
 | пин wgpu-native по релизу upstream | `bash scripts/check_wgpu_pin.sh [<build>]` · конфигурирование | preflight | [wgpu-pin](.context/gates/wgpu-pin.md) |
-| игра против поставленного SDK | `bash scripts/check_sdk_game.sh [--keep]` | preflight · CI × 3 ОС | [sdk-game](.context/gates/sdk-game.md) |
+| минимальный потребитель установленного SDK | [docs/examples/sdk](docs/examples/sdk/) | локальная приёмка | [sdk-composition](.context/gates/sdk-composition.md) |
+| эффекты игры против установленного SDK | `python3 scripts/check_sdk_materials.py --engine-build build` | CI × 3 ОС · preflight | [sdk-materials](.context/gates/sdk-materials.md) |
 | релизный пакет | `bash scripts/check_release.sh` | preflight | [release](.context/gates/release.md) |
 | пакет Linux с машины macOS | `bash scripts/check_release_container.sh [--live]` | preflight · `--live` руками | [release-container](.context/gates/release-container.md) |
-| пакет Windows задачей CI | `bash scripts/check_release_ci.sh [--live]` | preflight · `--live` руками | [release-ci](.context/gates/release-ci.md) |
 | образ macOS | `bash scripts/check_release_dmg.sh` | preflight | [release-dmg](.context/gates/release-dmg.md) |
 | образ Linux | `bash scripts/check_release_appimage.sh` | preflight | [release-appimage](.context/gates/release-appimage.md) |
-| два пальца на iOS-симуляторе | `bash scripts/ios_sim_gate.sh` · `bash scripts/ios_sim_gate_live_selftest.sh` | preflight · самопроверка руками | [ios-sim](.context/gates/ios-sim.md) |
 | установщик Windows | `bash scripts/check_release_msi.sh` | preflight | [release-msi](.context/gates/release-msi.md) |
 | пакет Windows без VC++ Redistributable | `bash scripts/check_release_crt.sh` | preflight | [release-crt](.context/gates/release-crt.md) |
 | всё до CI | `bash scripts/preflight.sh` | перед push | [preflight](.context/gates/preflight.md) |
@@ -127,8 +130,8 @@ SDK не даёт игре жанровых функций: «цикл драк�
 Conventional commits, английский: `feat(scope): …`, `fix(ci): …`, `docs: …`.
 Без AI-подписей и `Co-Authored-By`. Не коммитить код, не прошедший линтер/типы/сборку.
 
-**Каждый коммит — `git commit -s`.** Подпись DCO судит job `dco.yml`, и срабатывает он только на
-`pull_request`: забытая подпись лежит в ветке незамеченной до раунда и чинится единственным
+**Каждый коммит — `git commit -s`.** Подпись DCO судит job `lint` в `ci.yml` на каждый push;
+забытая подпись чинится единственным
 способом — rebase + force-push, то есть переписыванием ВСЕХ SHA ветки и всех ссылок на них в
 `.context/`, dev-log и теле PR. Так уже было 2026-09-23: 26 коммитов, 65 протухших ссылок.
 Локально то же утверждение проверяет `bash scripts/check_dco.sh` (первый этап preflight).

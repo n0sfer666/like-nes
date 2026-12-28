@@ -1,10 +1,10 @@
 #include <chrono>
-#include <thread>
-
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "asset_manager.hpp"
@@ -116,6 +116,11 @@ int test_a_bent_byte_is_named_corruption() {
     if (v.open(base, baked.size(), /*trusted=*/false)) return fail("a foreign envelope is refused");
     if (v.open_reason() != OpenResult::WrongVersion)
         return fail("and it is named a foreign version, not corruption");
+    std::memcpy(base, baked.data(), baked.size());
+    base[offsetof(BundleHeader, fmt_version)] = 1;
+    if (v.open(base, baked.size(), /*trusted=*/true)) return fail("a version 1 bundle is refused");
+    if (v.open_reason() != OpenResult::WrongVersion)
+        return fail("and version 1 is named a foreign version");
 
     // Контроль наоборот: отказы выше — про ШТАМП и про подпись, а не про то, что виду не нравится
     // любой переписанный буфер. Те же байты обратно — и он их принимает.

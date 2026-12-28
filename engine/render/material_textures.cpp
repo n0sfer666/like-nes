@@ -1,62 +1,47 @@
 #include "material_textures.hpp"
 
-#include <cstdint>
-#include <vector>
+#include <algorithm>
+
+#include "premultiply.hpp"
+#include "quad_gpu.hpp"
 
 namespace matgold {
-namespace {
 
-constexpr uint32_t TEX = 32;
-
-WGPUTexture upload(WGPUDevice device, WGPUQueue queue, const uint8_t* px) {
-    WGPUTextureDescriptor td = {};
-    td.dimension = WGPUTextureDimension_2D;
-    td.size = WGPUExtent3D{TEX, TEX, 1};
-    td.format = WGPUTextureFormat_RGBA8Unorm;
-    td.mipLevelCount = 1;
-    td.sampleCount = 1;
-    td.usage = WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
-    WGPUTexture tex = wgpuDeviceCreateTexture(device, &td);
-    WGPUImageCopyTexture dst = {};
-    dst.texture = tex;
-    dst.aspect = WGPUTextureAspect_All;
-    WGPUTextureDataLayout layout = {};
-    layout.bytesPerRow = 4 * TEX;
-    layout.rowsPerImage = TEX;
-    WGPUExtent3D ext = {TEX, TEX, 1};
-    wgpuQueueWriteTexture(queue, &dst, px, 4u * TEX * TEX, &layout, &ext);
-    return tex;
+WGPUTexture upload_texture(WGPUDevice device, WGPUQueue queue, const std::vector<uint8_t>& px) {
+    return render::make_rgba8_texture(device, queue, WGPUTextureFormat_RGBA8Unorm, px.data(),
+                                      TEXTURE_SIDE, TEXTURE_SIDE);
 }
 
-} // namespace
-
-WGPUTexture make_sprite_texture(WGPUDevice device, WGPUQueue queue) {
-    std::vector<uint8_t> px(4u * TEX * TEX);
-    for (uint32_t y = 0; y < TEX; ++y) {
-        for (uint32_t x = 0; x < TEX; ++x) {
-            const float dx = (static_cast<float>(x) + 0.5f) / TEX - 0.5f;
-            const float dy = (static_cast<float>(y) + 0.5f) / TEX - 0.5f;
-            uint8_t* p = px.data() + 4 * (y * TEX + x);
+std::vector<uint8_t> sprite_pixels() {
+    std::vector<uint8_t> px(4u * TEXTURE_SIDE * TEXTURE_SIDE);
+    for (uint32_t y = 0; y < TEXTURE_SIDE; ++y) {
+        for (uint32_t x = 0; x < TEXTURE_SIDE; ++x) {
+            const float dx = (static_cast<float>(x) + 0.5f) / TEXTURE_SIDE - 0.5f;
+            const float dy = (static_cast<float>(y) + 0.5f) / TEXTURE_SIDE - 0.5f;
+            uint8_t* p = px.data() + 4 * (y * TEXTURE_SIDE + x);
+            const float cover = std::clamp((SPRITE_R2 - dx * dx - dy * dy) / 0.08f, 0.0f, 1.0f);
+            const uint32_t alpha = static_cast<uint32_t>(255.0f * cover);
             p[0] = static_cast<uint8_t>(60 + 5 * x);
             p[1] = static_cast<uint8_t>(90 + 4 * y);
             p[2] = 200;
-            p[3] = dx * dx + dy * dy <= 0.2f ? 255 : 0;
+            p[3] = static_cast<uint8_t>(alpha);
         }
     }
-    return upload(device, queue, px.data());
+    asset::premultiply_rgba8(px);
+    return px;
 }
 
-WGPUTexture make_noise_texture(WGPUDevice device, WGPUQueue queue) {
-    std::vector<uint8_t> px(4u * TEX * TEX);
+std::vector<uint8_t> noise_pixels() {
+    std::vector<uint8_t> px(4u * TEXTURE_SIDE * TEXTURE_SIDE);
     uint32_t h = 0x9e3779b9u;
-    for (uint32_t i = 0; i < TEX * TEX; ++i) {
+    for (uint32_t i = 0; i < TEXTURE_SIDE * TEXTURE_SIDE; ++i) {
         h ^= i + 0x165667b1u + (h << 6) + (h >> 2);
         h *= 0x27d4eb2fu;
         const uint8_t v = static_cast<uint8_t>((h >> 13) & 0xffu);
         uint8_t* p = px.data() + 4 * i;
         p[0] = v; p[1] = v; p[2] = v; p[3] = 255;
     }
-    return upload(device, queue, px.data());
+    return px;
 }
 
 } // namespace matgold

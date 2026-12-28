@@ -4,6 +4,7 @@
 
 #include "input_ring.hpp"
 #include "plan.hpp"
+#include "rollback_timing.hpp"
 
 // Сессия отката: кольцо снимков, кольцо ввода и план переигрывания над ЛЮБОЙ симуляцией.
 //
@@ -29,14 +30,14 @@ public:
 
     // Насколько вперёд разрешено принимать ввод. Задержка ввода (input delay) — вторая половина
     // откатной модели: она не сетевая величина, а игровая, и приезжает вводом на будущий тик.
-    static constexpr uint32_t LEAD = 16;
+    static constexpr uint32_t LEAD = rollback::LEAD;
 
     // Кольца выписываются здесь и больше не растут. Снимков `depth + 1`, потому что откат на
     // `depth` тиков назад означает возврат в состояние ПЕРЕД тем тиком.
-    void reset(uint32_t players, uint32_t depth) {
+    void reset(uint32_t players, uint32_t depth, const Snapshot& initial = Snapshot{}, uint32_t history = 0) {
         plan_.reset(depth);
         ring_.reset(players, depth + LEAD + 2);
-        snaps_.assign(depth + 1, Snapshot{});
+        snaps_.assign(history > depth ? history : depth + 1, initial);
         rollbacks_ = 0;
         replayed_ = 0;
         conflicts_ = 0;
@@ -45,14 +46,24 @@ public:
 
     Tick tick() const { return plan_.head(); }
 
+    // Read after settle(). The current head is live in the simulation.
+    const Snapshot* snapshot_before(Tick t) const {
+        const Tick head = plan_.head();
+        if (t >= head || head - t > snaps_.size()) return nullptr;
+        return &snaps_[t % snaps_.size()];
+    }
+
     // Ввод стал известен. `false` — он не принят, и это ЗАЯВЛЕННЫЙ исход: слишком поздно (снимок
     // вытеснен) или слишком далеко вперёд (места в кольце нет). Оба посчитаны отдельно, потому что
     // лечатся разным: первое — глубиной, второе — задержкой ввода.
     bool deliver(Tick t, uint32_t player, const Input& in) {
-        if (t > plan_.head() + LEAD) {
+        const Tick head = plan_.head();
+        if (t > head + LEAD) {
             ++too_far_;
             return false;
         }
+        // Вытесненный тик мог бы записать свой ввод в слот другого, ещё живого тика.
+        if (t < head && head - t > plan_.depth()) return plan_.note_dirty(t);
         const bool known = ring_.confirmed(t, player);
         const bool changed = ring_.differs(t, player, in);
         // Два разных подтверждённых значения на один тик — это не «поздний ввод», а расхождение

@@ -76,7 +76,11 @@ bool LevelSource::image(const std::string& from, const std::string& rel, framewo
                 "|pixel|" + norm;
         return false;
     }
-    out = it->second;
+    if (it->second.data) {
+        error = "image '" + norm + "' is marked data and cannot be drawn as colour; remove data from its texture record";
+        return false;
+    }
+    out = it->second.image;
     return true;
 }
 

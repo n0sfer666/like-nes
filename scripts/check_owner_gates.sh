@@ -51,7 +51,7 @@ assert_owner_banner() {
   local secs bad=0 sec status date banner
   secs=$(owner_gates_sections "$DOC")
   [ -n "$secs" ] || { owner_bad "в $OWNER_DOC не разобрано ни одного раздела-гейта"; return 1; }
-  while IFS="$OWNER_FS" read -r sec _ _ status date _ _ banner; do
+  while IFS="$OWNER_FS" read -r sec _ _ status date _ _ banner _; do
     if [ "$status" = closed ]; then
       [ -n "$banner" ] || { owner_bad "раздел $sec: метка закрыта, а баннера «> **Closed …**» в разделе нет"; bad=1; continue; }
       [ "$banner" = "$date" ] || { owner_bad "раздел $sec: метка закрыта $date, баннер — $banner"; bad=1; }

@@ -50,16 +50,16 @@ void refused(const Image& im, const char* part, const char* what) {
 }
 
 void conversions() {
-    same({2, 1, 8, 6, {}, {}, {1, 2, 3, 4, 250, 251, 252, 253}}, {1, 2, 3, 4, 250, 251, 252, 253},
+    same({2, 1, 8, 6, {}, {}, {1, 2, 3, 4, 250, 251, 252, 253}}, {0, 0, 0, 4, 249, 250, 251, 253},
          "RGBA");
     same({2, 1, 8, 2, {}, {}, {10, 20, 30, 40, 50, 60}}, {10, 20, 30, 255, 40, 50, 60, 255}, "RGB");
     same({2, 1, 8, 0, {}, {}, {7, 200}}, {7, 7, 7, 255, 200, 200, 200, 255}, "grey");
-    same({1, 1, 8, 4, {}, {}, {90, 33}}, {90, 90, 90, 33}, "grey+alpha");
+    same({1, 1, 8, 4, {}, {}, {90, 33}}, {30, 30, 30, 33}, "grey+alpha");
     // Палитра 2 бита: четыре пикселя в одном байте, старшие биты — левый пиксель. tRNS короче
     // палитры — у индексов без записи альфа 255.
     const std::vector<uint8_t> pal{255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 8, 7};
     same({4, 1, 2, 3, pal, {0, 128}, {0x1B}},
-         {255, 0, 0, 0, 0, 255, 0, 128, 0, 0, 255, 255, 9, 8, 7, 255}, "palette 2-bit + tRNS");
+         {0, 0, 0, 0, 0, 188, 0, 128, 0, 0, 255, 255, 9, 8, 7, 255}, "palette 2-bit + tRNS");
 }
 
 void refusals() {
@@ -128,8 +128,17 @@ void manifests(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0x187cffecad3f8d70ull, "golden bundle_hash of a one-texture pixel manifest");
+    check(hash == 0x4e26f3c0bfb9aad3ull, "golden bundle_hash of a one-texture pixel manifest");
 
+    codec::write_file(root + "/assets/half.png", png_fixture::encode({1, 1, 8, 6, {}, {}, {200, 100, 50, 128}}));
+    check(bake(root, "texture|n|pixel|assets/half.png|data\n", b) &&
+              b.assets[0].payload == std::vector<uint8_t>{200, 100, 50, 128} &&
+              b.assets[0].variant_key == TEXTURE_FLAG_DATA,
+          "data keeps the bytes of the file and carries the flag: " + b.error);
+    check(bake(root, "texture|n|pixel|assets/half.png\n", b) &&
+              b.assets[0].payload != std::vector<uint8_t>{200, 100, 50, 128} && b.assets[0].variant_key == 0,
+          "control: colour is multiplied by alpha: " + b.error);
+    platform::remove_file(root + "/assets/half.png");
     check(!bake(root, "# x\ntexture|deep|pixel|assets/deep.png\n", b), "16-bit file fails the bake");
     check(has(b.error, "game.manifest:2: ") && has(b.error, "assets/deep.png: PNG has 16 bits"),
           "error names manifest line and file: " + b.error);

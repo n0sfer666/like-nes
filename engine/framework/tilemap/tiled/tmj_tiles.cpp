@@ -18,12 +18,12 @@ struct Pending {
 
 std::vector<std::string> words_of(std::string_view s) {
     std::vector<std::string> out;
-    std::size_t i = 0;
-    while (i < s.size()) {
-        while (i < s.size() && (s[i] == ' ' || s[i] == '\t')) ++i;
-        const std::size_t start = i;
-        while (i < s.size() && s[i] != ' ' && s[i] != '\t') ++i;
-        if (i > start) out.emplace_back(s.substr(start, i - start));
+    constexpr std::string_view space = " \t\r\n\f\v";
+    std::size_t start = s.find_first_not_of(space);
+    while (start != std::string_view::npos) {
+        const auto end = s.find_first_of(space, start);
+        out.emplace_back(s.substr(start, end == std::string_view::npos ? end : end - start));
+        start = s.find_first_not_of(space, end);
     }
     return out;
 }
@@ -37,6 +37,18 @@ bool flags_of(const Doc& d, const json::Node& tile, uint32_t id, Tileset& ts, st
     if (!tilemap::parse_flag_words(words_of(flags->s), bits, why))
         return d.fail(*flags, "tileset '" + ts.name + "' tile " + std::to_string(id) + ": " + why, error);
     ts.flags[id] = bits;
+    return true;
+}
+
+bool tags_of(const Doc& d, const json::Node& tile, uint32_t id, Tileset& ts, std::string& error) {
+    const json::Node* source = nullptr;
+    if (!d.prop(tile, "tags", "string", source, error, true)) return false;
+    if (source == nullptr) return true;
+    auto tags = words_of(source->s);
+    std::string why;
+    if (!tilemap::validate_tag_names(tags, why))
+        return d.fail(*source, "tileset '" + ts.name + "' tile " + std::to_string(id) + ": " + why, error);
+    ts.tags[id] = std::move(tags);
     return true;
 }
 
@@ -95,7 +107,7 @@ bool read_tiles(const Doc& d, const json::Node& tileset, Tileset& ts, std::vecto
         if (seen[local])
             return d.fail(t, "tile id " + std::to_string(id) + " appears twice in tileset '" + ts.name + "'", error);
         seen[local] = true;
-        if (!flags_of(d, t, local, ts, error)) return false;
+        if (!flags_of(d, t, local, ts, error) || !tags_of(d, t, local, ts, error)) return false;
         const json::Node* anim = nullptr;
         if (!d.expect(t, "animation", json::Kind::Array, Need::Optional, anim, error)) return false;
         if (anim == nullptr || anim->count == 0) continue;

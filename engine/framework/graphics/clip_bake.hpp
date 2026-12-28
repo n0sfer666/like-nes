@@ -9,8 +9,7 @@
 namespace framework::graphics {
 
 struct ClipBoxSrc {
-    BoxKind kind = BoxKind::Hit;
-    uint8_t index = 0;
+    std::string name;
     Rect16 rect{};
 };
 
@@ -20,6 +19,7 @@ struct ClipFrameSrc {
     uint16_t duration = 1;
     std::string event;
     std::vector<ClipBoxSrc> boxes;
+    bool rotated = false;
 };
 
 struct ClipSrc {

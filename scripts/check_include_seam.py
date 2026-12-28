@@ -38,7 +38,7 @@ from sdk_header_names import sdk_header_names
 EXTS = {".c", ".cc", ".cxx", ".cpp", ".h", ".hpp", ".inl", ".m", ".mm"}
 # ПЯТАЯ копия списка корней; внешнего эталона у него нет, поэтому копии сверяются между
 # собой (`scripts/check_tree_roots.py`, форма `mirrors-group`).
-ROOTS = ("engine", "tools", "example_ugly_game", "platform", "docs/examples", "tests", "games")
+ROOTS = ("engine", "tools", "platform", "docs/examples", "tests", "games")
 HEADERS = {".h", ".hpp", ".inl"}
 INCLUDE = re.compile(r'[ \t]*#[ \t]*include[ \t]*"([^"]+)"')
 BLOCK = re.compile(r"/\*.*?\*/")
@@ -141,8 +141,8 @@ def guards(files, cmake_dirs, sdk, sdk_problems):
         return [f"разбор нашёл {seen} подключений при пороге {MIN_INCLUDES}: регулярка директивы "
                 f"сломана, и молчит она неотличимо от чистого дерева"]
     if sdk_problems or len(sdk) < MIN_SDK:
-        return [f"списки SDK не разобраны ({'; '.join(sdk_problems) or f'{len(sdk)} имён при '
-                f'пороге {MIN_SDK}'}): заголовки игр сверять не с чем"]
+        reason = '; '.join(sdk_problems) or f'{len(sdk)} имён при пороге {MIN_SDK}'
+        return [f"списки SDK не разобраны ({reason}): заголовки игр сверять не с чем"]
     return []
 
 

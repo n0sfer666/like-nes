@@ -42,4 +42,6 @@ bool png_info(const std::vector<uint8_t>& png, uint32_t& w, uint32_t& h, std::st
 bool png_to_rgba8(const std::vector<uint8_t>& png, std::vector<uint8_t>& rgba, uint32_t& w,
                   uint32_t& h, std::string& error);
 
+bool rgba8_to_png(const std::vector<uint8_t>& rgba, uint32_t w, uint32_t h, std::vector<uint8_t>& png);
+
 } // namespace asset::codec

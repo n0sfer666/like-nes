@@ -1,6 +1,7 @@
 #include "platform_fs.hpp"
 
 #include "platform_env.hpp"
+#include "platform_fs_internal.hpp"
 #include "platform_path.hpp"
 
 #include <windows.h>
@@ -62,6 +63,16 @@ std::FILE* open_file(const std::string& utf8_path, const char* mode) {
     return _wfsopen(wpath.c_str(), wmode.c_str(), _SH_DENYNO);
 }
 
+std::FILE* detail::open_regular_read(const std::string& path) {
+    if (!file_exists(path)) return nullptr;
+    std::FILE* file = open_file(path, "rb");
+    if (!file) return nullptr;
+    const auto handle = reinterpret_cast<HANDLE>(_get_osfhandle(_fileno(file)));
+    if (GetFileType(handle) == FILE_TYPE_DISK) return file;
+    std::fclose(file);
+    return nullptr;
+}
+
 bool file_exists(const std::string& path) {
     const DWORD a = attrs(path);
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) == 0;
@@ -104,10 +115,10 @@ bool remove_file(const std::string& path) {
 }
 
 bool sync_file(std::FILE* f) {
-    return std::fflush(f) == 0 && _commit(_fileno(f)) == 0;
+    return f && std::fflush(f) == 0 && _commit(_fileno(f)) == 0;
 }
 
-void sync_dir_of(const std::string&) {}
+bool sync_dir_of(const std::string&) { return true; }
 
 bool replace_file(const std::string& from, const std::string& to) {
     const std::wstring wfrom = win32::widen(from), wto = win32::widen(to);

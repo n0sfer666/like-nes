@@ -12,14 +12,15 @@ add_executable(fuzz_readers
   fuzz_targets_framework.cpp
   fuzz_targets_json.cpp
   fuzz_targets_level.cpp
-  fuzz_targets_plugin.cpp)
+  fuzz_targets_plugin.cpp
+  fuzz_targets_save.cpp fuzz_targets_strings.cpp fuzz_targets_music.cpp fuzz_targets_tune.cpp)
 
 target_include_directories(fuzz_readers PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Порядок — ОТ ЗАВИСЯЩЕГО К ЗАВИСИМОСТИ, и это не вкусовщина. CMake сохраняет заявленный порядок
 # прямых зависимостей, а чтобы статический архив стоял после того, кто из него тянет символы,
-# дописывает его на линию ВТОРОЙ раз. `material_core` перед `material_bake` (а `framework_tilemap`
-# перед `framework_character`) давал ровно это, и ld64 отвечал `ignoring duplicate libraries` —
+# дописывает его на линию ВТОРОЙ раз. `material_core` перед `material_bake` давал ровно это, и ld64
+# отвечал `ignoring duplicate libraries` —
 # предупреждение, которое сборочный гейт не умеет считать неважным, и правильно делает.
 # Список собирается переменной, а не вторым вызовом `target_link_libraries`, по той же причине:
 # сцена IDE тянет материалы, тайлмап и платформу своим замыканием и обязана быть в НАЧАЛЕ списка.
@@ -27,10 +28,14 @@ target_include_directories(fuzz_readers PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # только после возврата читателя, а не вернувшийся читатель прерывается вторым потоком.
 # `find_package(Threads REQUIRED)` уже сделан в корневом CMakeLists.
 set(FUZZ_LIBS
+  framework_save
+  framework_ui
+  framework_music
+  framework_tune
   framework_json
   asset_core
   ach_core
-  framework_brawl_fighter framework_character framework_graphics framework_input framework_tilemap
+  framework_graphics framework_input framework_tilemap
   framework_touch
   material_bake material_core
   plugin_core

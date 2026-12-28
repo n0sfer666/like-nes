@@ -1,20 +1,19 @@
 #include "slot_pass.hpp"
 
 #include "pipeline.hpp"
+#include "quad_gpu.hpp"
+#include "quad_types.hpp"
 #include "shaders_slot.hpp"
 #include "slot_encoding.hpp"
 
 namespace slotgfx {
 namespace {
 
-WGPUBuffer make_buffer(WGPUDevice device, WGPUQueue queue, WGPUBufferUsageFlags usage,
-                       const void* data, std::size_t size) {
+WGPUBuffer make_buffer(WGPUDevice device, WGPUBufferUsageFlags usage, std::size_t size) {
     WGPUBufferDescriptor bd = {};
     bd.usage = usage | WGPUBufferUsage_CopyDst;
     bd.size = size;
-    WGPUBuffer buf = wgpuDeviceCreateBuffer(device, &bd);
-    if (data) wgpuQueueWriteBuffer(queue, buf, 0, data, size);
-    return buf;
+    return wgpuDeviceCreateBuffer(device, &bd);
 }
 
 } // namespace
@@ -39,12 +38,14 @@ bool Pass::init(WGPUDevice device, WGPUQueue queue, const mat::Table& table,
     queue_ = queue;
     clear_ = desc.clear;
 
-    bgl_ = mat::detail::make_bind_group_layout(device);
+    quad_layout_ = render::make_quad_layout(device);
+    map_layout_ = mat::detail::make_aux_layout(device);
+    const WGPUBindGroupLayout layouts[] = {quad_layout_, map_layout_};
     WGPUPipelineLayoutDescriptor pld = {};
-    pld.bindGroupLayoutCount = 1;
-    pld.bindGroupLayouts = &bgl_;
+    pld.bindGroupLayoutCount = 2;
+    pld.bindGroupLayouts = layouts;
     WGPUPipelineLayout layout = wgpuDeviceCreatePipelineLayout(device, &pld);
-    WGPUShaderModule module = mat::detail::make_module(device, slot_pass_wgsl());
+    WGPUShaderModule module = mat::detail::make_module(device, slot_pass_wgsl().c_str());
     pipe_ = mat::detail::make_pipeline(device, layout, module, desc.entry,
                                        static_cast<uint8_t>(mat::Blend::Alpha), fmt);
     wgpuShaderModuleRelease(module);
@@ -53,30 +54,17 @@ bool Pass::init(WGPUDevice device, WGPUQueue queue, const mat::Table& table,
     // нужно» иначе держался бы на дисциплине вызывающего, а объект выглядел бы живым.
     if (!pipe_) { shutdown(); return false; }
 
-    const float verts[] = {
-        -0.5f, -0.5f, 0.0f, 1.0f,
-         0.5f, -0.5f, 1.0f, 1.0f,
-         0.5f,  0.5f, 1.0f, 0.0f,
-        -0.5f,  0.5f, 0.0f, 0.0f,
-    };
-    const uint16_t idx[] = {0, 1, 2, 0, 2, 3};
-    quad_vbo_ = make_buffer(device, queue, WGPUBufferUsage_Vertex, verts, sizeof(verts));
-    quad_ibo_ = make_buffer(device, queue, WGPUBufferUsage_Index, idx, sizeof(idx));
-    inst_bytes_ = sizeof(mat::Instance) * table.count() * matgold::PER_MATERIAL;
-    inst_vbo_ = make_buffer(device, queue, WGPUBufferUsage_Vertex, nullptr, inst_bytes_);
-    const float vp[4] = {static_cast<float>(w) * 0.5f, static_cast<float>(h) * 0.5f, 0.0f, 0.0f};
-    vp_ubo_ = make_buffer(device, queue, WGPUBufferUsage_Uniform, vp, sizeof(vp));
-
-    WGPUSamplerDescriptor sd = {};
-    sd.addressModeU = WGPUAddressMode_ClampToEdge;
-    sd.addressModeV = WGPUAddressMode_ClampToEdge;
-    sd.addressModeW = WGPUAddressMode_ClampToEdge;
-    sd.magFilter = WGPUFilterMode_Nearest;
-    sd.minFilter = WGPUFilterMode_Nearest;
-    sd.mipmapFilter = WGPUMipmapFilterMode_Nearest;
-    sd.lodMaxClamp = 1.0f;
-    sd.maxAnisotropy = 1;
-    sampler_ = wgpuDeviceCreateSampler(device, &sd);
+    reserve(std::size_t{table.count()} * matgold::PER_MATERIAL);
+    const float screen[4] = {static_cast<float>(w), static_cast<float>(h), 0.0f, 0.0f};
+    screen_ = make_buffer(device, WGPUBufferUsage_Uniform, sizeof(screen));
+    wgpuQueueWriteBuffer(queue, screen_, 0, screen, sizeof(screen));
+    WGPUBindGroupEntry a[2] = {};
+    a[0].binding = 0; a[0].buffer = screen_; a[0].size = sizeof(screen);
+    a[1].binding = 1; a[1].textureView = albedo;
+    WGPUBindGroupDescriptor ad = {};
+    ad.layout = quad_layout_; ad.entryCount = 2; ad.entries = a;
+    albedo_ = wgpuDeviceCreateBindGroup(device, &ad);
+    if (!albedo_) { shutdown(); return false; }
 
     // Слот адресуется ИМЕНЕМ из описания, а ассет — guid'ом из той же строки таблицы. Ни номер
     // слота, ни имя ассета в этот файл не зашиты: обе величины приходят из `library.mat`.
@@ -93,13 +81,11 @@ bool Pass::init(WGPUDevice device, WGPUQueue queue, const mat::Table& table,
             ++missing_;
         }
 
-        WGPUBindGroupEntry b[4] = {};
-        b[0].binding = 0; b[0].buffer = vp_ubo_; b[0].size = 16;
-        b[1].binding = 1; b[1].sampler = sampler_;
-        b[2].binding = 2; b[2].textureView = albedo;
-        b[3].binding = 3; b[3].textureView = map ? map : desc.fallback;
+        WGPUBindGroupEntry b = {};
+        b.binding = 0;
+        b.textureView = map ? map : desc.fallback;
         WGPUBindGroupDescriptor bgd = {};
-        bgd.layout = bgl_; bgd.entryCount = 4; bgd.entries = b;
+        bgd.layout = map_layout_; bgd.entryCount = 1; bgd.entries = &b;
         g.bg = wgpuDeviceCreateBindGroup(device, &bgd);
         groups_.push_back(g);
         if (!g.bg) { shutdown(); return false; }
@@ -108,30 +94,38 @@ bool Pass::init(WGPUDevice device, WGPUQueue queue, const mat::Table& table,
 }
 
 void Pass::build(const matgold::Scene& scene) {
-    std::vector<mat::Instance> ordered;
-    ordered.reserve(scene.items().size());
+    std::vector<render::Quad> quads;
+    std::vector<render::QuadParams> params;
+    quads.reserve(scene.items().size());
+    params.reserve(scene.items().size());
     for (uint32_t m = 0; m < groups_.size(); ++m) {
         Group& g = groups_[m];
-        g.first = static_cast<uint32_t>(ordered.size());
+        g.first = static_cast<uint32_t>(quads.size());
         g.count = 0;
         for (uint32_t i = 0; i < scene.instances(); ++i) {
             if (scene.item_material(i) != m) continue;
-            ordered.push_back(scene.items()[i]);
+            quads.push_back(scene.items()[i]);
+            params.push_back(scene.params()[i]);
             ++g.count;
         }
     }
-    instances_ = static_cast<uint32_t>(ordered.size());
+    instances_ = static_cast<uint32_t>(quads.size());
     if (instances_ == 0) return;
     // Буфер РАСТЁТ под сцену, а не отбивает её: сцена шире выделенной ёмкости иначе писала бы за
     // границу — WGPU отбил бы запись валидацией, но `build()` вернулся бы молча, а `run()` выставил
     // бы диапазон за размером буфера, и кадр уехал бы мусором без единой строки в логе.
-    const std::size_t need = ordered.size() * sizeof(mat::Instance);
-    if (need > inst_bytes_) {
-        if (inst_vbo_) wgpuBufferRelease(inst_vbo_);
-        inst_vbo_ = make_buffer(device_, queue_, WGPUBufferUsage_Vertex, nullptr, need);
-        inst_bytes_ = need;
-    }
-    wgpuQueueWriteBuffer(queue_, inst_vbo_, 0, ordered.data(), need);
+    if (quads.size() > capacity_) reserve(quads.size());
+    wgpuQueueWriteBuffer(queue_, quads_, 0, quads.data(), quads.size() * sizeof(render::Quad));
+    wgpuQueueWriteBuffer(queue_, params_, 0, params.data(),
+                         params.size() * sizeof(render::QuadParams));
+}
+
+void Pass::reserve(std::size_t count) {
+    if (quads_) wgpuBufferRelease(quads_);
+    if (params_) wgpuBufferRelease(params_);
+    quads_ = make_buffer(device_, WGPUBufferUsage_Vertex, count * sizeof(render::Quad));
+    params_ = make_buffer(device_, WGPUBufferUsage_Vertex, count * sizeof(render::QuadParams));
+    capacity_ = count;
 }
 
 void Pass::run(WGPUCommandEncoder enc, WGPUTextureView dst) {
@@ -146,15 +140,14 @@ void Pass::run(WGPUCommandEncoder enc, WGPUTextureView dst) {
     WGPURenderPassEncoder rp = wgpuCommandEncoderBeginRenderPass(enc, &pd);
     if (instances_ != 0) {
         wgpuRenderPassEncoderSetPipeline(rp, pipe_);
-        wgpuRenderPassEncoderSetVertexBuffer(rp, 0, quad_vbo_, 0, WGPU_WHOLE_SIZE);
-        wgpuRenderPassEncoderSetVertexBuffer(rp, 1, inst_vbo_, 0,
-                                             instances_ * sizeof(mat::Instance));
-        wgpuRenderPassEncoderSetIndexBuffer(rp, quad_ibo_, WGPUIndexFormat_Uint16, 0,
-                                            WGPU_WHOLE_SIZE);
+        wgpuRenderPassEncoderSetBindGroup(rp, 0, albedo_, 0, nullptr);
+        wgpuRenderPassEncoderSetVertexBuffer(rp, 0, quads_, 0, instances_ * sizeof(render::Quad));
+        wgpuRenderPassEncoderSetVertexBuffer(rp, 1, params_, 0,
+                                             instances_ * sizeof(render::QuadParams));
         for (const Group& g : groups_) {
             if (g.count == 0) continue;
-            wgpuRenderPassEncoderSetBindGroup(rp, 0, g.bg, 0, nullptr);
-            wgpuRenderPassEncoderDrawIndexed(rp, 6, g.count, 0, 0, g.first);
+            wgpuRenderPassEncoderSetBindGroup(rp, 1, g.bg, 0, nullptr);
+            wgpuRenderPassEncoderDraw(rp, 6, g.count, 0, g.first);
         }
     }
     wgpuRenderPassEncoderEnd(rp);
@@ -169,18 +162,18 @@ void Pass::shutdown() {
     for (Group& g : groups_)
         if (g.bg) wgpuBindGroupRelease(g.bg);
     groups_.clear();
-    if (sampler_) wgpuSamplerRelease(sampler_);
-    if (vp_ubo_) wgpuBufferRelease(vp_ubo_);
-    if (inst_vbo_) wgpuBufferRelease(inst_vbo_);
-    if (quad_ibo_) wgpuBufferRelease(quad_ibo_);
-    if (quad_vbo_) wgpuBufferRelease(quad_vbo_);
+    if (albedo_) wgpuBindGroupRelease(albedo_);
+    if (screen_) wgpuBufferRelease(screen_);
+    if (params_) wgpuBufferRelease(params_);
+    if (quads_) wgpuBufferRelease(quads_);
     if (pipe_) wgpuRenderPipelineRelease(pipe_);
-    if (bgl_) wgpuBindGroupLayoutRelease(bgl_);
-    sampler_ = nullptr; vp_ubo_ = nullptr; inst_vbo_ = nullptr; quad_ibo_ = nullptr;
-    quad_vbo_ = nullptr; pipe_ = nullptr; bgl_ = nullptr;
+    if (map_layout_) wgpuBindGroupLayoutRelease(map_layout_);
+    if (quad_layout_) wgpuBindGroupLayoutRelease(quad_layout_);
+    albedo_ = nullptr; screen_ = nullptr; params_ = nullptr; quads_ = nullptr;
+    pipe_ = nullptr; map_layout_ = nullptr; quad_layout_ = nullptr;
     // Счётчики слотов обнуляются здесь же: остановленный проход, отдающий числа прошлого прогона,
     // ассертится шагом CI дословно — и совпал бы по инерции, а не по факту.
-    inst_bytes_ = 0;
+    capacity_ = 0;
     instances_ = 0;
     mapped_ = 0;
     flat_ = 0;

@@ -16,6 +16,7 @@ struct AseFrame {
     Pixel trim;
     int64_t src_w = 0, src_h = 0;
     uint16_t ticks = 1;
+    bool rotated = false;
 };
 
 struct AseTag {
@@ -37,8 +38,6 @@ struct AseKey {
 struct AseSlice {
     std::string name;
     bool is_pivot = false;
-    BoxKind kind = BoxKind::Hit;
-    uint8_t index = 0;
     std::vector<AseKey> keys;
 };
 

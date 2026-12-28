@@ -1,23 +1,14 @@
-#include <cstring>
-
 #include "map_bake.hpp"
-#include "map_format.hpp"
-#include "platform_fs.hpp"
 
-// Сборка байтов таблицы: заголовок, записи карт, блоки флагов, блоб имён. Грамматика исходника — в
-// `map_parse.cpp`.
+#include <algorithm>
+
+#include "platform_fs.hpp"
+#include "section_bake.hpp"
+#include "text_fields.hpp"
+#include "tile_flag_words.hpp"
+
 namespace framework::tilemap {
 namespace {
-
-void put(std::vector<uint8_t>& out, const void* p, std::size_t n) {
-    const uint8_t* b = static_cast<const uint8_t*>(p);
-    out.insert(out.end(), b, b + n);
-}
-
-// Блок флагов выравнивается на 4 байта. Не ради скорости: читатель кладёт блок в сетку `memcpy`, а
-// вот САМ отступ обязан быть предсказуем, иначе смещение следующей карты зависело бы от чётности
-// ширины предыдущей — то есть от данных, а не от формата.
-uint64_t align4(uint64_t v) { return (v + 3u) & ~3ull; }
 
 bool refuse(MapBakeError& err, const std::string& message) {
     err.line = 0;
@@ -27,9 +18,12 @@ bool refuse(MapBakeError& err, const std::string& message) {
 
 bool check_maps(std::span<const ParsedMap> maps, MapBakeError& err) {
     if (maps.empty()) return refuse(err, "no map to bake");
+    if (maps.size() > (UINT32_MAX - sizeof(MapHeader)) / sizeof(MapRow))
+        return refuse(err, "too many maps for the section");
     for (std::size_t i = 0; i < maps.size(); ++i) {
         const ParsedMap& m = maps[i];
-        if (m.name.empty()) return refuse(err, "a map needs a name");
+        if (m.name.empty() || m.name.find('\0') != std::string::npos)
+            return refuse(err, "a map needs a name without NUL bytes");
         for (std::size_t j = 0; j < i; ++j)
             if (maps[j].name == m.name) return refuse(err, "map '" + m.name + "' is declared twice");
         const uint64_t tiles = static_cast<uint64_t>(m.width) * m.height;
@@ -39,7 +33,43 @@ bool check_maps(std::span<const ParsedMap> maps, MapBakeError& err) {
             return refuse(err, "map '" + m.name + "' has flags for a different size");
         if (m.tile_size.raw < 2 || (m.tile_size.raw & 1) != 0)
             return refuse(err, "map '" + m.name + "' has a tile size the grid would change");
+        if (!std::all_of(m.flags.begin(), m.flags.end(), valid_tile_flags))
+            return refuse(err, "map '" + m.name + "' contains invalid collision flags");
     }
+    return true;
+}
+
+bool add_tags(const ParsedMap& map, core::SectionBuilder& builder, MapRow& row, MapBakeError& error) {
+    if (map.tags.empty()) return true;
+    std::vector<std::pair<uint32_t, std::size_t>> ordered;
+    std::vector<const std::string*> names;
+    for (const auto& [name, tiles] : map.tags) {
+        if (!core::ascii_identifier(name))
+            return refuse(error, "map '" + map.name + "' has an invalid tile tag '" + name + "'");
+        if (tiles.size() > UINT32_MAX / sizeof(TileTagRecord) - ordered.size())
+            return refuse(error, "map '" + map.name + "' has too many tile tags");
+        for (uint32_t tile : tiles) {
+            if (tile >= map.flags.size())
+                return refuse(error, "map '" + map.name + "' has a tile tag outside the grid");
+            ordered.emplace_back(tile, names.size());
+        }
+        names.push_back(&name);
+    }
+    if (ordered.empty()) return true;
+    std::sort(ordered.begin(), ordered.end());
+
+    std::vector<uint32_t> offsets(names.size());
+    std::vector<TileTagRecord> tags;
+    tags.reserve(ordered.size());
+    for (const auto& [tile, rank] : ordered) {
+        uint32_t& offset = offsets[rank];
+        if (offset == 0) offset = builder.text(*names[rank]);
+        if (!tags.empty() && tags.back().tile == tile && tags.back().name_offset == offset)
+            return refuse(error, "map '" + map.name + "' repeats tile tag '" + *names[rank] + "'");
+        tags.push_back({tile, offset});
+    }
+    row.tags_offset = builder.block(tags.data(), tags.size() * sizeof(TileTagRecord), alignof(TileTagRecord));
+    row.tag_count = static_cast<uint32_t>(tags.size());
     return true;
 }
 
@@ -53,59 +83,23 @@ bool bake_maps(const std::string& text, std::vector<uint8_t>& out, MapBakeError&
 
 bool bake_maps(std::span<const ParsedMap> maps, std::vector<uint8_t>& out, MapBakeError& err) {
     if (!check_maps(maps, err)) return false;
-    std::vector<char> blob{'\0'};   // смещение 0 — пустая строка, значит «имени нет»
+    core::SectionBuilder builder(maps.size() * sizeof(MapRow));
     std::vector<MapRow> rows;
     rows.reserve(maps.size());
-    // Дедупа имён здесь нет намеренно: повтор имени карты отвергает `check_maps` выше (для обоих
-    // входов — текста и готовых карт), и ветка «имя уже в блобе» была бы кодом, который не может
-    // выполниться — в пути, который печёт байты голдена.
-    uint64_t cursor = sizeof(MapHeader) + maps.size() * sizeof(MapRow);
-    for (const ParsedMap& m : maps) {
-        const auto off = static_cast<uint32_t>(blob.size());
-        blob.insert(blob.end(), m.name.begin(), m.name.end());
-        blob.push_back('\0');
-        MapRow r{};
-        r.name_offset = off;
-        r.origin_x_raw = m.origin.x.raw;
-        r.origin_y_raw = m.origin.y.raw;
-        r.tile_size_raw = m.tile_size.raw;
-        r.width = m.width;
-        r.height = m.height;
-        r.tiles_offset = static_cast<uint32_t>(cursor);
-        rows.push_back(r);
-        cursor = align4(cursor + m.flags.size() * sizeof(TileFlags));
-        if (cursor > 0xFFFFFFFFull) {
-            err.line = 0;
-            err.message = "the table does not fit the 32-bit offsets of the format";
-            return false;
-        }
+    for (const auto& map : maps) {
+        MapRow row{};
+        row.name_offset = builder.text(map.name);
+        row.origin_x_raw = map.origin.x.raw;
+        row.origin_y_raw = map.origin.y.raw;
+        row.tile_size_raw = map.tile_size.raw;
+        row.width = map.width;
+        row.height = map.height;
+        row.tiles_offset = builder.block(map.flags.data(), map.flags.size() * sizeof(TileFlags), alignof(MapRow));
+        if (!add_tags(map, builder, row, err)) return false;
+        rows.push_back(row);
     }
-
-    MapHeader h{};
-    std::memcpy(h.magic, MAP_MAGIC, sizeof(h.magic));
-    h.version = MAP_VERSION;
-    h.map_count = static_cast<uint32_t>(rows.size());
-    h.maps_offset = static_cast<uint32_t>(sizeof(MapHeader));
-    h.strings_offset = static_cast<uint32_t>(cursor);
-    const uint64_t total = cursor + blob.size();
-    if (total > 0xFFFFFFFFull) {
-        err.line = 0;
-        err.message = "the table does not fit the 32-bit offsets of the format";
-        return false;
-    }
-    h.total_size = static_cast<uint32_t>(total);
-
-    out.clear();
-    out.reserve(h.total_size);
-    put(out, &h, sizeof(h));
-    for (const MapRow& r : rows) put(out, &r, sizeof(r));
-    for (std::size_t i = 0; i < maps.size(); ++i) {
-        out.resize(rows[i].tiles_offset, 0);   // отступ выравнивания — нулями, а не мусором стека
-        put(out, maps[i].flags.data(), maps[i].flags.size() * sizeof(TileFlags));
-    }
-    out.resize(h.strings_offset, 0);
-    put(out, blob.data(), blob.size());
-    return true;
+    err.line = 0;
+    return builder.finish(MAP_MAGIC, MAP_VERSION, static_cast<uint32_t>(rows.size()), rows.data(), out, err.message);
 }
 
 namespace {

@@ -65,6 +65,10 @@ const std::vector<Target>& table() {
         append(v, json_targets);
         append(v, level_targets);
         append(v, content_targets);
+        append(v, save_targets);
+        append(v, strings_targets);
+        append(v, music_targets);
+        append(v, tune_targets);
         return v;
     }();
     return all;

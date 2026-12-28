@@ -83,34 +83,34 @@ int hello() { return 1; }
 """, src="// docs:begin(hello)\nint hello() { return 1; }\n")
 
 CMAKE_SRC = "# docs:begin(game)\nadd_executable(g main.cpp)\n# docs:end(game)\n"
-CMAKE_DOC = """<!-- snippet: games/neon-rumble/CMakeLists.txt#game -->
+CMAKE_DOC = """<!-- snippet: docs/examples/CMakeLists.txt#game -->
 ```cmake
 add_executable(g main.cpp)
 ```
 <!-- /snippet -->
 """
-case("pass", "врезка cmake из games/neon-rumble/CMakeLists.txt",
-     doc=DOC_OK + CMAKE_DOC, extra={"games/neon-rumble/CMakeLists.txt": CMAKE_SRC})
+case("pass", "врезка cmake из docs/examples/CMakeLists.txt",
+     doc=DOC_OK + CMAKE_DOC, extra={"docs/examples/CMakeLists.txt": CMAKE_SRC})
 case("fail", "голый блок ```cmake вне врезки",
      doc=DOC_OK + "\n```cmake\nadd_executable(g main.cpp)\n```\n")
-case("fail", "источник в игре, которую sdk-game не собирает",
-     doc=DOC_OK + CMAKE_DOC.replace("neon-rumble", "other"),
-     extra={"games/other/CMakeLists.txt": CMAKE_SRC})
+case("fail", "источник вне корня примеров",
+     doc=DOC_OK + CMAKE_DOC.replace("docs/examples", "docs/other"),
+     extra={"docs/other/CMakeLists.txt": CMAKE_SRC})
 case("fail", "врезка из CMakeLists.txt помечена ```text",
      doc=DOC_OK + CMAKE_DOC.replace("```cmake", "```text"),
-     extra={"games/neon-rumble/CMakeLists.txt": CMAKE_SRC})
-case("fail", "маркер games/neon-rumble/ не показан ни одной врезкой",
-     extra={"games/neon-rumble/CMakeLists.txt": CMAKE_SRC})
-case("fail", "маркер в .cmake игры не показан ни одной врезкой",
-     extra={"games/neon-rumble/cmake/rules.cmake": CMAKE_SRC})
-case("fail", "источник в соседнем каталоге games/neon-rumble-evil/",
-     doc=DOC_OK + CMAKE_DOC.replace("neon-rumble", "neon-rumble-evil"),
-     extra={"games/neon-rumble-evil/CMakeLists.txt": CMAKE_SRC})
+     extra={"docs/examples/CMakeLists.txt": CMAKE_SRC})
+case("fail", "маркер docs/examples/ не показан ни одной врезкой",
+     extra={"docs/examples/CMakeLists.txt": CMAKE_SRC})
+case("fail", "маркер в .cmake примера не показан ни одной врезкой",
+     extra={"docs/examples/cmake/rules.cmake": CMAKE_SRC})
+case("fail", "источник в соседнем каталоге docs/examples-evil/",
+     doc=DOC_OK + CMAKE_DOC.replace("docs/examples", "docs/examples-evil"),
+     extra={"docs/examples-evil/CMakeLists.txt": CMAKE_SRC})
 
-# Маркеры ищутся по `git ls-files`, а не обходом: сборка игры в её каталоге и мусор ОС не судятся.
+# Маркеры ищутся по `git ls-files`, а не обходом: сборка примера в его каталоге и мусор ОС не судятся.
 case("pass", "каталог сборки из .gitignore не судится",
-     extra={".gitignore": "build/\n", "games/neon-rumble/build/_deps/x/CMakeLists.txt": CMAKE_SRC,
-            "games/neon-rumble/build/CMakeFiles/y.cmake": b"\xff\xfe"})
+     extra={".gitignore": "build/\n", "docs/examples/build/_deps/x/CMakeLists.txt": CMAKE_SRC,
+            "docs/examples/build/CMakeFiles/y.cmake": b"\xff\xfe"})
 case("pass", "не-UTF-8 файл рядом с примерами не роняет гейт",
      extra={"docs/examples/.DS_Store": b"\x00\x05\x16\x07\xff"})
 case("fail", "дерево вне git", git=False)

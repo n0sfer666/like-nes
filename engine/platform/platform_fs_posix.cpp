@@ -1,6 +1,7 @@
 #include "platform_fs.hpp"
 
 #include "platform_env.hpp"
+#include "platform_fs_internal.hpp"
 #include "platform_path.hpp"
 
 #include <dirent.h>
@@ -60,6 +61,18 @@ std::FILE* open_file(const std::string& utf8_path, const char* mode) {
     return std::fopen(utf8_path.c_str(), mode);
 }
 
+std::FILE* detail::open_regular_read(const std::string& path) {
+    // Inspect the opened object. A path check before a blocking open would race with replacement.
+    const int fd = ::open(path.c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) return nullptr;
+    struct stat st{};
+    if (::fstat(fd, &st) == 0 && S_ISREG(st.st_mode)) {
+        if (std::FILE* file = ::fdopen(fd, "rb")) return file;
+    }
+    ::close(fd);
+    return nullptr;
+}
+
 bool file_exists(const std::string& path) {
     struct stat st{};
     return ::stat(path.c_str(), &st) == 0 && S_ISREG(st.st_mode);
@@ -94,17 +107,14 @@ bool remove_file(const std::string& path) {
     return ::unlink(path.c_str()) == 0 || errno == ENOENT;
 }
 
-bool sync_file(std::FILE* f) {
-    return std::fflush(f) == 0 && ::fsync(fileno(f)) == 0;
-}
-
-void sync_dir_of(const std::string& file_path) {
+bool sync_dir_of(const std::string& file_path) {
     const size_t slash = file_path.find_last_of('/');
-    const std::string dir = slash == std::string::npos ? std::string(".") : file_path.substr(0, slash);
+    const std::string dir = slash == std::string::npos ? "." : slash == 0 ? "/" : file_path.substr(0, slash);
     const int fd = ::open(dir.c_str(), O_RDONLY);
-    if (fd < 0) return;
-    ::fsync(fd);
-    ::close(fd);
+    if (fd < 0) return false;
+    const bool synced = ::fsync(fd) == 0;
+    const bool closed = ::close(fd) == 0;
+    return synced && closed;
 }
 
 bool replace_file(const std::string& from, const std::string& to) {

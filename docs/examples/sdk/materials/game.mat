@@ -1,0 +1,7 @@
+material | scanlines | fs_scanlines | alpha
+param | strength | scalar | fraction | 0.5
+tex | pattern | scanline_pattern | 1 | data
+
+material | melt | fs_melt | alpha
+param | threshold | scalar | fraction | 0
+tex | noise | noise_rgba | 1 | data

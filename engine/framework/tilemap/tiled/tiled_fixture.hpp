@@ -45,7 +45,7 @@ inline const char* const TSJ = R"({"type":"tileset","version":"1.10","tiledversi
 "tiles":[{"id":0,"properties":[{"name":"flags","type":"string","value":"solid"}]},
  {"id":1,"properties":[{"name":"flags","type":"string","value":"solid slope_br"}]},
  {"id":2,"properties":[{"name":"flags","type":"string","value":"solid oneway"}]},
- {"id":3,"properties":[{"name":"flags","type":"string","value":"ladder"}]},
+ {"id":3,"properties":[{"name":"tags","type":"string","value":"ladder \t route_A"}]},
  {"id":4,"properties":[{"name":"note","type":"string","value":"lamp"}]},
  {"id":5,"animation":[{"tileid":6,"duration":100},{"tileid":7,"duration":260}]}]})";
 
@@ -57,7 +57,7 @@ legend    | . | empty
 legend    | X | solid
 legend    | / | solid | slope_bl
 legend    | - | solid | oneway
-legend    | H | ladder
+legend    | H | tag=ladder | tag=route_A
 row       | ..-.
 row       | ./XH
 row       | XXXX

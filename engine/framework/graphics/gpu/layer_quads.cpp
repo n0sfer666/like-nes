@@ -1,11 +1,10 @@
 #include "layer_quads.hpp"
 
+#include "quad_place.hpp"
 #include "visual_texels.hpp"
 
 namespace framework::graphics {
 namespace {
-
-float px(fix32 v) { return static_cast<float>(v.raw) / static_cast<float>(fix32::ONE); }
 
 bool source_of(const Sprite& s, const tilemap::VisualMap& map, std::span<const TextureSize> sizes,
                tilemap::TexelRect& r) {
@@ -37,14 +36,10 @@ QuadStats layer_quads(const SpriteList& list, std::span<const Batch> batches,
             render::Quad& q = quads[st.quads++];
             q = render::Quad{};
             tilemap::TexelRect r;
-            if (!source_of(s, map, sizes, r)) {
+            if (!source_of(s, map, sizes, r) || !place_quad(s.center, s.half, s.dir, q)) {
                 ++st.rejected;
                 continue;
             }
-            q.x = px(s.center.x - s.half.x);
-            q.y = px(s.center.y - s.half.y);
-            q.w = px(s.half.x) * 2;
-            q.h = px(s.half.y) * 2;
             q.tx = static_cast<float>(r.x);
             q.ty = static_cast<float>(r.y);
             q.tw = static_cast<float>(r.w);

@@ -2,8 +2,21 @@
 # выбирает ЭТОТ файл — потому условной компиляции по ОС нет ни в одном .cpp платформы, и
 # инвариант «#ifdef не расползается» проверяется грепом по всему дереву, а не обещанием.
 add_library(platform_core STATIC
-  platform_fs.cpp platform_args.cpp platform_watch_poll.cpp platform_redact.cpp)
+  platform_fs.cpp platform_atomic.cpp platform_args.cpp platform_watch_poll.cpp platform_redact.cpp platform_save.cpp)
 target_include_directories(platform_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Haptic Phone — отдельный шов, не требующий native gamepad.
+add_library(platform_haptic STATIC)
+target_include_directories(platform_haptic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  target_sources(platform_haptic PRIVATE ${CMAKE_SOURCE_DIR}/platform/ios/haptic_phone.mm)
+  set_source_files_properties(${CMAKE_SOURCE_DIR}/platform/ios/haptic_phone.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(platform_haptic PUBLIC "-framework CoreHaptics" "-framework Foundation")
+elseif(ANDROID)
+  target_sources(platform_haptic PRIVATE ${CMAKE_SOURCE_DIR}/platform/android/android_haptic.cpp)
+else()
+  target_sources(platform_haptic PRIVATE platform_haptic_none.cpp)
+endif()
 # Статическую библиотеку линкуют и MODULE-цели (плагины читают окружение через шов), а объект без
 # -fPIC в разделяемый объект не линкуется вовсе. На Ubuntu-раннере это до поры не всплывает —
 # gcc там default-PIE, — но на любой сборке без PIE линкер валится на релокации.
@@ -13,6 +26,15 @@ set_target_properties(platform_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # трёх ОС, потому и объявлен вне ветки WIN32.
 add_executable(platform_env_test platform_env_test.cpp)
 target_link_libraries(platform_env_test PRIVATE platform_core)
+
+add_executable(platform_save_test platform_save_test.cpp)
+target_link_libraries(platform_save_test PRIVATE platform_core)
+
+add_executable(platform_path_test platform_path_test.cpp)
+target_link_libraries(platform_path_test PRIVATE platform_core)
+
+add_executable(platform_atomic_test platform_atomic_test.cpp platform_atomic.cpp)
+target_include_directories(platform_atomic_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Маскировка домашнего каталога в печатаемых путях (аудит #21 A·3·12): обе семантики сравнения
 # проверяются на каждой ОС, перегрузка по окружению — своей, потому тоже вне ветки WIN32.
@@ -67,6 +89,11 @@ if(WIN32)
     DLL_SEARCH_PLUGIN="$<TARGET_FILE:dll_search_plugin>"
     DLL_SEARCH_DEP="$<TARGET_FILE:dll_search_dep>")
 else()
+  if(APPLE)
+    target_sources(platform_core PRIVATE platform_sync_apple.cpp)
+  else()
+    target_sources(platform_core PRIVATE platform_sync_posix.cpp)
+  endif()
   target_sources(platform_core PRIVATE
     platform_io_posix.cpp platform_fs_posix.cpp platform_path_posix.cpp platform_env_posix.cpp
     platform_redact_posix.cpp platform_module_posix.cpp platform_guard_posix.cpp
@@ -106,7 +133,7 @@ target_include_directories(platform_net PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 set_target_properties(platform_net PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(WIN32)
   target_sources(platform_net PRIVATE platform_net_win32.cpp)
-  target_link_libraries(platform_net PUBLIC ws2_32)
+  target_link_libraries(platform_net PUBLIC ws2_32 bcrypt)
 else()
   target_sources(platform_net PRIVATE platform_net_posix.cpp)
 endif()
@@ -122,3 +149,24 @@ target_link_libraries(platform_net_socket_test PRIVATE platform_net)
 
 add_executable(platform_net_test platform_net_test.cpp)
 target_link_libraries(platform_net_test PRIVATE platform_net Threads::Threads)
+
+add_library(platform_discovery STATIC platform_net_discovery.cpp)
+target_link_libraries(platform_discovery PUBLIC platform_net)
+set_target_properties(platform_discovery PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(APPLE)
+  target_sources(platform_discovery PRIVATE platform_net_discovery_apple.cpp)
+elseif(ANDROID)
+  target_sources(platform_discovery PRIVATE platform_net_discovery_android.cpp)
+  target_include_directories(platform_discovery PRIVATE ${CMAKE_SOURCE_DIR}/platform/android)
+else()
+  target_sources(platform_discovery PRIVATE platform_net_discovery_mdns.cpp platform_net_mdns_wire.cpp)
+endif()
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
+  add_executable(platform_discovery_test platform_net_discovery_test.cpp)
+  target_link_libraries(platform_discovery_test PRIVATE platform_discovery Threads::Threads)
+  add_executable(platform_mdns_wire_test platform_net_mdns_wire_test.cpp platform_net_mdns_wire.cpp)
+  target_link_libraries(platform_mdns_wire_test PRIVATE platform_net)
+endif()
+
+# Probe отдельно линкуется только тестовыми целями: продуктовые библиотеки его не получают.
+include(platform_mutex_probe.cmake)

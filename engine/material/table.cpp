@@ -29,7 +29,7 @@ const char* load_reason(LoadResult r) {
     case LoadResult::BadRange: return "a row points outside its section";
     case LoadResult::BadSlot: return "parameter slots overflow or overlap the instance block";
     case LoadResult::BadBase: return "material base is out of range or cyclic";
-    case LoadResult::BadEnum: return "unknown parameter type, unit or blend";
+    case LoadResult::BadEnum: return "unknown parameter type, unit, blend or texture flag";
     }
     return "unknown";
 }
@@ -80,6 +80,7 @@ LoadResult Table::load(const void* base, std::size_t size) {
     for (uint32_t i = 0; i < h->texture_count; ++i) {
         if (textures[i].name_off >= str_len) return LoadResult::BadString;
         if (textures[i].binding >= MAX_TEXTURES) return LoadResult::BadRange;
+        if ((textures[i].flags & ~TEXTURE_DATA) != 0) return LoadResult::BadEnum;
     }
 
     for (uint32_t i = 0; i < h->material_count; ++i) {
@@ -160,6 +161,19 @@ int32_t Table::texture_of(uint32_t i, const char* slot_name) const {
             if (std::strcmp(strings_ + row.name_off, slot_name) == 0)
                 return static_cast<int32_t>(m.texture_first + k);
         }
+        if (m.base == NO_BASE) break;
+        at = m.base;
+    }
+    return -1;
+}
+
+int32_t Table::texture_at(uint32_t i, uint8_t binding) const {
+    if (i >= count()) return -1;
+    for (uint32_t at = i, depth = 0; depth < MAX_BASE_DEPTH; ++depth) {
+        const MaterialRow& m = materials_[at];
+        for (uint32_t k = 0; k < m.texture_count; ++k)
+            if (textures_[m.texture_first + k].binding == binding)
+                return static_cast<int32_t>(m.texture_first + k);
         if (m.base == NO_BASE) break;
         at = m.base;
     }

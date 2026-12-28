@@ -12,10 +12,10 @@ if(NOT LIKE_NES_GIT_HASH)
   set(LIKE_NES_GIT_HASH "unknown")
 endif()
 
-# Версия приходит из тега (`release.yml` и scripts/release.sh: -DGAME_VERSION=vX.Y.Z). Дефолт
+# Версия релиза приходит из тега (scripts/release.sh: -DGAME_VERSION=vX.Y.Z). Дефолт
 # помечен `-dev` намеренно: пакет, собранный без тега, обязан называть себя не релизом.
 if(NOT GAME_VERSION)
-  set(GAME_VERSION "0.1.0-dev")
+  set(GAME_VERSION "0.2.0-dev")
 endif()
 set(LIKE_NES_VERSION "${GAME_VERSION}")
 # Тройку разрешено НАЗВАТЬ снаружи (-DLIKE_NES_TARGET_TRIPLE=macos-arm64): её же несёт имя

@@ -2,36 +2,27 @@
 #include "tracker.hpp"
 
 #include <cstdio>
+#include <cerrno>
 
 #include "platform_fs.hpp"
+#include "platform_path.hpp"
 
 namespace ach {
 
 std::string temp_path_for(const std::string& path) { return path + ".tmp"; }
 
 bool write_atomic(const std::string& path, const uint8_t* data, std::size_t size) {
-    const std::string tmp = temp_path_for(path);
-    std::FILE* f = platform::open_file(tmp, "wb");
-    if (f == nullptr) return false;
-    const bool written = size == 0 || std::fwrite(data, 1, size, f) == size;
-    const bool synced = written && platform::sync_file(f);
-    const bool closed = std::fclose(f) == 0;
-    if (!written || !synced || !closed) {
-        platform::remove_file(tmp);
-        return false;
-    }
-    if (!platform::replace_file(tmp, path)) {
-        platform::remove_file(tmp);
-        return false;
-    }
-    platform::sync_dir_of(path);
-    return true;
+    if (size > 0 && !data) return false;
+    return platform::write_atomic(path, {data, size});
 }
 
-bool read_file(const std::string& path, std::vector<uint8_t>& out, std::size_t max_bytes) {
-    std::FILE* f = platform::open_file(path, "rb");
-    if (f == nullptr) return false;
+namespace {
+DecodeResult read_checked(const std::string& path, std::vector<uint8_t>& out, std::size_t max_bytes) {
     out.clear();
+    if (path.empty() || path.find('\0') != std::string::npos || !platform::is_dir(platform::parent_dir(path))) return DecodeResult::Unreadable;
+    errno = 0;
+    std::FILE* f = platform::open_file(path, "rb");
+    if (f == nullptr) return errno == ENOENT ? DecodeResult::Missing : DecodeResult::Unreadable;
     uint8_t buf[4096];
     std::size_t n = 0;
     bool ok = true;
@@ -40,9 +31,14 @@ bool read_file(const std::string& path, std::vector<uint8_t>& out, std::size_t m
         else out.insert(out.end(), buf, buf + n);
     }
     ok = ok && std::ferror(f) == 0;
-    std::fclose(f);
+    const bool closed = std::fclose(f) == 0;
+    ok = ok && closed;
     if (!ok) out.clear();
-    return ok;
+    return ok ? DecodeResult::Ok : DecodeResult::Unreadable;
+}
+}
+bool read_file(const std::string& path, std::vector<uint8_t>& out, std::size_t max_bytes) {
+    return read_checked(path, out, max_bytes) == DecodeResult::Ok;
 }
 
 bool LocalStore::save(const Tracker& tr) const {
@@ -53,16 +49,17 @@ bool LocalStore::save(const Tracker& tr) const {
     return write_atomic(path_, bytes.data(), bytes.size());
 }
 
-bool LocalStore::load(Tracker& tr, DecodeResult* why) const {
+bool LocalStore::read(Snapshot& snap, DecodeResult* why) const {
+    snap = {};
     std::vector<uint8_t> bytes;
-    if (!read_file(path_, bytes)) {
-        if (why) *why = platform::file_exists(path_) ? DecodeResult::Unreadable : DecodeResult::Missing;
-        return false;
-    }
-    Snapshot snap;
-    const DecodeResult r = decode(bytes.data(), bytes.size(), snap);
+    DecodeResult r = read_checked(path_, bytes, STATE_MAX_SIZE);
+    if (r == DecodeResult::Ok) r = decode(bytes.data(), bytes.size(), snap);
     if (why) *why = r;
-    if (r != DecodeResult::Ok) return false;
+    return r == DecodeResult::Ok;
+}
+bool LocalStore::load(Tracker& tr, DecodeResult* why) const {
+    Snapshot snap;
+    if (!read(snap, why)) return false;
     // Возврат не проверяем намеренно: неизвестные записи Tracker уносит с собой и вернёт в
     // следующий snapshot(), так что загрузка бездефектна. Их число — через Tracker::carried_count().
     // Бездефектна она до потолка переноса (Tracker::MAX_CARRIED): сверх него записи отбрасываются,

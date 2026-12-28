@@ -3,8 +3,6 @@
 namespace framework::graphics {
 namespace {
 
-constexpr BoxKind KINDS[3] = {BoxKind::Hit, BoxKind::Hurt, BoxKind::Push};
-
 fix32 whole(int32_t v) { return fix32::from_int(v); }
 
 Vec2 half_of(const ScreenRect& r) { return {whole(r.w) / whole(2), whole(r.h) / whole(2)}; }
@@ -26,36 +24,45 @@ void pivot_cross(DebugDraw& dd, const CelPlace& at) {
     fill(dd, {at.x, at.y + 1, 1, 2}, PIVOT_DEBUG_RGBA);
 }
 
+ScreenRect placed_rect(int32_t x, int32_t y, int32_t w, int32_t h, const CelPlace& at) {
+    int32_t rx = x;
+    int32_t ry = y;
+    int32_t rw = w;
+    int32_t rh = h;
+    switch (at.rotation) {
+    case CelPlace::Rotation::Clockwise:
+        rx = -(y + h); ry = x; rw = h; rh = w; break;
+    case CelPlace::Rotation::Half:
+        rx = -(x + w); ry = -(y + h); break;
+    case CelPlace::Rotation::CounterClockwise:
+        rx = y; ry = -(x + w); rw = h; rh = w; break;
+    case CelPlace::Rotation::None: break;
+    }
+    if (at.flip_h) rx = -(rx + rw);
+    return {at.x + rx * at.zoom, at.y + ry * at.zoom, rw * at.zoom, rh * at.zoom};
+}
+
 } // namespace
 
 ScreenRect cel_screen_rect(const ClipCel& cel, const CelPlace& at) {
-    const int32_t left = at.flip_h ? int32_t{cel.w} - cel.anchor_x : int32_t{cel.anchor_x};
-    return {at.x - left * at.zoom, at.y - int32_t{cel.anchor_y} * at.zoom, int32_t{cel.w} * at.zoom,
-            int32_t{cel.h} * at.zoom};
+    return placed_rect(-int32_t{cel.anchor_x}, -int32_t{cel.anchor_y}, cel.w, cel.h, at);
 }
 
 ScreenRect box_screen_rect(const Rect16& box, const CelPlace& at) {
-    const int32_t left = at.flip_h ? -(int32_t{box.x} + box.w) : int32_t{box.x};
-    return {at.x + left * at.zoom, at.y + int32_t{box.y} * at.zoom, int32_t{box.w} * at.zoom,
-            int32_t{box.h} * at.zoom};
+    return placed_rect(box.x, box.y, box.w, box.h, at);
 }
 
-uint32_t box_debug_rgba(BoxKind kind) {
-    switch (kind) {
-    case BoxKind::Hit: return 0xff0000ffu;
-    case BoxKind::Hurt: return 0x00ff00ffu;
-    case BoxKind::Push: return 0xffff00ffu;
-    }
-    return CEL_DEBUG_RGBA;
-}
-
-void draw_cel_debug(DebugDraw& dd, const ClipView& view, uint16_t frame, const CelPlace& at) {
+void draw_cel_debug(DebugDraw& dd, const ClipView& view, uint16_t frame, const CelPlace& at,
+                    std::span<const BoxDebugColor> palette) {
     const ClipCel* cel = frame_cel(view, frame);
     if (cel == nullptr) return;
     outline(dd, cel_screen_rect(*cel, at), CEL_DEBUG_RGBA);
-    for (const BoxKind kind : KINDS)
-        for (const ClipBox& b : frame_boxes(view, frame, kind))
-            outline(dd, box_screen_rect(b.rect, at), box_debug_rgba(kind));
+    for (const ClipBoxView b : frame_boxes(view, frame)) {
+        uint32_t rgba = BOX_DEBUG_RGBA;
+        for (const BoxDebugColor& color : palette)
+            if (color.name == b.name) { rgba = color.rgba; break; }
+        outline(dd, box_screen_rect(b.rect, at), rgba);
+    }
     pivot_cross(dd, at);
 }
 

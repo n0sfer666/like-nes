@@ -99,6 +99,7 @@ void test_corruption() {
             [](std::vector<uint8_t>& b) { params(b)[0].type = 9; });
     refuses("a texture binding past the slot count", mat::LoadResult::BadRange,
             [](std::vector<uint8_t>& b) { textures(b)[0].binding = 9; });
+    refuses("an unknown texture flag", mat::LoadResult::BadEnum, [](auto& b) { textures(b)[0].flags = 2; });
 }
 
 // Смещение по имени обязано разворачивать базу так же, как `resolve`: `hit` объявляет только

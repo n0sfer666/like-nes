@@ -1,8 +1,8 @@
 # Effect library of the engine (spec #18, decision 4).
 #
-# The shader field is the name of the FRAGMENT ENTRY POINT in sprite_effects.wgsl, and the guid of
-# the material's shader asset is the hash of that same string. One name, so there is no convention
-# between an asset name and an entry point for anyone to get wrong.
+# The shader field is the name of the EFFECT FUNCTION in sprite_effects.wgsl, and the guid of the
+# material's shader asset is the hash of that same string. One name, so there is no convention
+# between an asset name and a function for anyone to get wrong.
 #
 # Slot order is load-bearing: the baker packs parameters in declaration order into the lowest free
 # run, and engine/material/library/sprite_effects.wgsl reads them by offset. Reordering rows here
@@ -13,9 +13,12 @@
 
 # Texture slot 2 is the sprite NORMAL MAP and slot 3 is its OCCLUSION MAP. Slots 0 and 1 belong to
 # the material pass (albedo and the effect's aux texture); slots 2 and 3 are read by the normal and
-# the occluder pass of the lighting graph, which is why no fragment entry point in
+# the occluder pass of the lighting graph, which is why no effect in
 # sprite_effects.wgsl samples them. A material that declares no normal slot is lit as flat (0,0,1),
 # and one that declares no occlusion slot blocks no light -- absence is a value here, not a gap.
+# Every texture here is `data`: its bytes are numbers, not colour, so the baker does not multiply
+# them by alpha and the shader reads them as they are. The texture must carry the same mark in its
+# manifest record.
 #
 # The two sets are deliberately DIFFERENT: flash carries a normal and casts nothing, dissolve casts
 # and is lit flat. A pass that read the wrong slot name would still find maps, and only the counts
@@ -23,7 +26,7 @@
 material | flash | fs_flash | alpha
 param | tint | color | raw | 1, 1, 1, 1
 param | strength | scalar | fraction | 0
-tex | normal | sprite_normal | 2
+tex | normal | sprite_normal | 2 | data
 
 instance | flash_red | flash
 set | tint | 1, 0.15, 0.1, 1
@@ -35,8 +38,8 @@ set | strength | 0.5
 material | outline | fs_outline | alpha
 param | color | color | raw | 0, 0, 0, 1
 param | thickness | scalar | pixels | 1
-tex | normal | outline_normal | 2
-tex | occlusion | sprite_occluder | 3
+tex | normal | outline_normal | 2 | data
+tex | occlusion | sprite_occluder | 3 | data
 
 instance | outline_danger | outline
 set | color | 0.95, 0.1, 0.1, 1
@@ -46,8 +49,8 @@ material | dissolve | fs_dissolve | alpha
 param | edge_color | color | raw | 1, 0.55, 0.1, 1
 param | threshold | scalar | fraction | 0
 param | edge | scalar | fraction | 0.08
-tex | noise | noise_rgba | 1
-tex | occlusion | grate_occluder | 3
+tex | noise | noise_rgba | 1 | data
+tex | occlusion | grate_occluder | 3 | data
 
 instance | dissolve_ash | dissolve
 set | edge_color | 0.6, 0.6, 0.62, 1

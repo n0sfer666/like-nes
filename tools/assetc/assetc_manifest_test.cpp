@@ -37,6 +37,14 @@ void rejects(const char* text, uint32_t line, const char* part) {
     check(has(err.message, part), std::string("'") + part + "' in: " + err.message);
 }
 
+void accepts_data() {
+    std::vector<manifest::Record> recs;
+    manifest::Error err;
+    check(manifest::parse("texture|n|pixel|n.png|data\ntexture|a|pixel|a.png\n", recs, err) && recs.size() == 2 &&
+              recs[0].data && !recs[1].data,
+          "data marks only the texture that names it: " + err.message);
+}
+
 void grammar() {
     std::vector<manifest::Record> recs;
     manifest::Error err;
@@ -73,7 +81,10 @@ void grammar() {
     rejects("texture|a|a.png\n", 1, "needs a codec");
     rejects("texture|a|pixel\n", 1, "needs a path: texture|<name>|pixel|<path>");
     rejects("\xEF\xBB\xBFtexture|a|pixel|a.png\n", 1, "UTF-8 BOM");
-    rejects("texture|a|pixel|a.png|x\n", 1, "has 5 fields");
+    rejects("texture|a|pixel|a.png|x\n", 1, "unknown texture option 'x', expected data");
+    rejects("texture|a|pixel|a.png|data|x\n", 1, "has 6 fields");
+    rejects("texture|a|hd|a.png|data\n", 1, "codec hd compresses with losses and cannot hold data");
+    accepts_data();
     rejects("texture|a|lossy|a.png\n", 1, "unknown codec 'lossy'");
     rejects("texture|a b|pixel|a.png\n", 1, "name 'a b'");
     rejects("texture||pixel|a.png\n", 1, "name ''");
@@ -96,7 +107,7 @@ void grammar() {
     rejects("clips|hero|sheet|hero.json\n", 1, "clips path 'hero.json' must end in .sheet");
     rejects("clips|hero|sheet|../hero.sheet\n", 1, "uses '..'");
     rejects("texture|clips|pixel|a.png\n", 1, "reserved for the level, clip and font sections");
-    rejects("sound|a|a.wav\n", 1, "(this assetc bakes: texture, level, clips, font, credits, fighter, touch)");
+    rejects("sound|a|a.wav\n", 1, "(this tool bakes: texture, level, clips, font, credits, touch, strings, music, zone, zone_limit)");
     rejects("touch|pad|touch.txt\n", 1, "touch record expected as touch|<name>|layout|<path>.txt");
     rejects("touch|pad|grid|touch.txt\n", 1, "touch record expected as");
     rejects("touch|pad|layout|touch.json\n", 1, "touch path 'touch.json' must end in .txt");

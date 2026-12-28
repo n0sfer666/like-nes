@@ -10,28 +10,23 @@
 ```
 
 Каталог именно `build-full`, а не `build`: число целей зависит от `IDE_POC`, и в конфигурации без
-сцены IDE прогон честно печатает `targets=17`. Команда, не называющая каталог, проверяла бы ту
+сцены IDE прогон честно печатает `targets=21`. Команда, не называющая каталог, проверяла бы ту
 конфигурацию, которая случайно лежит рядом. ОЖИДАЕМЫЙ хвост вывода блокирующего прогона — строка
 на цель и итог; вакуумная цель (ни одного принятого мутанта) роняет прогон сама:
 
 ```
 [fuzz] bundle: cases=16000 accepts=511
 ...
-[fuzz] ach-state: cases=16000 accepts=1600
-...
-[fuzz] json: cases=16000 accepts=198
-[fuzz] visual: cases=16000 accepts=1698
-[fuzz] objects: cases=16000 accepts=1626
-[fuzz] clips: cases=16000 accepts=1364
-[fuzz] fonts: cases=16000 accepts=943
-[fuzz] credits: cases=16000 accepts=2429
-[fuzz] fighter: cases=16000 accepts=1267
-[fuzz] touch: cases=16000 accepts=932
-[fuzz] PASS targets=18 seeds=8 cases=288000 accepts=30772
+[fuzz] save: cases=16000 accepts=1109
+[fuzz] strings: cases=16000 accepts=26
+[fuzz] music: cases=16000 accepts=332
+[fuzz] tune-section: cases=16000 accepts=288
+[fuzz] tune-text: cases=16000 accepts=442
+[fuzz] PASS targets=22 seeds=8 cases=352000 accepts=28412
 ```
 
 Гейт 9 аудита #21. Предмет — не «читатель отвергает мусор», а **что он делает, пока отвергает**:
-десяток форматов дерева (`LNAB`, `LNFI`, `LNTM`, `LNAR`, `LNMT`, `LNAM`, `LNAP`, `LNFM`, `LNVL`, `LNOB`, `LNCL`, `LNFT`, `LNTL`, сцена IDE
+форматы дерева (в том числе `LNAB`, `LNFI`, `LNTM`, `LNAR`, `LNMT`, `LNAM`, `LNAP`, `LNFM`, `LNVL`, `LNOB`, `LNCL`, `LNFN`, `LNTL`, `LNSV`, `LNST`, `LNMU`, сцена IDE
 и манифест плагина — у последних двух своей магии нет вовсе: сцена приезжает текстом JSON, а
 конверт манифеста — это длины полей и ссылки виджетов на панели) разбираются по заголовку,
 которому файл сообщает смещения и количества. Отказные тесты на каждый
@@ -170,11 +165,10 @@
   тоже содержит это слово и про выход за границу не говорит ничего — голый греп зеленел бы на нём.
   Классов два, потому что аннотации контейнеров libc++/MSVC STL дают `container-overflow` там, где
   голый буфер дал бы `heap-buffer-overflow`.
-- **Число целей закреплено грепом в шаге CI** (`targets=18`, а под `-DIDE_POC=OFF` — `targets=17`).
-  Цель, выпавшая из таблицы, иначе уехала бы зелёной; а `targets=17` на задаче clang-cl — это ещё и
-  утверждение, что под `#if` ушла ровно одна цель, сцена. Мест с числом пять: `ci.yml` (шаг clang-cl
-  ASan, релизный прогон, прогон под ASan/UBSan), `scripts/preflight_build_rules.sh` и этот файл.
-  Каждая вертикаль спек #24 и #25 поднимает их своим коммитом, вместе со своей целью.
+- **Число целей закреплено в `scripts/preflight_build_rules.sh`** (`targets=22`, а под
+  `-DIDE_POC=OFF` остаётся `targets=21` без сцены). В3 Pilot добавляет `tune-section` и
+  `tune-text` в конец списка. Первая цель использует секцию LNTU от штатного пекаря,
+  вторая мутирует исходный текст. Обе обходят значения, диапазоны, шаги и строки.
 - **Цели спеки #24 (`json`, дальше `visual`, `objects`, `clips`, `fonts`, `credits`) дописываются ПОСЛЕ сцены** — группа
   `json_targets` стоит в `fuzz_targets.cpp` за `#if LN_FUZZ_SCENE`. Номера старых целей и их
   исторические мутанты не сдвигаются; под `-DIDE_POC=OFF` номер новой цели на число сценовых меньше,
@@ -194,7 +188,7 @@
   ASan даёт `heap-buffer-overflow` в `font_glyph_ok` на первых случаях `--target fonts`; снятая
   проверка `attribution_offset` в `credits_read.cpp` даёт `BUS` в `strlen` у `--target credits`.
   Цель `fighter` (спека #25 В2б, там же, после `credits`): таблица бойца `LNFT`, семя — фикстура
-  `framework_brawl_fighter_fixture.hpp` с тремя ударами (с В3г — `run_kick`, LNFT v4). Позитивный
+  `rumble_fighter_fixture.hpp` с тремя ударами (с В3г — `run_kick`, LNFT v4). Позитивный
   контроль (2026-10-07): снятая проверка `clip_offset` удара в `fighter_read.cpp` даёт `BUS` (код
   138) у `--target fighter` в релизе без санитайзера. С В3г цель читает и `move_name`, `slides`,
   `buffer_ticks`, `run_tap_ticks`; снятая проверка `name_offset` — тот же `BUS` (2026-10-09), а
@@ -313,3 +307,27 @@ ASan/UBSan. Переписывание мутатора на сдвиги вме
 воспроизводимость тройки теперь держится и на big-endian. От того замера текущее число отличается по
 трём другим причинам: копии семени перестали считаться принятыми (вниз), `ach-state` из вакуумной
 стала давать 1600 принятых (вверх), а цели спеки #24 добавили свои: `json` 198, `visual` 1698, `objects` 1626, `clips` 1364, `fonts` 943, `credits` 2429, и спеки #25: `fighter` 1267 (до В3г — 1460, до В3д — 1308).
+
+В2е #29 добавляет общий reader viewport последним в content_targets: старые индексы/seed
+сохранены; полный прогон — 19 целей (18 без IDE). Viewport-настройки потребляются после
+проверки всех четырёх сторон, а битая секция не превращается в стандартные размеры.
+
+
+В4б #26 добавляет LNSV последней отдельной группой save_targets: индексы прежних19 целей
+сохранены. Полный Release:20 целей/320000 случаев/32956 accepts. Save:16000/1181; отдельный
+ASan/UBSan driver вызывает настоящий run_target с теми же8 seed и индексом19, получает те же
+16000/1181. Новая цель читает version/writes и каждый байт body, reseal обходит CRC по header+body.
+Мутант с доверием declared length и без проверки реального размера падает heap-buffer-overflow
+под ASan в этом же driver: глаз и обход содержимого подтверждены. Это scoped санитайзер-прогон
+save, не заявление полного ASan всех20 целей на этой машине.
+
+## #26 В6б1: music
+
+Music appended last,index21, старыеindices не сдвинуты. Семя — productionbake_music:
+три LNMU records с sourcechannels1/2, разнымиloop/fade,GUID0. Walk читает каждое поле
+MusicRow и каждое имя, вызываетfind поname/id. ПолныйRelease22targets/352000cases/33298accepts,
+music16000/312. Preflight и CI считают22, вариантыбезIDE21. Исторические отчёты выше
+сохраняют число целей своего коммита.
+Фактический music walk с удалённым production name-bound дал ASan heap-buffer-overflow
+в MusicTable::open; восстановленный target проходит. Общая дырявая canary также отвергнута
+ASan. Полный SAN безIDE:21targets/336000cases/33021accepts,music16000/289.

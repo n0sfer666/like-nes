@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "param.hpp"
 
@@ -63,11 +64,14 @@ struct ParamRow {
 };
 static_assert(sizeof(ParamRow) == 24, "ParamRow layout pinned (zero-parse ABI)");
 
+constexpr uint8_t TEXTURE_DATA = 1u;
+
 struct TextureRow {
     uint64_t guid;
     uint32_t name_off;
     uint8_t binding;
-    uint8_t reserved[3];
+    uint8_t flags;
+    uint8_t reserved[2];
 };
 static_assert(sizeof(TextureRow) == 16, "TextureRow layout pinned (zero-parse ABI)");
 
@@ -95,12 +99,17 @@ public:
     const MaterialRow& row(uint32_t i) const { return materials_[i]; }
     const ParamRow& param(uint32_t i) const { return params_[i]; }
     const TextureRow& texture(uint32_t i) const { return textures_[i]; }
+    std::span<const uint8_t> bytes() const {
+        if (header_ == nullptr) return {};
+        const void* base = header_;
+        return {static_cast<const uint8_t*>(base), header_->total_size};
+    }
     const char* name(uint32_t off) const { return strings_ + off; }
 
     // Имя шейдера материала = имя точки входа в модуле библиотеки.
     const char* shader(uint32_t i) const { return strings_ + materials_[i].shader_off; }
 
-    // Индекс материала по имени — то самое число, которое ложится в `Sprite::material`.
+    // Номер СТРОКИ таблицы по имени. Номер для `QuadRun::material` даёт `MaterialSet::find`.
     // Ненайденное имя отдаёт `count()`, а не 0: нулевой индекс — законный материал.
     uint32_t find(const char* material_name) const;
 
@@ -114,6 +123,8 @@ public:
     // `library.mat` — два независимых числа, и совпадать они перестали бы молча, тусклым светом,
     // а не отказом (тот же класс, что закрывает `slot_of` для параметров).
     int32_t texture_of(uint32_t i, const char* slot_name) const;
+
+    int32_t texture_at(uint32_t i, uint8_t binding) const;
 
     // Смещение параметра по ИМЕНИ, с той же развёрткой базы. Нет параметра — `-1`.
     // Выставлено наружу затем, чтобы игра, меняющая силу вспышки в кадре, не писала смещение

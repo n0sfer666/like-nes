@@ -1,0 +1,6 @@
+include("${CMAKE_CURRENT_LIST_DIR}/sdk_host.cmake")
+like_nes_check_host_sdk("${host}" "${build}" host_error)
+if(host_error)
+  message(FATAL_ERROR "${host_error}")
+endif()
+file(COPY_FILE "${host}/share/like-nes/library.bundle" "${bundle}")

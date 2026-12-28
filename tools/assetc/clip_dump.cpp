@@ -12,15 +12,11 @@ namespace {
 
 using namespace framework::graphics;
 
-std::string box_name(const ClipBox& b) {
-    if (b.kind == static_cast<uint8_t>(BoxKind::Push)) return "push";
-    return (b.kind == static_cast<uint8_t>(BoxKind::Hit) ? "hit" : "hurt") + std::to_string(b.index);
-}
-
 void dump(const ClipView& c, const char* name) {
     for (uint32_t i = 0; i < c.clip.frame_count; ++i) {
         std::string boxes;
-        for (const ClipBox& b : cel_boxes(c, c.cels[i])) boxes += (boxes.empty() ? "" : ",") + box_name(b);
+        for (const ClipBoxView b : frame_boxes(c, static_cast<uint16_t>(i)))
+            boxes += (boxes.empty() ? "" : ",") + std::string(b.name);
         const char* event = clip_event_name(c, c.clip.frames[i].event);
         std::printf("%s frame=%u boxes=%s event=%s\n", name, i, boxes.empty() ? "-" : boxes.c_str(),
                     *event == '\0' ? "-" : event);
@@ -45,8 +41,12 @@ int main(int argc, char** argv) {
     }
     const asset::AssetEntry* e = view.find(asset::bakers::guid_of("clips"));
     ClipTable table;
-    if (e == nullptr || e->payload_size != e->uncompressed_size || !table.open(view.payload(*e), e->payload_size)) {
+    if (e == nullptr || e->payload_size != e->uncompressed_size) {
         std::fprintf(stderr, "clip_dump: %s has no readable clips section\n", argv[1]);
+        return 1;
+    }
+    if (!table.open(view.payload(*e), e->payload_size)) {
+        std::fprintf(stderr, "clip_dump: %s: %s\n", argv[1], table.last_error().c_str());
         return 1;
     }
     for (uint32_t i = 0; i < table.count(); ++i) dump(table.clip(i), table.name(i));

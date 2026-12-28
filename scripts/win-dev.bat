@@ -10,13 +10,9 @@ rem
 rem   scripts\win-dev.bat setup   winget: Build Tools + Windows SDK + Git + Python
 rem   scripts\win-dev.bat build   конфигурирование и сборка (по умолчанию)
 rem   scripts\win-dev.bat warn    собрать без -Werror и выписать ВСЕ предупреждения разом
-rem   scripts\win-dev.bat check   scripts/owner_check.sh шеллом git-bash; owner - scripts/owner_run.sh (2-й - --no-push)
-rem   scripts\win-dev.bat gate8   scripts/gate8_e2e.sh тем же шеллом (сквозной гейт 8 спеки #13)
-rem   scripts\win-dev.bat probe   framework_input_probe с живым падом (гейт 8 спеки #14)
-rem   scripts\win-dev.bat game    запустить собранную игру (2-й аргумент — адаптер: d3d12/vulkan/low)
-rem   scripts\win-dev.bat demo    отрисовать 60 кадров в PNG мимо окна (чёрный экран: кто виноват)
-rem   scripts\win-dev.bat sdk     SDK и Neon Rumble против него: scripts/check_sdk_game.sh --keep
-rem   scripts\win-dev.bat rumble  запустить Neon Rumble из build-sdk-work (до трёх аргументов - игре)
+rem   scripts\win-dev.bat check   отчёт scripts/owner_check.sh через Git Bash
+rem   scripts\win-dev.bat probe   framework_input_probe с живым падом
+rem   scripts\win-dev.bat sdk     собрать десктопный SDK
 rem   scripts\win-dev.bat shell   отдать cmd с готовым x64-окружением
 rem   scripts\win-dev.bat clean   удалить каталог build (кеш помнит компилятор)
 setlocal EnableExtensions
@@ -36,9 +32,9 @@ set "VSLANG=1033"
 
 if /i "%ACTION%"=="setup" goto do_setup
 if /i "%ACTION%"=="clean" goto do_clean
-for %%a in (build warn check owner gate8 probe game demo shell sdk rumble) do if /i "%ACTION%"=="%%a" goto need_vs
+for %%a in (build warn check probe shell sdk) do if /i "%ACTION%"=="%%a" goto need_vs
 echo win-dev.bat: unknown action "%ACTION%"
-echo usage: win-dev.bat [setup^|build^|warn^|check^|owner^|gate8^|probe^|game^|demo^|shell^|sdk^|rumble^|clean]
+echo usage: win-dev.bat [setup^|build^|warn^|check^|probe^|shell^|sdk^|clean]
 exit /b 2
 
 :do_setup
@@ -105,7 +101,7 @@ if /i "%ACTION%"=="shell" (
     cmd /k
     exit /b 0
 )
-for %%a in (probe game demo check owner gate8 warn sdk rumble) do if /i "%ACTION%"=="%%a" goto do_%%a
+for %%a in (probe check warn) do if /i "%ACTION%"=="%%a" goto do_%%a
 
 :do_build
 rem Каталог сборки помнит компилятор: после неудачного захода из 32-битного шелла повторное
@@ -121,10 +117,14 @@ if exist build\CMakeCache.txt (
 )
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 if errorlevel 1 exit /b 1
-cmake --build build
+if /i "%ACTION%"=="sdk" (
+    cmake --build build --target like_nes_sdk
+) else (
+    cmake --build build
+)
 if errorlevel 1 exit /b 1
 echo.
-echo Build OK. Next: scripts\win-dev.bat check   ^(gates^)   or   scripts\win-dev.bat game
+echo Build OK. Next: scripts\win-dev.bat check   ^(gates^)
 exit /b 0
 
 :do_warn
@@ -171,66 +171,8 @@ echo Plug the pad in WHILE the probe runs - the CONNECTED line is half of the ga
 build\framework_input_probe.exe "%MANIFEST%"
 exit /b %errorlevel%
 
-:do_game
-rem Досбирается ОДНА цель, по той же причине, что и у `probe`: после `probe` (он собирает только
-rem пробу) игры в каталоге может не быть вовсе, и отсылка к полной сборке стоила бы десяток минут
-rem ради одного бинаря. Владелец на гейте 8 упёрся ровно в это: `game_sidescroller - отсутствует`
-rem читалось как «цели нет в дереве».
-if not exist build\CMakeCache.txt (
-    echo build\ is not configured - run: scripts\win-dev.bat build
-    exit /b 1
-)
-cmake --build build --target game_sidescroller
-if errorlevel 1 exit /b 1
-rem Второй аргумент — ручка выбора адаптера из engine/render/gpu.cpp. На гибридном ноутбуке кадры
-rem могут рисоваться на дискретной карте, а окном владеть интегрированная: изнутри процесса всё
-rem успешно, на экране чёрное. Здесь только проброс: `game d3d12` меняет бэкенд, `game low` -
-rem адаптер на интегрированный. Переменные ставятся строками верхнего уровня, а не внутри
-rem if-блока: в блоке %VAR% разворачивается при разборе, то есть до присваивания.
-if /i "%~2"=="low" set "LIKENES_GPU_POWER=low"
-if /i "%~2"=="high" set "LIKENES_GPU_POWER=high"
-if not "%~2"=="" if /i not "%~2"=="low" if /i not "%~2"=="high" set "LIKENES_GPU_BACKEND=%~2"
-if not "%~2"=="" echo Adapter: LIKENES_GPU_BACKEND=%LIKENES_GPU_BACKEND% LIKENES_GPU_POWER=%LIKENES_GPU_POWER%
-build\game_sidescroller.exe
-exit /b %errorlevel%
-
-:do_demo
-rem Тот же кадр тем же пайплайном, но в файл вместо окна: окна и поверхности в этом пути нет вовсе.
-rem Кадры на месте, а окно чёрное - сломана презентация (драйвер/композиция), а не отрисовка;
-rem кадры чёрные - виноват движок, и искать надо в нём.
-if not exist build\game_sidescroller.exe (
-    echo build\game_sidescroller.exe missing - run: scripts\win-dev.bat build
-    exit /b 1
-)
-if exist build\demo rmdir /s /q build\demo
-mkdir build\demo
-build\game_sidescroller.exe --demo build\demo --frames 60
-if errorlevel 1 exit /b 1
-echo.
-echo Frames: build\demo\frame_0059.png ^(and 59 more^) - open a late one and look.
-exit /b 0
-
 :do_check
 set "GATE=scripts/owner_check.sh"
-goto run_gate
-
-:do_owner
-set "GATE=scripts/owner_run.sh %~2" & goto run_gate
-:do_sdk
-set "GATE=scripts/check_sdk_game.sh --keep"
-goto run_gate
-
-:do_rumble
-if not exist build-sdk-work\game-Release\neon_rumble.exe (echo neon_rumble.exe missing - run: scripts\win-dev.bat sdk & exit /b 1)
-build-sdk-work\game-Release\neon_rumble.exe %2 %3 %4
-exit /b %errorlevel%
-
-rem Сквозной гейт клонирует дерево и собирает клон с нуля, то есть ему нужны РАЗОМ vcvars (cl.exe в
-rem PATH) и POSIX-шелл - ровно та же пара, что и owner_check.sh, поэтому запуск общий. Из самого
-rem Git Bash он не поднимется: тот шелл не видел vcvars64.bat, и клон встанет на поиске компилятора.
-:do_gate8
-set "GATE=scripts/gate8_e2e.sh"
-goto run_gate
 
 :run_gate
 rem Гейты писаны на POSIX-шелле, и его на Windows приносит Git. Путь ищется по установкам, а не

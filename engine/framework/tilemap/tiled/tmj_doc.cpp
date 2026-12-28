@@ -81,7 +81,7 @@ bool Doc::get(const json::Node& obj, std::string_view key, std::string_view& out
 }
 
 bool Doc::prop(const json::Node& obj, std::string_view name, std::string_view type, const json::Node*& value,
-               std::string& error) const {
+               std::string& error, bool unique) const {
     value = nullptr;
     const json::Node* list = nullptr;
     if (!expect(obj, "properties", json::Kind::Array, Need::Optional, list, error)) return false;
@@ -91,11 +91,13 @@ bool Doc::prop(const json::Node& obj, std::string_view name, std::string_view ty
         std::string_view n, t = "string";
         if (!get(p, "name", n, error, Need::Required) || !get(p, "type", t, error)) return false;
         if (n != name) continue;
+        if (value != nullptr) return fail(p, "property '" + std::string(name) + "' appears twice", error);
         if (t != type)
             return fail(p, "property '" + std::string(name) + "' must be of type " + std::string(type) +
                                ", found " + std::string(t), error);
-        return expect(p, "value", type == "bool" ? json::Kind::Bool : json::Kind::String, Need::Required,
-                      value, error);
+        if (!expect(p, "value", type == "bool" ? json::Kind::Bool : json::Kind::String, Need::Required,
+                    value, error)) return false;
+        if (!unique) return true;
     }
     return true;
 }

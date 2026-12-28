@@ -6,7 +6,6 @@ from pathlib import Path
 import py_utf8
 
 OSES = ("Linux", "Windows", "macOS")
-COUNT_HEADER = "engine/framework/brawl/framework_brawl_crossplay.hpp"
 COUNT = re.compile(r"\bCROSSPLAY_SCENARIOS\s*=\s*(\d+)\b")
 LINE = re.compile(r"[a-z0-9][a-z0-9-]* 0x[0-9a-f]{16}")
 
@@ -56,7 +55,7 @@ def mismatches(blobs):
 
 def verdict(blobs, expected):
     if expected is None:
-        return [f"в {COUNT_HEADER} не найдено CROSSPLAY_SCENARIOS"]
+        return ["в переданном заголовке не найдено CROSSPLAY_SCENARIOS"]
     problems = [p for o in OSES for p in file_problems(o, blobs.get(o), expected)]
     return problems or mismatches(blobs)
 
@@ -106,8 +105,12 @@ def selftest(verbose=True):
     return fails
 
 
-def gate(root, folder):
-    expected = expected_count((root / COUNT_HEADER).read_text(encoding="utf-8"))
+def gate(folder, header):
+    try:
+        expected = expected_count(header.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError) as error:
+        print(f"crossplay: FAIL — {error}")
+        return 1
     blobs = {}
     for o in OSES:
         path = folder / f"crossplay-{o}.txt"
@@ -123,13 +126,13 @@ def main(argv):
     py_utf8.enable()
     if "--selftest" in argv:
         return 1 if selftest() else 0
-    if len(argv) != 1:
-        print("usage: check_crossplay.py <каталог с crossplay-<os>.txt> | --selftest")
+    if len(argv) != 2:
+        print("usage: check_crossplay.py <каталог с crossplay-<os>.txt> <заголовок со счётчиком> | --selftest")
         return 2
     if selftest(verbose=False):
         print("crossplay: FAIL — сломаны сами правила, находкам верить нельзя")
         return 1
-    return gate(Path(__file__).resolve().parent.parent, Path(argv[0]))
+    return gate(Path(argv[0]), Path(argv[1]))
 
 
 if __name__ == "__main__":

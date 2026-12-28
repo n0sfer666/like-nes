@@ -9,7 +9,7 @@
 namespace asset {
 
 constexpr uint8_t MAGIC[4] = {'L', 'N', 'A', 'B'}; // like-nes asset bundle
-constexpr uint32_t FMT_VERSION = 1;
+constexpr uint32_t FMT_VERSION = 2;
 constexpr uint32_t ENDIAN_LE = 1;
 constexpr uint32_t PAYLOAD_ALIGN = 16; // SPIR-V нужен 4, берём 16 (SIMD-запас)
 
@@ -30,10 +30,12 @@ enum class Codec : uint32_t {
 };
 
 // Для AssetType::Audio generic-слоты AssetEntry несут аудио-мету (плоско, без union). В PoC
-// заполняется только variant_key=flags (bit0=loop); tex_w/tex_h/tex_format (sample_rate/
-// channels/frames) ЗАРЕЗЕРВИРОВАНЫ под bake-time мету — сейчас рантайм выводит их из
-// ogg-контейнера (stb_vorbis). Заполнять при bake — точка расширения (нужен decode в assetc).
+// variant_key=flags (bit0=loop); tex_w/tex_h/tex_format = sample_rate/channels/frames.
+// Запись manifest music заполняет мету проверенного Ogg; старый --audio сохраняет нули,
+// и его потребитель выводит мету из контейнера. Оба пути хранят payload Ogg без изменений.
 constexpr uint32_t AUDIO_FLAG_LOOP = 1u;
+
+constexpr uint32_t TEXTURE_FLAG_DATA = 1u;
 
 // WGPUTextureFormat_RGBA8Unorm: пекарь пишет target-native значение, а ни пекарь, ни читатель
 // бандла webgpu не линкуют. Сверка с заголовком wgpu — static_assert в `assetc_main.cpp`.

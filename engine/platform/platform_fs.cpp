@@ -1,57 +1,62 @@
 #include "platform_fs.hpp"
 
+#include "platform_fs_internal.hpp"
 #include "platform_path.hpp"
 
 namespace platform {
+namespace {
 
-std::string exe_dir() {
-    const std::string p = exe_path();
+template <class Buffer>
+bool read_opened(std::FILE* file, Buffer& out, size_t max_bytes) {
+    if (!file) return false;
+    out.clear();
+    typename Buffer::value_type buffer[4096];
+    bool ok = true;
+    for (size_t n; ok && (n = std::fread(buffer, 1, sizeof(buffer), file)) > 0;) {
+        if (n > max_bytes - out.size()) ok = false;
+        else out.insert(out.end(), buffer, buffer + n);
+    }
+    ok = ok && std::ferror(file) == 0;
+    std::fclose(file);
+    if (!ok) out.clear();
+    return ok;
+}
+
+std::FILE* open_bounded(const std::string& path) {
+    if (path.empty() || path.find('\0') != path.npos) return nullptr;
+    return detail::open_regular_read(path);
+}
+
+} // namespace
+
+std::string parent_dir(const std::string& p) {
     if (p.empty()) return {};
     size_t slash = p.size();
     while (slash > 0 && !is_sep(p[slash - 1])) --slash;
-    if (slash == 0) return std::string(".");
+    if (slash == 0) return root_len(p) ? p.substr(0, root_len(p)) : std::string(".");
     // Обрезать разделитель можно не всегда: у exe в корне (`C:\app.exe`, `/app`) отрезанный слэш
     // оставил бы `C:` — drive-relative путь, который разрешается от текущего каталога диска, — и
     // `exe_dir() + "/assets"` уехал бы мимо. В корне возвращаем сам корень.
     const size_t root = root_len(p);
     return slash <= root ? p.substr(0, root) : p.substr(0, slash - 1);
 }
+std::string exe_dir() { return parent_dir(exe_path()); }
 
 bool read_text(const std::string& path, std::string& out) {
-    std::FILE* f = open_file(path, "rb");
-    if (f == nullptr) return false;
-    out.clear();
-    char buf[4096];
-    for (size_t n; (n = std::fread(buf, 1, sizeof(buf), f)) > 0;) out.append(buf, n);
-    const bool ok = std::ferror(f) == 0;
-    std::fclose(f);
-    if (!ok) out.clear();
-    return ok;
+    return read_opened(open_file(path, "rb"), out, SIZE_MAX);
+}
+
+bool read_text(const std::string& path, std::string& out, size_t max_bytes) {
+    return read_opened(open_bounded(path), out, max_bytes);
 }
 
 bool read_bytes_capped(const std::string& path, std::vector<uint8_t>& out, size_t max_bytes) {
-    std::FILE* f = open_file(path, "rb");
-    if (f == nullptr) return false;
-    out.clear();
-    uint8_t buf[4096];
-    bool ok = true;
-    // Потолок спрашивается НА КАЖДОМ куске, а не после цикла: проверка размера у готового вектора
-    // означала бы, что чужой файл уже прочитан целиком, то есть ровно то выделение, которое потолок
-    // и запрещает. Чтение обрывается на первом куске, который его перебирает.
-    for (size_t n; ok && (n = std::fread(buf, 1, sizeof(buf), f)) > 0;) {
-        if (out.size() + n > max_bytes) ok = false;
-        else out.insert(out.end(), buf, buf + n);
-    }
-    ok = ok && std::ferror(f) == 0;
-    std::fclose(f);
-    if (!ok) out.clear();
-    return ok;
+    return read_opened(open_bounded(path), out, max_bytes);
 }
 
-// Без потолка — тот же цикл с потолком в размер адресного пространства: у своих файлов дерева
-// (бандл, испечённый этим же процессом) размер диктует пекарь, а не отправитель.
+// Keep the uncapped reader's existing stream semantics.
 bool read_bytes(const std::string& path, std::vector<uint8_t>& out) {
-    return read_bytes_capped(path, out, SIZE_MAX);
+    return read_opened(open_file(path, "rb"), out, SIZE_MAX);
 }
 
 bool ensure_dir(const std::string& path) {

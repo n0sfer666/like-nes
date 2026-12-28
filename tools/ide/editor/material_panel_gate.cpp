@@ -34,7 +34,8 @@ bool write_file(const std::string& path, const std::string& text) {
 
 // Правка, которая ОБЯЗАНА поменять пиксели: неиспользуемая функция собралась бы так же, и
 // «картинка изменилась» перестало бы отличать перерисовку от её отсутствия.
-const char* FLASH_ORIG = "    return vec4f(mix(c.rgb, in.p0.rgb, in.p1.x * in.p0.a), c.a);";
+const char* FLASH_ORIG =
+    "    return vec4f(mix(c.rgb, to_linear(s.p0.rgb) * c.a, s.p1.x * s.p0.a), c.a);";
 const char* FLASH_LOUD = "    return vec4f(1.0, 0.0, 1.0, 1.0);";
 
 bool wait_for(MaterialPanel& panel, uint32_t& reloads, uint32_t& rejects) {
@@ -101,7 +102,7 @@ int run_gate3(GpuContext& gpu, const std::string& library_dir, const std::string
         build::parse_diagnostics(std::string(panel.diag()) + "\n");
     check(shown.size() == 1, "the panel line is one diagnostic for the panel parser");
     if (shown.size() == 1) {
-        check(shown[0].line > 0, "the panel names the line of the broken edit");
+        check(shown[0].line == 1, "the panel names the line of the broken edit");
         check(shown[0].file.find("sprite_effects.wgsl") != std::string::npos,
               "the panel names the file of the broken edit");
     }

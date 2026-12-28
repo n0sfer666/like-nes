@@ -5,8 +5,10 @@
 #include <cstring>
 #include <utility>
 
+#include "effect_module.hpp"
 #include "hash.hpp"
 #include "pipeline.hpp"
+#include "quad_gpu.hpp"
 #include "validate_device.hpp"
 #include "wgpu_error.hpp"
 
@@ -25,21 +27,20 @@ ShaderDiag missing_entry(const std::string& file, const char* entry) {
     return d;
 }
 
-void validate_on(WGPUDevice dev, const std::string& file, const char* wgsl, const Table& table,
-                 BackendReport& r) {
+void validate_target(WGPUDevice dev, const std::string& file, const char* wgsl, const Table& table,
+                     WGPUTextureFormat target, BackendReport& r) {
+    const detail::EffectModule composed = detail::compose_effects(
+        wgsl, detail::effect_entries(table), render::srgb_format(target));
     detail::error_scope_begin(dev);
-    WGPUShaderModule module = detail::make_module(dev, wgsl);
+    WGPUShaderModule module = detail::make_module(dev, composed.wgsl.c_str());
     std::string module_err = detail::error_scope_end(dev);
     if (!module_err.empty()) {
-        r.diags.push_back(parse_wgpu_error(file, module_err));
+        r.diags.push_back(detail::locate(parse_wgpu_error(file, module_err), composed));
         if (module) wgpuShaderModuleRelease(module);
         return;   // пайплайны по несобравшемуся модулю дали бы отказ на каждый материал разом
     }
-    WGPUBindGroupLayout bgl = detail::make_bind_group_layout(dev);
-    WGPUPipelineLayoutDescriptor pld = {};
-    pld.bindGroupLayoutCount = 1;
-    pld.bindGroupLayouts = &bgl;
-    WGPUPipelineLayout layout = wgpuDeviceCreatePipelineLayout(dev, &pld);
+    WGPUBindGroupLayout aux = detail::make_aux_layout(dev);
+    WGPUPipelineLayout layout = detail::make_effect_layout(dev, aux);
 
     // Ключ тот же, что у кэша (точка входа + смешивание): валидатор обязан проверить ровно те
     // пайплайны, что построит рантайм, — ни больше, ни меньше.
@@ -57,18 +58,25 @@ void validate_on(WGPUDevice dev, const std::string& file, const char* wgsl, cons
             continue;
         }
         detail::error_scope_begin(dev);
-        // Формат цели фиксирован: библиотека рисуется в RGBA8Unorm и в golden-харнессе, и в
-        // офскрине игры. Проверять её в формате поверхности значило бы проверять другой пайплайн.
-        WGPURenderPipeline p = detail::make_pipeline(dev, layout, module, entry, row.blend,
-                                                     WGPUTextureFormat_RGBA8Unorm);
+        WGPURenderPipeline p = detail::make_pipeline(
+            dev, layout, module, detail::wrapped_entry(entry).c_str(), row.blend, target);
         std::string err = detail::error_scope_end(dev);
         if (err.empty()) ++r.pipelines;
-        else r.diags.push_back(parse_wgpu_error(file, err));
+        else r.diags.push_back(detail::locate(parse_wgpu_error(file, err), composed));
         if (p) wgpuRenderPipelineRelease(p);
     }
     wgpuPipelineLayoutRelease(layout);
-    wgpuBindGroupLayoutRelease(bgl);
+    wgpuBindGroupLayoutRelease(aux);
     wgpuShaderModuleRelease(module);
+}
+
+void validate_on(WGPUDevice dev, const std::string& file, const char* wgsl, const Table& table,
+                 BackendReport& r) {
+    for (const WGPUTextureFormat target :
+         {WGPUTextureFormat_RGBA8Unorm, WGPUTextureFormat_RGBA8UnormSrgb}) {
+        validate_target(dev, file, wgsl, table, target, r);
+        if (!r.diags.empty()) return;
+    }
 }
 
 } // namespace

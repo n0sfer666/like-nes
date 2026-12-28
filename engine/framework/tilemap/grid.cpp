@@ -1,6 +1,32 @@
 #include "grid.hpp"
 
+#include <algorithm>
+
 namespace framework::tilemap {
+std::span<const TileTagRecord> TileGrid::tag_records(int32_t x, int32_t y) const {
+    if (tags_.empty() || x < 0 || y < 0 || static_cast<uint32_t>(x) >= width_ ||
+        static_cast<uint32_t>(y) >= height_) return {};
+    const uint32_t index = static_cast<uint32_t>(y) * width_ + static_cast<uint32_t>(x);
+    const auto range = std::ranges::equal_range(tags_, index, {}, &TileTagRecord::tile);
+    return {range.begin(), range.end()};
+}
+
+uint32_t TileGrid::tag_count(int32_t x, int32_t y) const {
+    return static_cast<uint32_t>(tag_records(x, y).size());
+}
+
+std::string_view TileGrid::tag_at(int32_t x, int32_t y, uint32_t index) const {
+    const auto tags = tag_records(x, y);
+    return index < tags.size() ? std::string_view(tag_strings_.data() + tags[index].name_offset) : std::string_view{};
+}
+
+bool TileGrid::has_tag(int32_t x, int32_t y, std::string_view name) const {
+    const auto tags = tag_records(x, y);
+    return std::ranges::binary_search(tags, name, {}, [this](const TileTagRecord& record) {
+        return std::string_view(tag_strings_.data() + record.name_offset);
+    });
+}
+
 namespace {
 
 // Целочисленное деление с округлением ВНИЗ. `fix32::operator/` тут не годится дважды: он усекает к

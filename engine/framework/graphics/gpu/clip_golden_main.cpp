@@ -46,7 +46,7 @@ Built build(const Scene& s, const View& v) {
     const ClipCel* cel = frame_cel(s.clip, b.frame);
     check(cel != nullptr && cel_quad(*cel, v.at, {s.sheet.w, s.sheet.h}, quads[0]), "cel lands on the sheet");
     DebugDraw dd(overlay, CAP, solid_glyphs());
-    draw_cel_debug(dd, s.clip, b.frame, v.at);
+    draw_cel_debug(dd, s.clip, b.frame, v.at, PALETTE);
     const DebugQuadStats st = debug_quads({overlay, dd.count()}, {quads + 1, CAP - 1});
     check(dd.dropped() == 0 && st.rejected == 0 && st.dropped == 0, "overlay fits the buffers");
     b.quads = 1 + st.quads;
@@ -66,10 +66,9 @@ std::vector<uint8_t> shoot(GpuContext& gpu, render::QuadRenderer& qr, const Scen
     std::vector<uint8_t> px = frame_of(gpu, qr, s, v);
     const uint32_t bad = golden_target::mismatched(px, reference(s, v, Blind::None));
     const uint16_t frame = clip_frame_at(s.clip.clip, v.tick);
-    std::printf("clip-golden: %s tick %llu frame %u zoom %d flip %d: %zu hit, %zu hurt, %zu push, %u mismatched\n",
+    std::printf("clip-golden: %s tick %llu frame %u zoom %d flip %d: %zu named areas, %u mismatched\n",
                 v.name, static_cast<unsigned long long>(v.tick), frame, v.at.zoom, v.at.flip_h ? 1 : 0,
-                frame_boxes(s.clip, frame, BoxKind::Hit).size(), frame_boxes(s.clip, frame, BoxKind::Hurt).size(),
-                frame_boxes(s.clip, frame, BoxKind::Push).size(), bad);
+                frame_boxes(s.clip, frame).size(), bad);
     check(bad == 0, "GPU frame equals the CPU reference");
     return px;
 }
@@ -80,9 +79,10 @@ void quads_refuse(const Scene& s) {
     DebugDraw dd(overlay, CAP, solid_glyphs());
     dd.line({fix32::from_int(0), fix32::from_int(0)}, {fix32::from_int(8), fix32::from_int(8)}, fix32::from_int(1),
             0xffffffffu);
-    draw_cel_debug(dd, s.clip, 2, VIEWS[0].at);
+    draw_cel_debug(dd, s.clip, 2, VIEWS[0].at, PALETTE);
+    overlay[0].dir = {};
     const DebugQuadStats st = debug_quads({overlay, dd.count()}, {quads, 3});
-    std::printf("clip-golden: quads: cel past a narrowed sheet %s, %u rejected rotated, %u dropped past 3\n",
+    std::printf("clip-golden: quads: cel past a narrowed sheet %s, %u rejected without a direction, %u dropped past 3\n",
                 past ? "accepted" : "refused", st.rejected, st.dropped);
     check(!past && st.rejected == 1 && st.dropped > 0 && st.quads == 3, "quads refuse what does not fit");
 }
@@ -107,6 +107,7 @@ int main(int argc, char** argv) {
     for (int i = 1; i + 1 < argc; ++i)
         if (std::strcmp(argv[i], "--out") == 0) out_dir = argv[i + 1];
     Scene s;
+    check(test_cel_rotations(), "all packed, placed and mirrored UV orientations compose");
     if (!build_scene(s)) {
         std::printf("clip-golden: FAIL: scene does not bake\n");
         return 1;

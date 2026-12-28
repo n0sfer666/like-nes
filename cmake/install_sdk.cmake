@@ -20,14 +20,23 @@ set(SDK_CMAKE "lib/cmake/like-nes")
 like_nes_sdk_platform(LIKE_NES_SDK_PLATFORM)
 set(LIKE_NES_SDK_HEADER_PATHS ${LIKE_NES_SDK_HEADERS})
 list(TRANSFORM LIKE_NES_SDK_HEADER_PATHS PREPEND "engine/")
+# Static inventory covers every optional public API; installation follows the built feature.
+if(TARGET audio_device)
+  list(APPEND LIKE_NES_SDK_STATIC ${LIKE_NES_SDK_AUDIO_STATIC})
+else()
+  list(REMOVE_ITEM LIKE_NES_SDK_HEADER_PATHS engine/audio/device.hpp)
+endif()
 set(sdk_third_party webgpu/webgpu.h webgpu/wgpu.h)
+set(sdk_bundle_dir "${CMAKE_BINARY_DIR}/sdk/$<CONFIG>")
+set(sdk_library_bundle "${sdk_bundle_dir}/library.bundle")
 add_custom_target(like_nes_sdk)
 if(LIKE_NES_MOBILE)
   include(${CMAKE_CURRENT_LIST_DIR}/install_sdk_mobile.cmake)
 else()
   include(${CMAKE_CURRENT_LIST_DIR}/install_sdk_desktop.cmake)
 endif()
-add_dependencies(like_nes_sdk ${LIKE_NES_SDK_STATIC})
+add_custom_target(like_nes_sdk_library ALL DEPENDS "${sdk_library_bundle}")
+add_dependencies(like_nes_sdk like_nes_sdk_library ${LIKE_NES_SDK_STATIC})
 
 # Заголовки движка подключают друг друга голым именем, поэтому каждый `#include "x"` в
 # поставленном заголовке обязан найтись среди поставленных — иначе игра против префикса не
@@ -42,7 +51,7 @@ foreach(rel IN LISTS LIKE_NES_SDK_HEADER_PATHS)
   endif()
   get_filename_component(name "${rel}" NAME)
   get_filename_component(dir "${rel}" DIRECTORY)
-  string(REGEX REPLACE "^(engine|platform)/" "" dest "${dir}")
+  string(REGEX REPLACE "^(engine|platform|tools)/" "" dest "${dir}")
   list(APPEND sdk_names "${name}")
   list(APPEND sdk_dirs "${dir}")
   list(APPEND sdk_dest_dirs "${dest}")
@@ -50,10 +59,10 @@ foreach(rel IN LISTS LIKE_NES_SDK_HEADER_PATHS)
 endforeach()
 list(REMOVE_DUPLICATES sdk_dirs)
 list(REMOVE_DUPLICATES sdk_dest_dirs)
-foreach(rel IN LISTS LIKE_NES_SDK_HEADER_PATHS)
+function(like_nes_sdk_check_header rel allowed)
   file(STRINGS "${CMAKE_SOURCE_DIR}/${rel}" lines REGEX "^[ \t]*#[ \t]*include")
   foreach(line IN LISTS lines)
-    if(line MATCHES "\"([^\"]+)\"" AND NOT CMAKE_MATCH_1 IN_LIST sdk_names)
+    if(line MATCHES "\"([^\"]+)\"" AND NOT CMAKE_MATCH_1 IN_LIST allowed)
       message(FATAL_ERROR "install_sdk: ${rel} includes \"${CMAKE_MATCH_1}\", "
                           "which is not a listed SDK header")
     endif()
@@ -68,6 +77,9 @@ foreach(rel IN LISTS LIKE_NES_SDK_HEADER_PATHS)
       endif()
     endif()
   endforeach()
+endfunction()
+foreach(rel IN LISTS LIKE_NES_SDK_HEADER_PATHS)
+  like_nes_sdk_check_header("${rel}" "${sdk_names}")
 endforeach()
 
 # Сторонние заголовки — под third_party/, чтобы `<webgpu/webgpu.h>` нашёлся тем же путём, что в
@@ -78,20 +90,46 @@ install(FILES "${wgpu_inc}/webgpu/webgpu.h" "${wgpu_inc}/webgpu/wgpu.h"
 
 # Имя файла фиксируется RENAME-ом: Config знает его заранее, а OUTPUT_NAME чужой цели (glfw3)
 # не просачивается в контракт префикса.
-foreach(tgt IN LISTS LIKE_NES_SDK_STATIC)
+function(like_nes_sdk_install_archive tgt component)
   like_nes_sdk_static_name(${tgt} file)
   install(FILES "$<TARGET_FILE:${tgt}>" DESTINATION "${SDK_LIB}" RENAME "${file}"
-          CONFIGURATIONS Release COMPONENT sdk)
+          CONFIGURATIONS Release COMPONENT ${component})
   install(FILES "$<TARGET_FILE:${tgt}>" DESTINATION "${SDK_LIB}/debug" RENAME "${file}"
-          CONFIGURATIONS Debug COMPONENT sdk)
+          CONFIGURATIONS Debug COMPONENT ${component})
+endfunction()
+foreach(tgt IN LISTS LIKE_NES_SDK_STATIC)
+  like_nes_sdk_install_archive("${tgt}" sdk)
 endforeach()
 
-install(FILES "${CMAKE_SOURCE_DIR}/example_ugly_game/assets/library.bundle"
+foreach(component IN LISTS LIKE_NES_SDK_COMPONENTS)
+  set(component_include "${SDK_INC}/components/${component}")
+  set(allowed "${sdk_names}")
+  set(component_source_dirs "")
+  set(component_installed_headers "")
+  foreach(rel IN LISTS LIKE_NES_SDK_${component}_HEADERS)
+    get_filename_component(name "${rel}" NAME)
+    get_filename_component(dir "${CMAKE_SOURCE_DIR}/${rel}" DIRECTORY)
+    list(APPEND allowed "${name}")
+    list(APPEND component_source_dirs "${dir}")
+    list(APPEND component_installed_headers "${component_include}/${name}")
+    install(FILES "${CMAKE_SOURCE_DIR}/${rel}" DESTINATION "${component_include}" COMPONENT ${component})
+  endforeach()
+  foreach(rel IN LISTS LIKE_NES_SDK_${component}_HEADERS)
+    like_nes_sdk_check_header("${rel}" "${allowed}")
+  endforeach()
+  set(LIKE_NES_SDK_${component}_INC "${component_include}")
+  set(LIKE_NES_SDK_${component}_INC_ALLOWED "${component_source_dirs}")
+  set(LIKE_NES_SDK_${component}_INSTALLED_HEADERS "${component_installed_headers}")
+  like_nes_sdk_install_archive("${component}" "${component}")
+endforeach()
+
+install(FILES "${sdk_library_bundle}"
         DESTINATION share/like-nes COMPONENT sdk)
 
 # stb в списке, хотя не поставляется: render_core отдаёт его каталог PUBLIC ради своего TU, а
-# проверка выше гарантирует, что ни один поставленный заголовок stb не подключает.
-list(APPEND LIKE_NES_SDK_INC_ALLOWED "${stb_SOURCE_DIR}")
+# проверка выше гарантирует, что ни один поставленный заголовок stb не подключает. engine/material —
+# так же: архивы нужны render_core, а его поставленные заголовки типы материалов только объявляют.
+list(APPEND LIKE_NES_SDK_INC_ALLOWED "${stb_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/engine/material")
 foreach(dir IN LISTS sdk_dirs)
   list(APPEND LIKE_NES_SDK_INC_ALLOWED "${CMAKE_SOURCE_DIR}/${dir}")
 endforeach()
@@ -117,5 +155,7 @@ write_basic_package_version_file("${CMAKE_BINARY_DIR}/sdk/like-nesConfigVersion.
 install(FILES "${CMAKE_BINARY_DIR}/sdk/like-nesConfig.cmake"
               "${CMAKE_BINARY_DIR}/sdk/like-nesConfigVersion.cmake"
               "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake.cmake"
+              "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_materials.cmake"
+              "${CMAKE_CURRENT_LIST_DIR}/like_nes_bake_place.cmake"
               "${CMAKE_CURRENT_LIST_DIR}/sdk_platform.cmake"
         DESTINATION "${SDK_CMAKE}" COMPONENT sdk)

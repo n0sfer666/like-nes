@@ -13,12 +13,17 @@ FrameAction frame_action(WGPUSurfaceGetCurrentTextureStatus status, bool device_
     }
 }
 
+WGPUTextureFormat surface_format(std::span<const WGPUTextureFormat> supported) {
+    for (const WGPUTextureFormat f : supported)
+        if (f == WGPUTextureFormat_BGRA8UnormSrgb || f == WGPUTextureFormat_RGBA8UnormSrgb) return f;
+    return supported.empty() ? WGPUTextureFormat_BGRA8Unorm : supported.front();
+}
+
 WGPUTextureFormat configure_surface(WGPUSurface s, WGPUAdapter a, WGPUDevice d,
                                     uint32_t w, uint32_t h) {
     WGPUSurfaceCapabilities caps = {};
     wgpuSurfaceGetCapabilities(s, a, &caps);
-    const WGPUTextureFormat fmt =
-        caps.formatCount ? caps.formats[0] : WGPUTextureFormat_BGRA8Unorm;
+    const WGPUTextureFormat fmt = surface_format({caps.formats, caps.formatCount});
     wgpuSurfaceCapabilitiesFreeMembers(caps);
     reconfigure_surface(SurfaceSpec{s, fmt, w, h}, d);
     return fmt;

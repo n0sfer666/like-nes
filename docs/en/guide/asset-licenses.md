@@ -2,14 +2,13 @@
 
 English · [Русский](../../ru/guide/asset-licenses.md)
 
-A game ships pictures, fonts and sounds made by other people, and each of them comes with a
-license. The engine keeps the record of where every file came from next to the files, checks it on
-every commit and shows it to the player in the game's credits. The game's own files, such as the
-manifest, the levels and the sheet descriptions, live outside `assets/` and are not listed.
+The SDK can bake credits from a text file. Each game chooses how it records the origin and
+licenses of its content. The repository's inventory convention below applies to games kept
+under `games/` in the engine checkout, including the planned Pilot project.
 
 ## LICENSES.toml
 
-Every third-party file of a game is under `games/<game>/assets/`, and `assets/LICENSES.toml` lists
+In that convention, third-party files are kept under `games/<game>/assets/`, and `assets/LICENSES.toml` lists
 all of them. One `[[pack]]` describes a source, and one `[[file]]` describes each file taken
 from it:
 
@@ -28,8 +27,8 @@ sha256 = "<64 lowercase hex digits of the committed file>"
 changes = "recoloured, cut to 16 px tiles"
 ```
 
-This is the shape of an entry, not a real pack. `games/neon-rumble/assets/LICENSES.toml` holds the
-real ones of Neon Rumble.
+The example shows the entry format. A former game's inventory is available in
+[the Neon Rumble source history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/LICENSES.toml).
 
 | Key | Meaning |
 |---|---|
@@ -42,13 +41,13 @@ real ones of Neon Rumble.
 | `sha256` | the hash of the file as committed, 64 lowercase hex digits |
 | `changes` | what was edited, or `none`. Required for files of a CC-BY pack |
 
-Only four licenses are allowed: **CC0-1.0**, **CC-BY-3.0**, **CC-BY-4.0** and **OFL-1.1**. A
-license outside that list is refused, even if it looks permissive. The text of every license in
+The repository checker accepts **CC0-1.0**, **CC-BY-3.0**, **CC-BY-4.0** and **OFL-1.1**. The text of every license in
 use is stored as `assets/licenses/<SPDX>.txt`.
 
 ## What the check refuses
 
-`python3 scripts/check_asset_licenses.py` runs on every commit. It refuses:
+Local lint runs `python3 scripts/check_asset_licenses.py` for game assets in the checkout.
+With an inventory present, the checker refuses the following.
 
 - a file under `assets/` that is not in `LICENSES.toml`, and an entry with no file;
 - a file whose hash differs from its entry: `<path>: sha256 <got>, inventory says <want>`. An
@@ -65,23 +64,14 @@ game's `assets/` to 30 MiB.
 
 ## Generated files
 
-`python3 scripts/check_asset_licenses.py --write` writes two files from `LICENSES.toml`:
+Once a game inventory exists in the checkout, `python3 scripts/check_asset_licenses.py --write`
+writes two files from `LICENSES.toml`.
 
 - `NOTICES.txt` lists every pack with its author, source, license and files. Ship it next to the
   game.
 - `credits.txt` has one line per pack, for the game to bake:
 
-<!-- snippet: games/neon-rumble/assets/credits.txt -->
-```text
-# Credits of the third-party assets, one pack per credit line.
-# Generated from LICENSES.toml by scripts/check_asset_licenses.py --write; do not edit.
-credit | chewbatrij | Chewbatrij | CC0-1.0 | https://opengameart.org/sites/default/files/punchingqueen_gfx.zip
-credit | monogram | Vinícius Menézio (@vmenezio) | CC0-1.0 | https://datagoblin.itch.io/monogram
-credit | puffolotti-bad-company | Puffolotti | CC0-1.0 | https://opengameart.org/content/bad-company-assorted-military-thugs-universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | puffolotti-up2 | Puffolotti | CC0-1.0 | https://opengameart.org/content/universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | warped-city | ansimuz | CC0-1.0 | https://opengameart.org/content/warped-city
-```
-<!-- /snippet -->
+[Excerpt in Git history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/credits.txt)
 
 Neither file is edited by hand. The check compares them with what `--write` would produce, and a
 stale file fails the commit with
@@ -98,5 +88,4 @@ credits | credits | assets/credits.txt
 A line is `credit | pack | author | license | url`, optionally followed by one
 `attribution | text` line for the same pack. Lines starting with `#` are comments. An empty field,
 a control character and broken UTF-8 are refused when the game is built, not when a player opens
-the credits. [Fonts and credits](fonts-and-credits.md) shows how Neon Rumble draws the table on its
-**F1** screen.
+the credits. [Fonts and credits](fonts-and-credits.md) describes how a game can draw the table.

@@ -55,7 +55,7 @@ bool settling(ma_device* dev) {
 MiniaudioDevice::~MiniaudioDevice() { stop(); }
 
 bool MiniaudioDevice::start(RenderFn fn, void* user, bool null_backend) {
-    if (device_) return false;
+    if (device_ || !fn) return false;
     fn_ = fn;
     user_ = user;
     null_backend_ = null_backend;
@@ -94,6 +94,12 @@ bool MiniaudioDevice::open() {
         return false;
     }
     context_ = ctx;
+    // miniaudio's default list ends with Null. A silent test device is opt-in only.
+    if (!null_backend_ && ctx->backend == ma_backend_null) {
+        close();
+        delete t;
+        return false;
+    }
 
     auto* dev = static_cast<ma_device*>(std::malloc(sizeof(ma_device)));
     if (!dev) { close(); delete t; return false; }

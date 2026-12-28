@@ -5,9 +5,10 @@
 #include "action_map.hpp"
 #include "codes.hpp"
 #include "input_engine.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 struct TickInput { bool jump, fire; int move_dir, mouse_dx, pad_ly_raw; };
@@ -38,8 +39,8 @@ static void emit(InputEngine& e, const TickInput& cur, const TickInput& prev) {
 
 static ActionMap make_map() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, c::Space, 1});
-    l.bind(A_Fire, {SourceKind::PadButton, c::PadB, 1});
+    l.bind(A_Primary, {SourceKind::Key, c::Space, 1});
+    l.bind(A_Secondary, {SourceKind::PadButton, c::PadB, 1});
     l.bind_axis(AX_MoveX, {SourceKind::Key, c::D, 1}, {SourceKind::Key, c::A, 1}, fix32{}, 0);
     l.bind_axis(AX_AimX, {SourceKind::MouseAxis, c::MAxX, 1}, {SourceKind::None, 0, 0}, fix32{}, 0);
     l.bind_axis(AX_MoveY, {SourceKind::PadAxis, c::LY, 1}, {SourceKind::None, 0, 0}, fix32::from_float(0.2), 0);
@@ -52,11 +53,11 @@ static ActionMap make_map() {
 static uint64_t single_thread(uint32_t T) {
     ActionMap m = make_map();
     InputEngine e(m); e.device().pad_connected[0] = true;
-    SimState st; uint64_t h = asset::FNV_OFFSET; TickInput prev{false, false, 0, 0, 0}; g_seq = 0;
+    TestState st; uint64_t h = asset::FNV_OFFSET; TickInput prev{false, false, 0, 0, 0}; g_seq = 0;
     for (uint32_t t = 0; t < T; ++t) {
         TickInput cur = scenario(t); emit(e, cur, prev);
         while (!e.begin_tick_marked(t)) {}
-        sim_step(st, e.frame()); h = hash_state(st, e.frame(), h); prev = cur;
+        test_step(st, e.frame()); h = hash_state(st, e.frame(), h); prev = cur;
     }
     return h;
 }
@@ -82,11 +83,11 @@ static uint64_t threaded(uint32_t T) {
         }
     });
 
-    SimState st; uint64_t h = asset::FNV_OFFSET;
+    TestState st; uint64_t h = asset::FNV_OFFSET;
     for (uint32_t t = 0; t < T; ++t) {
         spin((t % 3) * 30); // джиттер консюмера
         while (!e.begin_tick_marked(t)) spin(64);
-        sim_step(st, e.frame()); h = hash_state(st, e.frame(), h);
+        test_step(st, e.frame()); h = hash_state(st, e.frame(), h);
         consumer_tick.store(t + 1, std::memory_order_release);
     }
     producer.join();

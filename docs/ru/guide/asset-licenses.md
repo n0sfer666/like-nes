@@ -1,13 +1,12 @@
-<!-- en-sha256: cea950c9324527beb171bdac442ed04e52b6ee49ce766313aeb88042d7d36141 -->
+<!-- en-sha256: 1edd45311a9180bdba74a26d022c06bb8e0fd110106d93a0a09717e72e1a6bf5 -->
 
 # Лицензии ассетов
 
 [English](../../en/guide/asset-licenses.md) · Русский
 
-Игра поставляет картинки, шрифты и звуки, сделанные другими людьми, и у каждого из них есть
-лицензия. Движок держит запись о происхождении каждого файла рядом с файлами, проверяет её на
-каждом коммите и показывает игроку в титрах игры. Собственные файлы игры — манифест, уровни,
-описания листов — лежат вне `assets/` и не перечисляются.
+SDK запекает титры из текстового файла. Игра выбирает, как хранить происхождение и
+лицензии контента. Конвенция ниже действует для игр в `games/` рабочего дерева движка,
+включая запланированный Pilot.
 
 ## LICENSES.toml
 
@@ -29,8 +28,8 @@ sha256 = "<64 lowercase hex digits of the committed file>"
 changes = "recoloured, cut to 16 px tiles"
 ```
 
-Это форма записи, а не настоящий пак. Настоящие паки Neon Rumble лежат в
-`games/neon-rumble/assets/LICENSES.toml`.
+Пример показывает формат записи. Полная ведомость прежней игры доступна в
+[истории Neon Rumble](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/LICENSES.toml).
 
 | Ключ | Значение |
 |---|---|
@@ -43,13 +42,14 @@ changes = "recoloured, cut to 16 px tiles"
 | `sha256` | хеш файла в том виде, в каком он закоммичен, 64 строчные шестнадцатеричные цифры |
 | `changes` | что правилось, или `none`. Обязателен для файлов пака CC-BY |
 
-Разрешены только четыре лицензии: **CC0-1.0**, **CC-BY-3.0**, **CC-BY-4.0** и **OFL-1.1**. Лицензия
+Проверка репозитория принимает четыре лицензии: **CC0-1.0**, **CC-BY-3.0**, **CC-BY-4.0** и **OFL-1.1**. Лицензия
 вне этого списка отбивается, даже если выглядит разрешительной. Текст каждой используемой лицензии
 хранится в `assets/licenses/<SPDX>.txt`.
 
 ## Что отбивает проверка
 
-`python3 scripts/check_asset_licenses.py` идёт на каждом коммите. Она отбивает:
+Локальный линт запускает `python3 scripts/check_asset_licenses.py` для игровых ассетов
+в рабочем дереве. При наличии ведомости скрипт отвергает следующие случаи.
 
 - файл в `assets/`, которого нет в `LICENSES.toml`, и запись без файла;
 - файл, чей хеш расходится с записью: `<path>: sha256 <got>, inventory says <want>`. Правленой
@@ -72,17 +72,7 @@ changes = "recoloured, cut to 16 px tiles"
   с игрой.
 - `credits.txt` — по строке на пак, для бейка игрой:
 
-<!-- snippet: games/neon-rumble/assets/credits.txt -->
-```text
-# Credits of the third-party assets, one pack per credit line.
-# Generated from LICENSES.toml by scripts/check_asset_licenses.py --write; do not edit.
-credit | chewbatrij | Chewbatrij | CC0-1.0 | https://opengameart.org/sites/default/files/punchingqueen_gfx.zip
-credit | monogram | Vinícius Menézio (@vmenezio) | CC0-1.0 | https://datagoblin.itch.io/monogram
-credit | puffolotti-bad-company | Puffolotti | CC0-1.0 | https://opengameart.org/content/bad-company-assorted-military-thugs-universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | puffolotti-up2 | Puffolotti | CC0-1.0 | https://opengameart.org/content/universal-prototype-2-for-scrolling-beat-em-up-or-mugen
-credit | warped-city | ansimuz | CC0-1.0 | https://opengameart.org/content/warped-city
-```
-<!-- /snippet -->
+[Фрагмент из истории Git](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/assets/credits.txt)
 
 Ни один из них не правится руками. Проверка сравнивает их с тем, что произвёл бы `--write`, и
 устаревший файл валит коммит с
@@ -99,5 +89,4 @@ credits | credits | assets/credits.txt
 Строка — `credit | pack | author | license | url`, за ней необязательно одна строка
 `attribution | text` для того же пака. Строки, начинающиеся с `#`, — комментарии. Пустое поле,
 управляющий символ и битый UTF-8 отбиваются при сборке игры, а не когда игрок открывает титры.
-[Шрифты и титры](fonts-and-credits.md) показывает, как Neon Rumble рисует эту таблицу на экране
-**F1**.
+[Шрифты и титры](fonts-and-credits.md) описывают чтение и отрисовку таблицы.

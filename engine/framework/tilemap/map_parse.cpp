@@ -1,4 +1,4 @@
-#include <cstring>
+#include <utility>
 
 #include "map_bake.hpp"
 #include "text_fields.hpp"
@@ -17,6 +17,7 @@ constexpr uint32_t SEEN_ORIGIN = 1u << 1;
 struct Legend {
     char glyph;
     TileFlags flags;
+    std::vector<std::vector<uint32_t>*> tags;
 };
 
 bool fail(MapBakeError& err, int line, const std::string& message) {
@@ -43,6 +44,8 @@ bool close_map(std::vector<ParsedMap>& out, uint32_t seen, int line, MapBakeErro
 bool assign_row(ParsedMap& m, const std::vector<Legend>& legend, const std::string& body, int line,
                 MapBakeError& err) {
     if (body.empty()) return fail(err, line, "a map row cannot be empty");
+    if (m.flags.size() + body.size() > MAX_MAP_TILES)
+        return fail(err, line, "map '" + m.name + "' is larger than the format allows");
     if (m.height == 0)
         m.width = static_cast<uint32_t>(body.size());
     else if (body.size() != m.width)
@@ -53,6 +56,8 @@ bool assign_row(ParsedMap& m, const std::vector<Legend>& legend, const std::stri
             if (l.glyph == c) found = &l;
         if (found == nullptr)
             return fail(err, line, std::string("glyph '") + c + "' is not in the legend");
+        const auto tile = static_cast<uint32_t>(m.flags.size());
+        for (auto* tagged_tiles : found->tags) tagged_tiles->push_back(tile);
         m.flags.push_back(found->flags);
     }
     ++m.height;
@@ -94,9 +99,16 @@ bool assign(ParsedMap& m, std::vector<Legend>& legend, uint32_t& seen,
                 return fail(err, line, std::string("glyph '") + g + "' is declared twice");
         TileFlags bits = TILE_EMPTY;
         std::string why;
-        if (!parse_flag_words(std::span<const std::string>(f).subspan(2), bits, why))
+        std::vector<std::string> flags, tags;
+        for (const auto& word : std::span<const std::string>(f).subspan(2)) {
+            if (word.starts_with("tag=")) tags.push_back(word.substr(4));
+            else flags.push_back(word);
+        }
+        if (!parse_flag_words(flags, bits, why) || !validate_tag_names(tags, why))
             return fail(err, line, why);
-        legend.push_back(Legend{g, bits});
+        Legend entry{g, bits, {}};
+        for (auto& tag : tags) entry.tags.push_back(&m.tags.try_emplace(std::move(tag)).first->second);
+        legend.push_back(std::move(entry));
         return true;
     }
     if (f[0] == "row") {

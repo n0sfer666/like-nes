@@ -21,6 +21,7 @@ struct TexSpec {
     std::string name;
     std::string asset;
     uint8_t binding = 0;
+    bool data = false;
     int line = 0;
 };
 

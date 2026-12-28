@@ -1,0 +1,115 @@
+from typing import NamedTuple
+
+MANIFESTS = "engine/plugin/manifests"
+NO_SEGV_HOOK = (("ASAN_OPTIONS", "handle_segv=0:abort_on_error=0"),)
+
+
+class Case(NamedTuple):
+    args: tuple = ()
+    want: tuple = ("PASS",)
+    env: tuple = ()
+
+
+SYNTHETIC = Case(want=("bundle_hash = 0xc3e9096a23c1235f",))
+
+EXTRA = (
+    "audio_golden",
+    "editor_selftest",
+    "framework_alpha_golden",
+    "framework_clip_golden",
+    "framework_effect_golden",
+    "framework_layer_golden",
+    "framework_rotation_golden",
+    "hotreload_host",
+    "ide_ipc_selftest",
+    "light_golden",
+    "material_golden",
+    "material_hot_reload",
+    "render_golden",
+)
+
+SERIAL = (
+    "audio_device_test",
+    "audio_music_device_test",
+    "framework_physics_perf_test",
+    "perf_test",
+)
+
+SKIP = {
+    "asset_transcode_test": "нужен бандл с атласом KTX2, в дереве его нет после удаления старых игр",
+    "assetc_tune_test": "пекарь для tune_reload, сам по себе ничего не проверяет",
+}
+
+OPTIONAL = {
+    "plugin_wasm_host_test": "нет wasmtime в deps/",
+    "plugin_wasm_test": "нет wasmtime в deps/",
+}
+
+CASES = {
+    "ach_steam_test": (
+        Case(("{mod:plugin_steam}",)),
+        Case(("{mod:plugin_steam}",), env=(("STEAM_STUB_REMOTE", "BOSS_DOWN"),)),
+        Case(("{mod:plugin_steam}",), env=(("STEAM_STUB_INIT_FAIL", "1"),)),
+        Case(("{mod:plugin_steam}",), env=(("STEAM_STUB_STORE_FAIL", "1"),)),
+    ),
+    "achievements_test": (Case(want=("0xe728fef199e87fc9",)),),
+    "asset_determinism_test": (Case(("{synthetic}",)),),
+    "asset_fail_test": (Case(("{tmp}",)),),
+    "asset_hot_reload_test": (Case(("{tmp}",)),),
+    "asset_test": (Case(("{synthetic}",)),),
+    "audio_golden": (Case(want=("PASS", "0x1b54dd84c4e9d75c")),),
+    "determinism_test": (Case(want=("0x6c4b121dbb47d13b",)),),
+    "framework_alpha_golden": (Case(want=("alpha-golden: PASS",)),),
+    "framework_clip_golden": (Case(want=("clip-golden: PASS", "srgb: 0 pixel(s) differ")),),
+    "framework_effect_golden": (Case(want=(
+        "effect-golden: PASS", "effect-golden: unorm: 0 mismatched", "effect-golden: srgb: 0 mismatched",
+        "bundle unorm: 0 mismatched", "bundle srgb: 0 mismatched",
+    )),),
+    "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
+    "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
+    "framework_graphics_path_test": (Case(want=(
+        "PASS", "camera-path hash = 0x15028037bdca9f22", "camera-view hash = 0xd6c2f15de2ab50f8",
+    )),),
+    "framework_layer_golden": (Case(want=("layer-golden: PASS", "srgb: 0 pixel(s) differ")),),
+    "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
+    "hotreload_host": (
+        Case(("{mod:game_a}", "{mod:game_b}", "{mod:game_crash}"), ("hot-reload PoC: PASS",), NO_SEGV_HOOK),
+    ),
+    "input_determinism_test": (Case(want=("0xcc26a1897a326f6f",)),),
+    "light_golden": (Case(("--selftest",), (
+        "light-gpu: PASS",
+        "lights: 5 source(s) in the table, 5 uploaded",
+        "normals: 5 mapped from the table, 2 flat, 0 naming an unknown asset",
+        "occluders: 4 mapped from the table, 3 open, 0 naming an unknown asset",
+    )),),
+    "material_golden": (Case(("--selftest",), (
+        "material-gpu: PASS",
+        "warm-up: 3 pipeline(s) for 7 material(s), 0 fallback(s)",
+        "in 3 draw call(s)",
+    )),),
+    "material_hot_reload": (Case(("--work", "{tmp}"), ("hot-reload: PASS",)),),
+    "play_spawn_test": (Case(("{exe:game_child}",), env=NO_SEGV_HOOK),),
+    "plugin_determinism_test": (
+        Case(("{mod:plugin_gravity}", "{mod:plugin_wind}"), ("PASS", "0x7d9a6e60cbed4156")),
+    ),
+    "plugin_isolation_test": (
+        Case(("{mod:plugin_gravity}", "{mod:plugin_wind}", "{mod:plugin_crash}"), env=NO_SEGV_HOOK),
+    ),
+    "plugin_manifest_test": (Case(tuple(f"{MANIFESTS}/{name}.manifest" for name in (
+        "inspector", "console", "bad", "stale", "no_api", "empty_api", "overflow",
+        "dup_plugin", "dup_api", "no_panels", "api_typo",
+    ))),),
+    "plugin_seam_test": (
+        Case(("{mod:plugin_gravity}", "{mod:plugin_rle_codec}", "{mod:plugin_multi}")),
+    ),
+    "plugin_wasm_test": (
+        Case(("engine/plugin/wasm/gravity.wat", "{mod:plugin_wind}"),
+             ("plugin-wasm: PASS", "WASM golden   = 0x7d9a6e60cbed4156")),
+    ),
+    "probe_persistence_test": (Case(("{tmp}",)),),
+    "render_arena_test": (Case(want=("arena-cap: PASS - 32 slot(s), 2 refusal(s)",)),),
+    "render_golden": (Case(("--selftest",)),),
+    "save_backend_test": (Case(("{tmp}",)),),
+    "save_global_test": (Case(("{tmp}",)),),
+    "scene_roundtrip_test": (Case(want=("0x2de54a36e54e0684",)),),
+}

@@ -40,7 +40,8 @@ public:
     // перекрывает» (0). Это не запасной путь, а ручки гейта: кадр с картами и кадр без них обязаны
     // различаться, иначе «пришло из слота материала» неотличимо от «привязали одно и то же всем».
     void run(WGPUCommandEncoder enc, WGPUTextureView dst, WGPUTextureView albedo,
-             WGPUTextureView normal, WGPUTextureView occlusion);
+             WGPUTextureView normal, WGPUTextureView occlusion,
+             const WGPURenderPassTimestampWrites* timestamps = nullptr);
 
     uint32_t lights() const { return lights_; }
 

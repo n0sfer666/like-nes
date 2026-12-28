@@ -54,13 +54,33 @@
 - Референсы: Blasphemous 640×360; Genesis 320×224, 4×16 цветов — Batman & Robin и Hard Corps
   ближе к нашим 384×216, чем Blasphemous.
 
+## Генераторы: PixelLab и альтернативы (ресёрч 2026-10-21)
+
+- PixelLab — не обёртка над OpenAI: свои диффузионные модели (PixFlux, BitForge, v3, безымянный
+  Pro), ToS §4.1 отсылает к Open RAIL-M Stable Diffusion; бета PixMiniMax — на MiniMax H3
+  (api.pixellab.ai/v2/openapi.json, termsofservice 2025-11-23).
+- PixelLab: Apprentice $12 (Tier 1), Artisan $24, триал 40 генераций. Tier 1 открывает анимацию
+  по тексту v3 до 256×256 (W×H×кадры ≤ 524 288 → 14 кадров на 192×192), скелет, персонажа по
+  референсу до 256; `target_palette` — 2–256 hex, держит каждый пиксель. Фон 640×360 нативно
+  нет: PixFlux Tier 1 — 320², только Pro-картинка до 688×384 (25 генераций). Отзывы: скольжение
+  ног в шаге, ручная доправка кадров.
+- Retro Diffusion — оплата за генерацию, нативная сетка и палитра, ≤ 256 px, анимация только
+  32/48 px. Gemini — те же беды сетки, что у ChatGPT. Midjourney (публичность без Stealth) и
+  God Mode ($29) отпадают.
+- Независимых сравнений на бойцах ~100 px нет ни для одного инструмента: решает пробный прогон.
+- Проба в вебе (код сайта 2026-10-21): триал 40 быстрых генераций без карты; Character Creator
+  на триале — 64 px, поэтому персонаж через Create S-XL (Pro) или M-XL на /create; Animate with
+  text v3 бесплатна, 192×192 × 8 кадров = 5 генераций; палитра — Color palette (Beta) → Paste hex
+  colours, .gpl не читает. Подписка не продаётся в Россию и Беларусь. Процедура —
+  `docs/art/pixellab-trial.md`.
+
 ## Баланс
 
 - Уже данные: `.fighter` (скорости, прыжок, hp, окна буфера/двойного тапа/переката, цепочка;
   на ход damage/hitstop/hitstun/knock/depth/hits_down/slide) → LNFT в бандле.
 - Захардкожено: ИИ (`rumble_brain.cpp:20-29`), волны/токены/ENTRY_IMMUNE (`rumble_wave.hpp:28-34`),
   ножи (`rumble_knives.hpp:14-17`), ящик, флик и мёртвая зона (`rumble_controls.cpp:17-19`),
-  камера секции (`rumble_platform.cpp`), трос (`rope_swing.hpp:23-26`), откат блока `knock/2`.
+  камера секции (`rumble_platform.cpp`), трос (`rope_swing.hpp:22-25`), откат блока `knock/2`.
 - Всё fix32 Q16.16; float только на границе. Перенос в файлы с теми же значениями хеши не
   трогает; смена значений двигает `bundle.hash` и строки `sdk_game_run.sh`/`sdk_game_coop.sh`
   (перепин руками). Crossplay идёт на фикстурах — тюнинг игры его не трогает.

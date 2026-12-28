@@ -1,5 +1,7 @@
 #include "tmj_parts.hpp"
 
+#include <unordered_map>
+
 namespace framework::tiled {
 namespace {
 
@@ -15,7 +17,9 @@ bool bake_collision(const Map& map, const json::Node& data, const Placement& at,
     out.width = map.width;
     out.height = map.height;
     out.flags.clear();
+    out.tags.clear();
     out.flags.reserve(data.count);
+    std::unordered_map<const std::string*, std::vector<uint32_t>*> tagged_tiles;
     for (const json::Node& cell : d.items(data)) {
         Gid g;
         const Tileset* ts = nullptr;
@@ -29,10 +33,11 @@ bool bake_collision(const Map& map, const json::Node& data, const Placement& at,
         const std::string where = " at cell " + std::to_string(x) + "," + std::to_string(y) + " of collision layer '" +
                                   layer_name + "'";
         const std::optional<tilemap::TileFlags> flags = ts->flags[local];
-        if (!flags)
+        const auto& tags = ts->tags[local];
+        if (!flags && tags.empty())
             return d.fail(cell, "tile " + std::to_string(local) + " of tileset '" + ts->name +
-                                    "' has no 'flags' property" + where, error);
-        tilemap::TileFlags bits = *flags;
+                                    "' has no 'flags' property or tags" + where, error);
+        tilemap::TileFlags bits = flags.value_or(tilemap::TILE_EMPTY);
         if ((bits & tilemap::TILE_SLOPE) != 0) {
             if (g.flip_v || g.flip_d)
                 return d.fail(cell, "slope tile " + std::to_string(local) + " is flipped vertically or rotated" +
@@ -42,6 +47,12 @@ bool bake_collision(const Map& map, const json::Node& data, const Placement& at,
             return d.fail(cell, "tile " + std::to_string(local) + " is flipped or rotated" + where +
                                     "; only empty, solid and one-way tiles ignore flips and a slope mirrors "
                                     "horizontally, use an unflipped tile", error);
+        }
+        const auto index = static_cast<uint32_t>(out.flags.size());
+        for (const auto& tag : tags) {
+            auto [it, first] = tagged_tiles.try_emplace(&tag, nullptr);
+            if (first) it->second = &out.tags.try_emplace(tag).first->second;
+            it->second->push_back(index);
         }
         out.flags.push_back(bits);
     }

@@ -1,14 +1,14 @@
-# Бенч ресима на бюджете зонтика — `brawl_resim_bench`
+# Бенч ресима на бюджете зонтика — `rumble_resim_bench`
 
 ```
-./build/brawl_resim_bench [--against <файл crossplay>]   # CI × 3 ОС, после шага crossplay
+./build/rumble_resim_bench [--against <файл crossplay>]   # руками: игра уехала из дерева, в CI бенча нет
 bash scripts/mobile_bench.sh ios-sim|ios-device|android  # телефон, ручной гейт §34 владельца
 ```
 
 Спека #25, В9в (2026-10-14). Тело — `framework::ai::bench::run_resim_bench(against)` в
-`engine/framework/ai/resim_bench.cpp` (библиотека `resim_bench`), драка —
-`framework::ai::bench::Fight` в `framework_ai_bench_fight.hpp` (Sim для `rollback::Session`).
-Десктопный вход — `brawl_resim_bench.cpp`: только разбор `--against`.
+`games/neon-rumble/tests/resim_bench.cpp` (библиотека `resim_bench`), драка —
+`framework::ai::bench::Fight` в `rumble_ai_bench_fight.hpp` (Sim для `rollback::Session`).
+Десктопный вход — `rumble_resim_bench.cpp`: только разбор `--against`.
 
 Драка: 2 игрока (`scripted`), 8 врагов с мозгом `APPROACH`, 4 ящика (hp 30) и 12 снарядов
 (жизнь 24 тика) — ровно `POOL_CAPACITY` 26. Бойцы не умирают (`TOUGH`): мозг снимается только
@@ -22,19 +22,19 @@ PASS — детерминизм и полнота бюджета, **не вре�
 печатаются. Цифра раннера описывает раннер; решение о глубине отката и бюджете врагов даёт самый
 слабый телефон (В9г, ручной гейт).
 
-- голден драки `resim bench fight hash = 0x0f60b3fbe989d27e` — в шаге CI, в Debug-шаге и в
+- голден драки `resim bench fight hash = 0x0f60b3fbe989d27e` — в
   `scripts/check_debug_golden.sh` (`STATE_TARGETS`, ci-lint `mirrors-var`);
 - ресим через `Session` кончается там же, где прямой прогон;
 - `rollbacks == 600`, `replayed == 4800`, `too_deep == 0`;
 - минимум по ролям за тик равен бюджету (2/8/4/12);
 - `hits_dropped == 0`; контроль — попадания, сломанные ящики и выпущенные снаряды больше нуля;
 - `--against`: текст сценариев кроссплея (`имя 0x<16hex>\n`) побайтово равен файлу
-  `framework_brawl_crossplay_test --crossplay` той же ОС. Оба пишут/читают в двоичном режиме — CRLF
+  `rumble_crossplay_test --crossplay` той же ОС. Оба пишут/читают в двоичном режиме — CRLF
   на Windows не возникает.
 
 ## Позитивный контроль (2026-10-14)
 
-Мутанты `framework_ai_bench_fight.hpp`, каждый падает своей проверкой: ввод P2 постоянный →
+Мутанты `rumble_ai_bench_fight.hpp`, каждый падает своей проверкой: ввод P2 постоянный →
 «rolled back 8 ticks»; без `restock` → «full umbrella budget» и контроль; `restore` без `ai` или
 без `tick` → «resimulated … ends where the straight one does». `--against` с изменённым хешем,
 с CRLF и с отсутствующим файлом → FAIL; без пути → код 2.
@@ -55,13 +55,13 @@ macOS M-серии, Release: снапшот 5904 B, кадр p50 ≈ 43 us (0.25
 файла — `FATAL_ERROR` при конфигурировании: бенч на телефоне без сверки хешей ответил бы только
 на половину гейта.
 
-- iOS: `platform/mobile/bench_game.cpp` поверх оболочки `like_nes_mobile` — строка
+- iOS: `games/neon-rumble/src/rumble_bench.cpp` поверх оболочки `like_nes_mobile` — строка
   `[bench] iOS <версия>, <машина>`, бенч в своём потоке с `QOS_CLASS_USER_INTERACTIVE`, stdout построчный → консоль Xcode
   (`simctl launch --stdout` в симуляторе). Цель `like_nes_resim_bench`, бандл собирает та же
   `like_nes_mobile_app`, что и игру (`cmake/like_nes_mobile_app.cmake`, В1в спеки #26). С В1б спеки #26 бенч стоит на общей оболочке и тянет wgpu-native, как
   игра: GPU и окно поднимаются и для него (`[gpu]` — первая строка вывода), а кадров он не просит
   (`wants_frames() == false`). Решение, а не долг: бенч судит оболочку, на которой поедет игра.
-- Android: `platform/mobile/bench_game.cpp` поверх оболочки `like_nes_mobile` (`libbench.so`, манифест — общий шаблон
+- Android: `games/neon-rumble/src/rumble_bench.cpp` поверх оболочки `like_nes_mobile` (`libbench.so`, манифест — общий шаблон
   `AndroidManifest.xml.in` с id `com.likenes.resimbench`)
   — строка `[bench] Android <версия> (API n), <производитель> <модель>, soc <soc>`, бенч в своём
   потоке, stdout → logcat тегом `like-nes`. APK — `build_apk.sh --bench <файл>`.

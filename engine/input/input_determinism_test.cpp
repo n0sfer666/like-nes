@@ -4,9 +4,10 @@
 #include "action_map.hpp"
 #include "codes.hpp"
 #include "input_engine.hpp"
-#include "input_sim.hpp"
+#include "input_test_model.hpp"
 
 using namespace input;
+using namespace input::test;
 namespace c = input::code;
 
 // Логический ввод тика (что «на самом деле» происходит), независимо от частоты опроса.
@@ -57,10 +58,10 @@ static void emit_tick(InputEngine& e, const TickInput& cur, const TickInput& pre
 
 static ActionMap make_map() {
     ActionLayout l;
-    l.bind(A_Jump, {SourceKind::Key, c::Space, 1});
-    l.bind(A_Jump, {SourceKind::PadButton, c::PadA, 1});
-    l.bind(A_Fire, {SourceKind::MouseButton, c::MLeft, 1});
-    l.bind(A_Fire, {SourceKind::PadButton, c::PadB, 1});
+    l.bind(A_Primary, {SourceKind::Key, c::Space, 1});
+    l.bind(A_Primary, {SourceKind::PadButton, c::PadA, 1});
+    l.bind(A_Secondary, {SourceKind::MouseButton, c::MLeft, 1});
+    l.bind(A_Secondary, {SourceKind::PadButton, c::PadB, 1});
     l.bind_axis(AX_MoveX, {SourceKind::Key, c::D, 1}, {SourceKind::Key, c::A, 1}, fix32{}, 0);
     // Мышь со scale=1/16 → дельта (0..3 px) остаётся суб-единичной и НЕ клампится dead-zone →
     // ВЕЛИЧИНА суммы дельт входит в sim-hash: гейт реально ловит регресс суммирования/частоты.
@@ -77,7 +78,7 @@ static uint64_t run(const ActionMap& map, uint32_t ticks, int density, std::vect
     InputEngine e(map);
     if (rec) e.set_recording(true);
     e.device().pad_connected[0] = true;
-    SimState st;
+    TestState st;
     uint64_t h = asset::FNV_OFFSET;
     TickInput prev{false, false, 0, 0, 0};
     g_seq = 0;
@@ -85,7 +86,7 @@ static uint64_t run(const ActionMap& map, uint32_t ticks, int density, std::vect
         TickInput cur = scenario(t);
         emit_tick(e, cur, prev, density);
         const InputFrame& f = e.begin_tick(t);
-        sim_step(st, f);
+        test_step(st, f);
         h = hash_state(st, f, h);
         prev = cur;
     }
@@ -95,9 +96,9 @@ static uint64_t run(const ActionMap& map, uint32_t ticks, int density, std::vect
 
 static uint64_t replay(const ActionMap& map, const std::vector<InputFrame>& rec) {
     InputEngine e(map);
-    SimState st;
+    TestState st;
     uint64_t h = asset::FNV_OFFSET;
-    for (const InputFrame& r : rec) { const InputFrame& f = e.replay_tick(r); sim_step(st, f); h = hash_state(st, f, h); }
+    for (const InputFrame& r : rec) { const InputFrame& f = e.replay_tick(r); test_step(st, f); h = hash_state(st, f, h); }
     return h;
 }
 

@@ -14,8 +14,12 @@ cd "$ROOT" || exit 1
 # shellcheck source=scripts/preflight_stage_lib.sh
 . "$ROOT/scripts/preflight_stage_lib.sh"
 
+stage "Состав SDK" python3 scripts/check_sdk_composition.py
 stage "Линтер workflow — самопроверка правил" python3 scripts/ci_lint.py --selftest
 stage "Линтер workflow — .github/workflows" python3 scripts/ci_lint.py
+stage "Раннер тестов — самопроверка вердикта" python3 scripts/ci_tests.py --selftest
+stage "Повторяемость сборки — самопроверка сравнения" bash scripts/repro_build.sh --selftest
+stage "Отчёт о кадрах — самопроверка вердикта" python3 scripts/frame_stats_verdict.py --selftest
 
 # Те же скрипты, что и шаги CI. Гейты статические, знание о нарушении полностью доступно
 # локально — узнавать про него из красного раннера значило платить двадцать минут за находку
@@ -82,8 +86,8 @@ stage "Список ручных гейтов — самопроверка пр�
     bash scripts/check_owner_gates_selftest.sh
 stage "Ручные гейты выведены из docs/owner-verification.md" \
     bash scripts/check_owner_gates.sh
-stage "Суждения make owner — самопроверка на сломанных фикстурах" \
-    bash scripts/owner_run_selftest.sh
+stage "Скрипт чистой машины — самопроверка на сломанных пакетах" \
+    bash scripts/clean_check_selftest.sh
 # Шов хешей (находка 5 аудита #21): константы FNV-1a живут в двух примитивах, а не рукописными
 # копиями по дереву. Копии сведены, но пятнадцатая пишется по памяти за десять секунд и проходит
 # все прочие гейты — значит мера обязана быть механической, а не дисциплиной.
@@ -105,11 +109,6 @@ stage "Инвентарь лицензий ассетов — самопрове
 stage "Каждый чужой ассет записан в инвентарь, титры сгенерированы" python3 scripts/check_asset_licenses.py
 stage "Бюджет ассетов игры — самопроверка правила" python3 scripts/check_asset_budget.py --selftest
 stage "Ассеты игры не больше 30 МиБ" python3 scripts/check_asset_budget.py
-# Цена сетевого кадра (гейт 8 спеки #22): сам гейт требует прогона пары пиров и живёт у владельца,
-# а его вердикт — чистая функция от строк замера, и до аудита #21 он не сравнивал сумму с бюджетом
-# вовсе. Фикстурам ни сборки, ни сети не нужно, значит место утверждения здесь.
-stage "Вердикт о цене сетевого кадра — самопроверка правил" \
-    bash scripts/owner_net_budget_selftest.sh
 # Пин wasmtime C-API (аудит #21 A·3·9): WASM-гейт в CI идёт только на Linux, локально его
 # зависимость кладётся в deps/ руками, и до пина конфигурация линковала в песочницу любую найденную
 # там версию. Фикстурам нужен только `cmake -P`, сети — нет.
@@ -123,13 +122,11 @@ stage "Маскировка домашнего каталога в отчёте 
 # принимает его только по сумме релиза upstream. Фикстурам нужен только `cmake -P`.
 stage "Пин wgpu-native: блоб сверен с релизом gfx-rs, изменённый байт — отказ" \
     bash scripts/check_wgpu_pin.sh
-# Листинг APK (аудит #21 B9): сам скрипт ручной, ему нужен NDK, а проверка листинга — чистая
-# функция от текста, и без самопроверки её дыра жила бы до первого сломанного APK на устройстве.
-stage "Кросс-компиляция: листинг APK называет каждую недостающую библиотеку" \
-    bash scripts/xcompile_verify.sh --selftest
-# Вердикт гейта iOS-симулятора — чистая функция от строк лога: правила судятся на фикстурах без
-# Xcode, а живые мутанты (`ios_sim_gate_live_selftest.sh`) — руками, им нужен симулятор.
-stage "Вердикт гейта iOS-симулятора — самопроверка правил" \
-    python3 scripts/ios_touch_verdict.py --selftest
+stage "Общий мобильный вердикт — две landscape-ориентации и маршрутизация" \
+    python3 scripts/touch_verdict.py --selftest
+stage "Android protocol B — координаты и отпускание слотов" python3 scripts/android_touch_protocol_selftest.py
+case "$(uname -s)" in
+    Darwin|Linux) stage "Android AVD — владение, блокировка и завершение" python3 scripts/android_gate_avd_selftest.py ;;
+esac
 
 stages_verdict "правила дерева"

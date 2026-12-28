@@ -68,6 +68,22 @@ void broken_material(GpuContext& gpu, const std::string& wgsl) {
     c.shutdown();
 }
 
+void repaired_library(GpuContext& gpu, const mat::Table& table, const std::string& wgsl,
+                      const std::vector<uint8_t>& expected) {
+    matgold::Scene scene;
+    if (!scene.init(gpu.device, gpu.queue, W, H, table, "let broken")) {
+        check(false, "a scene over a broken library still starts");
+        return;
+    }
+    check(scene.cache()->fallbacks() == table.count(), "a broken library falls back as a whole");
+    mat::ShaderDiag diag;
+    check(scene.cache()->reload(wgsl.c_str(), "sprite_effects.wgsl", diag), "the repaired library loads");
+    uint32_t draws = 0;
+    const std::vector<uint8_t> px = matgold::render_frame(gpu, scene, W, H, draws);
+    check(draws == PIPELINES && px == expected, "a repaired library draws the frame of a sound start");
+    scene.shutdown();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -112,24 +128,18 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    mat::CacheDesc d;
-    d.device = gpu.device; d.queue = gpu.queue; d.table = &table; d.wgsl = wgsl.c_str();
-    mat::Cache cache;
-    if (!cache.init(d)) {
-        std::printf("material-gpu: FAIL (cache did not start)\n");
+    matgold::Scene scene;
+    if (!scene.init(gpu.device, gpu.queue, W, H, table, wgsl.c_str())) {
+        std::printf("material-gpu: FAIL (the scene did not start)\n");
         gpu.shutdown();
         return 1;
     }
-    cache.warm_up();
+    const mat::Cache& cache = *scene.cache();
     std::printf("  warm-up: %u pipeline(s) for %u material(s), %u fallback(s)\n",
                 cache.pipelines_created(), table.count(), cache.fallbacks());
     check(cache.pipelines_created() == PIPELINES, "the library warms up into three pipelines");
     check(cache.fallbacks() == 0, "nothing in the library falls back");
     const uint32_t after_warm = cache.pipelines_created();
-
-    matgold::Scene scene;
-    check(scene.init(gpu.device, gpu.queue, W, H, cache.layout()), "scene resources are ready");
-    scene.build(table, cache);
 
     uint32_t draws = 0;
     std::vector<uint8_t> px = matgold::render_frame(gpu, scene, W, H, draws);
@@ -150,6 +160,7 @@ int main(int argc, char** argv) {
     check(cache.pipelines_created() == after_warm, "a frame after warm-up compiles nothing");
 
     broken_material(gpu, wgsl);
+    repaired_library(gpu, table, wgsl, px);
 
     if (golden_path) {
         std::vector<uint8_t> ref;
@@ -174,7 +185,6 @@ int main(int argc, char** argv) {
     }
 
     scene.shutdown();
-    cache.shutdown();
     gpu.shutdown();
     std::printf("material-gpu: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;

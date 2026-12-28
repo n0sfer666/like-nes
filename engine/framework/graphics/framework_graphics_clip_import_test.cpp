@@ -5,8 +5,6 @@
 
 #include "clip_fixture.hpp"
 #include "clip_import.hpp"
-#include "platform_args.hpp"
-#include "platform_fs.hpp"
 
 namespace {
 
@@ -21,8 +19,6 @@ void check(bool ok, const char* what) {
 
 using namespace framework::graphics;
 
-const char* DEFAULT_QUEEN = "games/neon-rumble/assets/chewbatrij/queen.json";
-
 std::span<const std::byte> bytes_of(const std::string& s) { return std::as_bytes(std::span(s)); }
 
 std::vector<uint8_t> baked(const std::vector<ClipSrc>& clips) {
@@ -32,8 +28,8 @@ std::vector<uint8_t> baked(const std::vector<ClipSrc>& clips) {
     return out;
 }
 
-bool rect_is(const ClipBoxSrc& b, BoxKind kind, int16_t x, int16_t y, int16_t w, int16_t h) {
-    return b.kind == kind && b.index == 0 && b.rect.x == x && b.rect.y == y && b.rect.w == w && b.rect.h == h;
+bool rect_is(const ClipBoxSrc& b, std::string_view name, int16_t x, int16_t y, int16_t w, int16_t h) {
+    return b.name == name && b.rect.x == x && b.rect.y == y && b.rect.w == w && b.rect.h == h;
 }
 
 void test_brawler() {
@@ -62,9 +58,9 @@ void test_brawler() {
     check(back.size() == 3 && back[0].x == 64 && back[1].x == 32 && back[2].x == 0, "reverse plays back to front");
     const std::vector<ClipFrameSrc>& punch = ase[1].frames;
     check(punch[0].boxes.empty(), "a key before the tag does not reach into it");
-    check(punch[1].boxes.size() == 1 && rect_is(punch[1].boxes[0], BoxKind::Hit, 0, -24, 16, 8),
-          "hit box flush with the right edge, relative to the pivot");
-    check(punch[2].boxes.size() == 1 && rect_is(punch[2].boxes[0], BoxKind::Hurt, -6, -28, 16, 28),
+    check(punch[1].boxes.size() == 1 && rect_is(punch[1].boxes[0], "strike", 0, -24, 16, 8),
+          "named area flush with the right edge, relative to the pivot");
+    check(punch[2].boxes.size() == 1 && rect_is(punch[2].boxes[0], "hurt-body", -6, -28, 16, 28),
           "a 0x0 key switches a box off, the next key brings it back");
     check(punch[1].event == "swing" && punch[0].event.empty(), "event from tag user data");
     check(ase[4].frames[3].event == "step" && ase[4].frames[3].x == 0, "event follows its frame through reversal");
@@ -86,7 +82,7 @@ void test_trim() {
     const ClipFrameSrc& f1 = out[0].frames[1];
     check(f0.w == 10 && f0.h == 12 && f0.anchor_x == 4 && f0.anchor_y == 3, "anchor is the pivot minus the trim");
     check(f1.anchor_x == 7 && f1.anchor_y == 11 && f1.duration == 15, "pivot key carries on, 250 ms is 15 ticks");
-    check(f0.boxes.size() == 1 && rect_is(f0.boxes[0], BoxKind::Hit, 0, 0, 9, 2), "box at the pivot of a trimmed cel");
+    check(f0.boxes.size() == 1 && rect_is(f0.boxes[0], "strike", 0, 0, 9, 2), "box at the pivot of a trimmed cel");
     const ClipFrameSrc& late = out[1].frames[0];
     check(late.anchor_x == 8 && late.anchor_y == 20 && late.boxes.empty(), "keys before the tag stay out of it");
 }
@@ -125,12 +121,16 @@ void test_bare_pivot() {
     if (out.empty()) return;
     const ClipFrameSrc& f0 = out[0].frames[0];
     check(f0.anchor_x == 5 && f0.anchor_y == 5 && f0.boxes.size() == 1 &&
-              rect_is(f0.boxes[0], BoxKind::Hit, -1, -2, 9, 2),
+              rect_is(f0.boxes[0], "strike", -1, -2, 9, 2),
           "a pivot slice without 'pivot' pins its centre");
 }
 
 bool png_size(const std::vector<uint8_t>& png, uint32_t& w, uint32_t& h) {
     if (png.size() < 24) return false;
+    const uint8_t signature[] = {0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a};
+    for (std::size_t i = 0; i < sizeof(signature) / sizeof(signature[0]); ++i)
+        if (png[i] != signature[i]) return false;
+    if (png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R') return false;
     const auto be = [&](std::size_t at) {
         return (uint32_t{png[at]} << 24) | (uint32_t{png[at + 1]} << 16) | (uint32_t{png[at + 2]} << 8) | png[at + 3];
     };
@@ -139,43 +139,44 @@ bool png_size(const std::vector<uint8_t>& png, uint32_t& w, uint32_t& h) {
     return true;
 }
 
-void test_queen(const std::string& json_path) {
-    std::vector<uint8_t> json;
-    std::vector<uint8_t> png;
-    const std::string png_path = json_path.substr(0, json_path.size() - 4) + "png";
+void test_small_export() {
+    const std::string json = R"({"frames":{
+      "tiny 0.ase":{"frame":{"x":0,"y":0,"w":1,"h":1},"rotated":false,"trimmed":false,
+        "spriteSourceSize":{"x":0,"y":0,"w":1,"h":1},"sourceSize":{"w":1,"h":1},"duration":100}},
+      "meta":{"image":"tiny.png","size":{"w":1,"h":1},
+        "frameTags":[{"name":"idle","from":0,"to":0,"direction":"forward"}],"slices":[]}})";
+    const std::vector<uint8_t> png = {
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+        0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+    };
     framework::tiled::Image image{0x51, 0, 0};
-    if (!platform::read_bytes(json_path, json) || !platform::read_bytes(png_path, png) ||
-        !png_size(png, image.width, image.height)) {
-        check(false, "queen.json and queen.png read");
-        return;
-    }
+    check(png_size(png, image.width, image.height), "small PNG header provides the sheet size");
     clip_fixture::FakeSource src;
-    src.images = {{"queen.png", image}};
+    src.images = {{"tiny.png", image}};
     std::vector<ClipSrc> ase;
     std::vector<ClipSrc> sheet;
     std::string error;
-    check(import_aseprite("queen", json_path, std::as_bytes(std::span(json)), src, ase, error),
-          "real Aseprite 1.2.8 export with hash frames imports");
+    check(import_aseprite("tiny", "tiny.json", bytes_of(json), src, ase, error),
+          "small Aseprite JSON export imports against the PNG dimensions");
     if (!error.empty()) std::printf("    %s\n", error.c_str());
-    check(import_sheet("queen", "queen.sheet", clip_fixture::QUEEN_SHEET, src, sheet, error), "queen sheet imports");
+    check(import_sheet("tiny", "tiny.sheet", "image|tiny.png\ngrid|1|1\nclip|idle|row=0|from=0|to=0|ticks=6|loop\n",
+                       src, sheet, error), "matching sheet source imports");
     if (!error.empty()) std::printf("    %s\n", error.c_str());
-    check(ase.size() == 20, "twenty tags, twenty clips");
-    if (ase.size() != 20) return;
-    check(ase[1].name == "queen/Death" && ase[1].frames.size() == 6 && ase[2].frames.size() == 1,
-          "overlapping tags each own their frames");
-    check(ase[9].name == "queen/Walk+Knuckles" && ase[9].frames[0].x == 15 * 74, "frames in key order of the hash");
-    check(baked(ase) == baked(sheet), "queen JSON and .sheet bake to the same bytes");
+    check(ase.size() == 1 && ase[0].name == "tiny/idle" && ase[0].frames.size() == 1,
+          "the tag becomes one clip with one frame");
+    check(ase.size() == sheet.size() && !ase.empty() && baked(ase) == baked(sheet),
+          "PNG-sized JSON export and equivalent sheet bake to the same bytes");
 }
 
 } // namespace
 
-int main(int argc, char** argv) {
-    platform::Args utf8_argv(argc, argv);
+int main() {
     test_brawler();
     test_trim();
     test_durations();
     test_bare_pivot();
-    test_queen(argc > 1 ? argv[1] : DEFAULT_QUEEN);
+    test_small_export();
     std::printf("framework-graphics-clip-import: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;
 }

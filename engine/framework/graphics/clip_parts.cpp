@@ -3,32 +3,12 @@
 #include <limits>
 
 #include "sim_tick.hpp"
+#include "text_fields.hpp"
 
 namespace framework::graphics::clip_import {
 
-bool box_name(std::string_view name, BoxKind& kind, uint8_t& index) {
-    if (name == "push") {
-        kind = BoxKind::Push;
-        index = 0;
-        return true;
-    }
-    const std::string_view stem = name.substr(0, name.size() - (name.empty() ? 0 : 1));
-    if (stem != "hit" && stem != "hurt") return false;
-    const char digit = name.back();
-    if (digit < '0' || digit >= static_cast<char>('0' + MAX_BOXES_OF_KIND)) return false;
-    kind = stem == "hit" ? BoxKind::Hit : BoxKind::Hurt;
-    index = static_cast<uint8_t>(digit - '0');
-    return true;
-}
-
 bool word_ok(std::string_view name) {
-    if (name.empty()) return false;
-    for (const char c : name) {
-        const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
-                        c == '_' || c == '-' || c == '.';
-        if (!ok) return false;
-    }
-    return true;
+    return core::ascii_identifier(name);
 }
 
 bool tag_ok(std::string_view tag) {
@@ -48,13 +28,10 @@ void place(Pixel pivot, Pixel trim, ClipFrameSrc& frame) {
     frame.anchor_y = static_cast<int16_t>(pivot.y - trim.y);
 }
 
-bool add_box(ClipFrameSrc& frame, BoxKind kind, uint8_t index, Pixel pivot, const Box& at) {
-    for (const ClipBoxSrc& b : frame.boxes)
-        if (b.kind == kind && b.index == index) return false;
+void add_box(ClipFrameSrc& frame, std::string_view name, Pixel pivot, const Box& at) {
     const Rect16 r{static_cast<int16_t>(at.x - pivot.x), static_cast<int16_t>(at.y - pivot.y),
                    static_cast<int16_t>(at.w), static_cast<int16_t>(at.h)};
-    frame.boxes.push_back(ClipBoxSrc{kind, index, r});
-    return true;
+    frame.boxes.push_back(ClipBoxSrc{std::string(name), r});
 }
 
 } // namespace framework::graphics::clip_import

@@ -32,7 +32,7 @@ tree_for() {
   # потребителей гейт выводит из ROOTS_CODE и на отсутствующем корне отказывает ДО суда. Гейт 9
   # аудита #21 дописал туда `tests`, и фикстура без него положила набор вместе с опорным pass.
   mkdir -p "$d/scripts" "$d/engine/framework/core" "$d/engine/render" "$d/engine/achievements" \
-           "$d/engine/light" "$d/engine/material" "$d/tools/ide" "$d/example_ugly_game" \
+           "$d/engine/light" "$d/engine/material" "$d/tools/ide" \
            "$d/docs/examples" "$d/tests/fuzz" "$d/games/neon-rumble"
   cp "$ROOT/scripts/tree_invariants.sh" "$d/scripts/tree_invariants.sh"
   # Включения в engine нужны не для красоты: вторая половина инварианта утверждает, что поиск по
@@ -42,7 +42,7 @@ tree_for() {
       printf '#include "../platform/platform_fs.hpp"\n' > "$d/engine/$m/probe_src.cpp"
   done
   # Разрешённое направление: потребитель читает engine. Оно же — позитивный контроль альтернации.
-  printf '#include "../engine/achievements/ach_registry.hpp"\n' > "$d/example_ugly_game/game.cpp"
+  printf '#include "../engine/achievements/ach_registry.hpp"\n' > "$d/games/neon-rumble/game.cpp"
   printf '#include "../../engine/asset/bundle_view.hpp"\n' > "$d/tools/ide/panel.cpp"
   printf '#include "../../engine/asset/bundle_view.hpp"\n' > "$d/tests/fuzz/probe.cpp"
   printf 'add_library(framework_core STATIC schedule.cpp)\n' > "$d/engine/framework/core/CMakeLists.txt"
@@ -190,10 +190,10 @@ expect fail 'search found no link edges' 'ни одного ребра линк�
 # него сжал бы дерево до бессмыслицы. Кейс стоит рядом с порчами ниже, иначе «отбито ребро вверх»
 # неотличимо от «запрещены включения между корнями вообще».
 d=$(tree_for)
-printf '#include "../engine/plugin/host.hpp"\n' > "$d/example_ugly_game/host_use.cpp"
+printf '#include "../engine/plugin/host.hpp"\n' > "$d/games/neon-rumble/host_use.cpp"
 expect pass '' 'потребитель читает engine — разрешённое направление' "$d"
 
-d=$(tree_for); edge_to_consumer "$d" engine/achievements/probe.hpp ../../example_ugly_game/backend_host.hpp
+d=$(tree_for); edge_to_consumer "$d" engine/achievements/probe.hpp ../../games/neon-rumble/backend_host.hpp
 expect fail 'includes a consumer header' 'подсистема читает заголовок игры-образца' "$d"
 
 d=$(tree_for); edge_to_consumer "$d" engine/render/probe.hpp ../../tools/ide/panel.hpp
@@ -201,7 +201,7 @@ expect fail 'includes a consumer header' 'подсистема читает за
 
 # Та же порча на реализации БЕЗ второй половины: обязана проехать зелёной.
 d=$(tree_for); no_consumer_half "$d"
-edge_to_consumer "$d" engine/achievements/probe.hpp ../../example_ugly_game/backend_host.hpp
+edge_to_consumer "$d" engine/achievements/probe.hpp ../../games/neon-rumble/backend_host.hpp
 expect pass '' 'реализация без второй половины ту же порчу ПРОПУСКАЕТ' "$d"
 
 d=$(tree_for); mv "$d/tools" "$d/tools_renamed"

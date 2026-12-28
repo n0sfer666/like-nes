@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,8 @@ std::FILE* open_file(const std::string& utf8_path, const char* mode);
 // std::string-пути на Windows тоже ANSI: заменять его пришлось бы одинаковым циклом в каждом
 // разборщике манифестов. Платформо-независимо (собрано из open_file).
 bool read_text(const std::string& path, std::string& out);
+// Bounded regular-file read, as with read_bytes_capped.
+bool read_text(const std::string& path, std::string& out, size_t max_bytes);
 
 // То же для двоичных данных. Отдельная функция, а не «fseek+ftell у себя»: `long` на Win64
 // 32-битный (LLP64), поэтому ftell на файле больше 2 ГБ отдаёт отрицательную длину, а бандл
@@ -42,7 +45,7 @@ bool read_bytes(const std::string& path, std::vector<uint8_t>& out);
 // приезжает вызывающему уже ПОСЛЕ того, как чужие гигабайты оказались в адресном пространстве.
 // Потолок без умолчания намеренно: умолчание «сколько угодно» вернуло бы ровно ту же дыру каждому,
 // кто не задумался. Файл ровно в `max_bytes` читается, на первом байте сверх — отказ и пустой
-// `out`.
+// `out`. Принимаются обычные файлы, специальные объекты вроде FIFO отклоняются.
 // Ограничен РАЗМЕР ФАЙЛА, а не пиковая занятость: `out` растёт удвоением, и в момент перевыделения
 // рядом живут старый буфер и новый, то есть пик доходит до ≈3·`max_bytes`. Потолок в мегабайты
 // значит мегабайты разницы, а не гигабайты, — но обещать «больше потолка не выделится» было бы
@@ -79,7 +82,11 @@ bool remove_file(const std::string& path);
 // для каталога файлом. На Windows каталог отдельной фиксации не требует — там это делает сам
 // replace_file, поэтому sync_dir_of ничего не делает (а не «не реализован»).
 bool sync_file(std::FILE* f);
-void sync_dir_of(const std::string& file_path);
+bool sync_dir_of(const std::string& file_path);
+
+// Один писатель на путь. Temp <path>.tmp фиксируется до замены, каталог — после неё.
+// false после replace означает, что замена видима, но долговечность каталога не подтверждена.
+bool write_atomic(const std::string& path, std::span<const uint8_t> bytes);
 
 // Атомарная замена существующего файла. Ровно то, на чём стоит сейв-транзакция: обычный
 // rename на Windows отказывается перезаписывать цель, и «атомарная» запись превращалась бы

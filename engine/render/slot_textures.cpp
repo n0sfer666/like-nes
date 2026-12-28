@@ -1,6 +1,7 @@
 #include "slot_textures.hpp"
 
 #include "hash.hpp"
+#include "material_textures.hpp"
 #include "slot_encoding.hpp"
 
 #include <cmath>
@@ -14,7 +15,7 @@ constexpr uint32_t TEX = 32;
 
 // Круг спрайта из `material_textures.cpp`: за его пределами купола нет, там нормаль плоская, и
 // перекрывать свет там тоже нечем.
-constexpr float R2 = 0.2f;
+constexpr float R2 = matgold::SPRITE_R2;
 
 uint8_t enc(float v) {
     const float t = (v * 0.5f + 0.5f) * 255.0f + 0.5f;

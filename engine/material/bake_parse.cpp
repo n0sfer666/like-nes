@@ -157,10 +157,14 @@ bool parse_materials(const std::string& text, std::vector<MaterialSpec>& out, Ba
         }
 
         if (f[0] == "tex") {
-            if (f.size() != 4) return fail(err, line_no, "tex | name | asset | binding");
+            if (f.size() != 4 && f.size() != 5)
+                return fail(err, line_no, "tex | name | asset | binding or tex | name | asset | binding | data");
+            if (f.size() == 5 && f[4] != "data")
+                return fail(err, line_no, "unknown texture option '" + f[4] + "', expected data");
             TexSpec t;
             t.name = f[1];
             t.asset = f[2];
+            t.data = f.size() == 5;
             t.line = line_no;
             if (t.name.empty() || t.asset.empty()) return fail(err, line_no, "empty texture field");
             if (!parse_u8(f[3], t.binding) || t.binding >= MAX_TEXTURES)

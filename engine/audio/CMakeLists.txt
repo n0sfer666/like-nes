@@ -2,17 +2,22 @@
 # audio_core: микшер (Float/Fix32 seam) + декод (stb_vorbis, present в fetched stb). Без
 # устройства/ассетов → deviceless-гейты гоняются в CI на всех трёх ОС (спека #12, гейт 2).
 add_library(audio_core STATIC
-  mixer.cpp decoder.cpp)
+  mixer.cpp mixer_mix.cpp decoder.cpp vorbis_reader.cpp vorbis_inspect.cpp music_decoder.cpp
+  music_worker.cpp music_pump.cpp music_runtime.cpp music_transition.cpp music_render.cpp music_control.cpp
+  music_bind.cpp music_stream.cpp)
+set(LIKE_NES_VORBIS_CHANNELS 16)
+target_compile_definitions(audio_core PRIVATE STB_VORBIS_MAX_CHANNELS=${LIKE_NES_VORBIS_CHANNELS})
 # stb_vorbis.c — сторонний целиком, ни строки нашей: TU глушится по факту происхождения, а не
 # списком диагностик. Список не работал в принципе — `-Wno-tautological-compare` закрывал ровно
 # то, что успел показать clang, а MSVC пришёл со своим C4701 из той же чужой функции; следующий
 # компилятор пришёл бы с третьей. Ветка `if(NOT MSVC)` тут была не про переносимость флага, а про
 # то, что подход требует по флагу на компилятор.
 like_nes_vendored_object(stb_vorbis_vendored stb_vorbis_impl.c)
+target_compile_definitions(stb_vorbis_vendored PRIVATE STB_VORBIS_MAX_CHANNELS=${LIKE_NES_VORBIS_CHANNELS})
 target_include_directories(stb_vorbis_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(audio_core PRIVATE stb_vorbis_vendored)
 target_include_directories(audio_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_include_directories(audio_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний
+target_include_directories(audio_core SYSTEM PRIVATE ${stb_SOURCE_DIR})   # public API не включает stb
 target_link_libraries(audio_core PUBLIC engine_core asset_hash Threads::Threads)
 
 # Гейт #1 (байт-golden хеш микса, Fix32 над детерм. PCM). CI на всех ОС.
@@ -35,6 +40,9 @@ target_link_libraries(audio_gain_test PRIVATE audio_core)
 add_executable(audio_limiter_test audio_limiter_test.cpp)
 target_link_libraries(audio_limiter_test PRIVATE audio_core)
 
+add_executable(audio_stereo_test audio_stereo_test.cpp)
+target_link_libraries(audio_stereo_test PRIVATE audio_core)
+
 # Шов asset->audio: бейкнутый vorbis → decode → mixer → offline WAV (+ --play на устройстве).
 add_executable(audio_seam audio_seam_main.cpp)
 target_link_libraries(audio_seam PRIVATE audio_core asset_core)
@@ -45,8 +53,8 @@ if(AUDIO_MINIAUDIO)
   target_include_directories(miniaudio_vendored SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
   target_link_libraries(audio_device PRIVATE miniaudio_vendored)
   target_include_directories(audio_device PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-  # SYSTEM по той же причине, что и у imgui: device.cpp — наш код в одной цели с miniaudio.
-  target_include_directories(audio_device SYSTEM PUBLIC ${miniaudio_SOURCE_DIR})
+  # Заголовок устройства не включает miniaudio: его исходник — только приватная зависимость.
+  target_include_directories(audio_device SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
   target_link_libraries(audio_device PUBLIC engine_core)
   target_compile_definitions(audio_device PUBLIC AUDIO_HAVE_MINIAUDIO)
   # iOS: сессию звука miniaudio ведёт через AVAudioSession — это Objective-C, поэтому TU реализации
@@ -69,5 +77,6 @@ if(AUDIO_MINIAUDIO)
 
   # Потеря устройства посреди сессии — перезапуск, а не тишина до выхода (аудит #21 A·3·5).
   add_executable(audio_device_test audio_device_test.cpp)
+  target_include_directories(audio_device_test SYSTEM PRIVATE ${miniaudio_SOURCE_DIR})
   target_link_libraries(audio_device_test PRIVATE audio_device audio_core)
 endif()

@@ -8,11 +8,9 @@
 раздел, добавленный в `docs/`, молча остался бы без сверки врезок, ровно как в правиле `list-drift`
 из `ci_lint.py`.
 
-Источник фрагмента обязан лежать в одном из корней `SOURCE_ROOTS`, и у каждого корня свой гейт,
-доказывающий, что показанное собирается: `docs/examples/` — гейт 2 (`check_docs_examples.sh`),
-`games/neon-rumble/` — `check_sdk_game.sh`, который собирает игру против поставленного SDK на трёх
-ОС (В8в спеки #24). Путь в произвольный файл дерева выглядел бы свободнее, но проверять его было бы
-нечем.
+Источники фрагментов лежат в `docs/examples/`. Запускаемые примеры сверяет
+`check_docs_examples.sh`. Минимальный потребитель SDK собирается против установленного
+префикса при проверке состава.
 """
 import os
 import subprocess
@@ -23,7 +21,7 @@ import docs_snippets_lib as lib  # noqa: E402
 import py_utf8  # noqa: E402
 
 EXAMPLES = "docs/examples/"
-SOURCE_ROOTS = {EXAMPLES: "check_docs_examples.sh", "games/neon-rumble/": "check_sdk_game.sh"}
+SOURCE_ROOTS = {EXAMPLES: "check_docs_examples.sh"}
 # Языки КОДА — закрытым списком: код здесь тот, что собирает поручитель его корня в `SOURCE_ROOTS`,
 # а `sh`, `text`, `powershell` и `bat` показывают команды и вывод, компилируемого источника у них нет.
 # Новый язык (rust, wgsl) требует осознанной записи — по тому же основанию, что `crt_is_foreign`
@@ -114,7 +112,7 @@ def marked_sources(root):
     """Файлы корней, где ищутся маркеры: отслеживаемые и неигнорируемые, а не рабочее дерево.
 
     Обход каталога видел бы и то, что `.gitignore` убрал из дерева: `cmake -B build` внутри
-    `games/neon-rumble/` кладёт туда чужие `CMakeLists.txt` из `_deps/` с их маркерами, а Finder —
+    `docs/examples/` кладёт туда чужие `CMakeLists.txt` из `_deps/` с их маркерами, а Finder —
     `.DS_Store`. Список берётся тем же вызовом, что у `check_fs_seam.py`; корень вне git — отказ,
     а не обход: запасной путь проверял бы не то дерево, которое уходит в коммит.
     """
@@ -124,7 +122,7 @@ def marked_sources(root):
     if got.returncode != 0:
         return None
     return [rel for rel in got.stdout.split("\0")
-            if rel and (rel.startswith(EXAMPLES) or lang_of(rel) is not None)
+            if rel
             and os.path.isfile(os.path.join(root, rel))]
 
 

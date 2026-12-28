@@ -1,19 +1,18 @@
 #include "material_scene.hpp"
 
+#include <cmath>
+#include <string_view>
+
+#include "hash.hpp"
 #include "material_textures.hpp"
 
 namespace matgold {
 namespace {
 
-WGPUBuffer make_buffer(WGPUDevice device, WGPUQueue queue, WGPUBufferUsageFlags usage,
-                       const void* data, std::size_t size) {
-    WGPUBufferDescriptor bd = {};
-    bd.usage = usage | WGPUBufferUsage_CopyDst;
-    bd.size = size;
-    WGPUBuffer buf = wgpuDeviceCreateBuffer(device, &bd);
-    if (data) wgpuQueueWriteBuffer(queue, buf, 0, data, size);
-    return buf;
-}
+constexpr float SIDE = 64.0f;
+constexpr uint32_t VARIED_SLOT = 4;
+constexpr uint8_t AUX_BINDING = 1;
+constexpr std::string_view NOISE_NAME = "noise_rgba";
 
 uint8_t slot_unit(const mat::Table& t, uint32_t m, uint8_t slot) {
     for (uint32_t hops = 0; m < t.count() && hops <= t.count(); ++hops) {
@@ -28,136 +27,100 @@ uint8_t slot_unit(const mat::Table& t, uint32_t m, uint8_t slot) {
     return 0;
 }
 
+uint64_t aux_guid(const mat::Table& t, uint32_t m) {
+    const int32_t at = t.texture_at(m, AUX_BINDING);
+    return at < 0 ? 0 : t.texture(static_cast<uint32_t>(at)).guid;
+}
+
+bool same_run(const mat::Table& t, uint32_t a, uint32_t b) {
+    return std::string_view(t.shader(a)) == t.shader(b) && t.row(a).blend == t.row(b).blend &&
+           aux_guid(t, a) == aux_guid(t, b);
+}
+
+render::Quad place(uint32_t m, uint32_t k, uint32_t cols, uint32_t w, uint32_t h) {
+    const float cx = -320.0f + 640.0f * (static_cast<float>(m) + 0.5f) / static_cast<float>(cols);
+    const float cy = 180.0f - 90.0f * (static_cast<float>(k) + 0.5f);
+    render::Quad q;
+    q.x = std::floor(static_cast<float>(w) * 0.5f + cx - SIDE * 0.5f);
+    q.y = std::floor(static_cast<float>(h) * 0.5f + cy - SIDE * 0.5f);
+    q.w = q.h = SIDE;
+    q.tw = q.th = static_cast<float>(TEXTURE_SIDE);
+    return q;
+}
+
 } // namespace
 
 bool Scene::init(WGPUDevice device, WGPUQueue queue, uint32_t w, uint32_t h,
-                 WGPUBindGroupLayout bgl) {
-    device_ = device;
-    queue_ = queue;
-
-    const float verts[] = {
-        -0.5f, -0.5f, 0.0f, 1.0f,
-         0.5f, -0.5f, 1.0f, 1.0f,
-         0.5f,  0.5f, 1.0f, 0.0f,
-        -0.5f,  0.5f, 0.0f, 0.0f,
-    };
-    const uint16_t idx[] = {0, 1, 2, 0, 2, 3};
-    quad_vbo_ = make_buffer(device, queue, WGPUBufferUsage_Vertex, verts, sizeof(verts));
-    quad_ibo_ = make_buffer(device, queue, WGPUBufferUsage_Index, idx, sizeof(idx));
-    inst_bytes_ = sizeof(mat::Instance) * 64;
-    inst_vbo_ = make_buffer(device, queue, WGPUBufferUsage_Vertex, nullptr, inst_bytes_);
-
-    const float vp[4] = {static_cast<float>(w) * 0.5f, static_cast<float>(h) * 0.5f, 0.0f, 0.0f};
-    vp_ubo_ = make_buffer(device, queue, WGPUBufferUsage_Uniform, vp, sizeof(vp));
-
-    albedo_ = make_sprite_texture(device, queue);
-    aux_ = make_noise_texture(device, queue);
+                 const mat::Table& table, const char* wgsl) {
+    shutdown();
+    if (!quads_.init(device, queue, WGPUTextureFormat_RGBA8Unorm, table.count() * PER_MATERIAL))
+        return false;
+    const std::vector<uint8_t> sprite = sprite_pixels();
+    const std::vector<uint8_t> noise = noise_pixels();
+    const render::MaterialTexture textures[] = {
+        {asset::fnv1a(NOISE_NAME.data(), NOISE_NAME.size()), noise.data(), TEXTURE_SIDE,
+         TEXTURE_SIDE, true}};
+    if (!quads_.add_texture(sprite.data(), TEXTURE_SIDE, TEXTURE_SIDE) ||
+        !quads_.add_materials(render::MaterialSource{&table, wgsl, textures}, materials_)) {
+        shutdown();
+        return false;
+    }
+    albedo_ = upload_texture(device, queue, sprite);
     albedo_view_ = wgpuTextureCreateView(albedo_, nullptr);
-    aux_view_ = wgpuTextureCreateView(aux_, nullptr);
-
-    WGPUSamplerDescriptor sd = {};
-    sd.addressModeU = WGPUAddressMode_ClampToEdge;
-    sd.addressModeV = WGPUAddressMode_ClampToEdge;
-    sd.addressModeW = WGPUAddressMode_ClampToEdge;
-    sd.magFilter = WGPUFilterMode_Nearest;
-    sd.minFilter = WGPUFilterMode_Nearest;
-    sd.mipmapFilter = WGPUMipmapFilterMode_Nearest;
-    sd.lodMaxClamp = 1.0f;
-    sd.maxAnisotropy = 1;
-    sampler_ = wgpuDeviceCreateSampler(device, &sd);
-
-    WGPUBindGroupEntry b[4] = {};
-    b[0].binding = 0; b[0].buffer = vp_ubo_; b[0].size = 16;
-    b[1].binding = 1; b[1].sampler = sampler_;
-    b[2].binding = 2; b[2].textureView = albedo_view_;
-    b[3].binding = 3; b[3].textureView = aux_view_;
-    WGPUBindGroupDescriptor bgd = {};
-    bgd.layout = bgl; bgd.entryCount = 4; bgd.entries = b;
-    bg_ = wgpuDeviceCreateBindGroup(device, &bgd);
-    return bg_ != nullptr;
+    first_material_ = materials_.find(table.name(table.row(0).name_off)).value_or(0);
+    if (cache() == nullptr) {
+        shutdown();
+        return false;
+    }
+    build(table, w, h);
+    if (!quads_.upload(items_, w, h, params_)) {
+        shutdown();
+        return false;
+    }
+    return true;
 }
 
-void Scene::build(const mat::Table& t, mat::Cache& cache) {
-    items_.clear();
-    item_material_.clear();
-    batches_.clear();
-    const uint32_t cols = t.count();
-    std::vector<WGPURenderPipeline> pipes;
-    std::vector<mat::Instance> per_material;
-    for (uint32_t m = 0; m < cols; ++m) {
-        float block[mat::PARAM_BLOCK_FLOATS];
-        t.resolve(m, block);
-        const float step = slot_unit(t, m, 4) == static_cast<uint8_t>(mat::Unit::Pixels)
-                               ? 1.0f
-                               : 0.25f;
-        for (uint32_t k = 0; k < PER_MATERIAL; ++k) {
-            mat::Instance inst;
-            inst.x = -320.0f + 640.0f * (static_cast<float>(m) + 0.5f) / static_cast<float>(cols);
-            inst.y = -180.0f + 90.0f * (static_cast<float>(k) + 0.5f);
-            inst.w = 64.0f;
-            inst.h = 64.0f;
-            for (uint32_t i = 0; i < mat::PARAM_BLOCK_FLOATS; ++i) inst.params[i] = block[i];
-            inst.params[4] = block[4] + step * static_cast<float>(k);
-            per_material.push_back(inst);
-            pipes.push_back(cache.pipeline(m));
-        }
-    }
-    // Порядок инстансов задаётся ПАЙПЛАЙНОМ, а не материалом: инстансы `flash_red` и `flash_gold`
+void Scene::build(const mat::Table& table, uint32_t w, uint32_t h) {
+    const uint32_t cols = table.count();
+    std::vector<bool> placed(cols, false);
+    // Порядок квадов задаётся ПАЙПЛАЙНОМ, а не материалом: квады `flash_red` и `flash_gold`
     // делят точку входа с `flash`, и группировка обязана свести их в один вызов — иначе счётчик
     // гейта 5 меряет порядок обхода таблицы, а не батчинг.
-    for (std::size_t i = 0; i < pipes.size(); ++i) {
-        bool seen = false;
-        for (const Batch& b : batches_) seen = seen || b.pipe == pipes[i];
-        if (seen) continue;
-        Batch b{pipes[i], static_cast<uint32_t>(items_.size()), 0};
-        for (std::size_t j = 0; j < pipes.size(); ++j) {
-            if (pipes[j] != pipes[i]) continue;
-            items_.push_back(per_material[j]);
-            item_material_.push_back(static_cast<uint32_t>(j) / PER_MATERIAL);
-            ++b.count;
+    for (uint32_t lead = 0; lead < cols; ++lead) {
+        if (placed[lead]) continue;
+        const uint32_t first = instances();
+        for (uint32_t m = lead; m < cols; ++m) {
+            if (placed[m] || !same_run(table, m, lead)) continue;
+            placed[m] = true;
+            const bool pixels =
+                slot_unit(table, m, VARIED_SLOT) == static_cast<uint8_t>(mat::Unit::Pixels);
+            for (uint32_t k = 0; k < PER_MATERIAL; ++k) {
+                render::QuadParams p = materials_.defaults(first_material_ + m);
+                p.value[VARIED_SLOT] += (pixels ? 1.0f : 0.25f) * static_cast<float>(k);
+                items_.push_back(place(m, k, cols, w, h));
+                params_.push_back(p);
+                item_material_.push_back(m);
+            }
         }
-        batches_.push_back(b);
+        runs_.push_back(
+            render::QuadRun{first, instances() - first, 0, first_material_ + lead, first});
     }
-    // Буфер РАСТЁТ под сцену: таблица шире выписанной ёмкости иначе писала бы за границу, и
-    // отбитая валидацией запись не сказала бы об этом ни строки.
-    const std::size_t need = items_.size() * sizeof(mat::Instance);
-    if (need > inst_bytes_) {
-        if (inst_vbo_) wgpuBufferRelease(inst_vbo_);
-        inst_vbo_ = make_buffer(device_, queue_, WGPUBufferUsage_Vertex, nullptr, need);
-        inst_bytes_ = need;
-    }
-    wgpuQueueWriteBuffer(queue_, inst_vbo_, 0, items_.data(), need);
 }
 
-uint32_t Scene::draw(WGPURenderPassEncoder pass) {
-    if (items_.empty()) return 0;
-    wgpuRenderPassEncoderSetBindGroup(pass, 0, bg_, 0, nullptr);
-    wgpuRenderPassEncoderSetVertexBuffer(pass, 0, quad_vbo_, 0, WGPU_WHOLE_SIZE);
-    wgpuRenderPassEncoderSetVertexBuffer(pass, 1, inst_vbo_, 0,
-                                         items_.size() * sizeof(mat::Instance));
-    wgpuRenderPassEncoderSetIndexBuffer(pass, quad_ibo_, WGPUIndexFormat_Uint16, 0,
-                                        WGPU_WHOLE_SIZE);
-    for (const Batch& b : batches_) {
-        wgpuRenderPassEncoderSetPipeline(pass, b.pipe);
-        wgpuRenderPassEncoderDrawIndexed(pass, 6, b.count, 0, 0, b.first);
-    }
-    return static_cast<uint32_t>(batches_.size());
-}
+uint32_t Scene::draw(WGPURenderPassEncoder pass) const { return quads_.draw(pass, runs_); }
 
 void Scene::shutdown() {
-    if (bg_) wgpuBindGroupRelease(bg_);
-    if (sampler_) wgpuSamplerRelease(sampler_);
-    if (aux_view_) wgpuTextureViewRelease(aux_view_);
+    quads_.shutdown();
     if (albedo_view_) wgpuTextureViewRelease(albedo_view_);
-    if (aux_) wgpuTextureRelease(aux_);
     if (albedo_) wgpuTextureRelease(albedo_);
-    if (vp_ubo_) wgpuBufferRelease(vp_ubo_);
-    if (inst_vbo_) wgpuBufferRelease(inst_vbo_);
-    if (quad_ibo_) wgpuBufferRelease(quad_ibo_);
-    if (quad_vbo_) wgpuBufferRelease(quad_vbo_);
-    bg_ = nullptr; sampler_ = nullptr; aux_view_ = nullptr; albedo_view_ = nullptr;
-    aux_ = nullptr; albedo_ = nullptr; vp_ubo_ = nullptr; inst_vbo_ = nullptr; inst_bytes_ = 0;
-    quad_ibo_ = nullptr; quad_vbo_ = nullptr;
+    albedo_view_ = nullptr;
+    albedo_ = nullptr;
+    materials_ = render::MaterialSet{};
+    first_material_ = render::NO_MATERIAL;
+    items_.clear();
+    params_.clear();
+    item_material_.clear();
+    runs_.clear();
 }
 
 } // namespace matgold

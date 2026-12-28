@@ -85,6 +85,7 @@ bool read_tileset(Map& map, const Doc& d, const json::Node& ts, Tileset& out, Le
         return false;
     out.count = static_cast<uint32_t>(g.count);
     out.flags.assign(out.count, std::nullopt);
+    out.tags.resize(out.count);
     level.visual.tilesets.push_back(tilemap::VisualTileset{img.guid, out.first_index, out.count,
                                                            static_cast<uint32_t>(g.columns),
                                                            static_cast<uint32_t>(g.margin),

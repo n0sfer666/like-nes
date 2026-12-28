@@ -1,7 +1,11 @@
 #pragma once
 #include <cstdint>
+#include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
+#include "map_format.hpp"
 #include "shape.hpp"
 
 // Тайловая сетка коллизии — ОТДЕЛЬНОЕ представление, а не тысячи тел (решение 3 спеки #16).
@@ -18,10 +22,7 @@
 // раскладывать.
 namespace framework::tilemap {
 
-// Свойства коллизии — БИТАМИ, а не перечислением: спека требует от тайла «сплошной, односторонний,
-// склон, метка триггера», и это набор, а не выбор, — односторонний склон с меткой урона законен.
-// Бит заводится вместе с механикой, которая его читает: бит без потребителя — это обещание
-// поведения, которого нет.
+// Флаги описывают геометрию. Именованные метки хранятся отдельно от плотного массива флагов.
 using TileFlags = uint16_t;
 constexpr TileFlags TILE_EMPTY = 0;
 constexpr TileFlags TILE_SOLID = 1u << 0;
@@ -50,18 +51,6 @@ constexpr TileFlags TILE_SLOPE_BITS = TILE_SLOPE | TILE_SLOPE_FLIP_X | TILE_SLOP
 // гипотенуза, а правило прихода сверху мерится верхом ТАЙЛА, и стоящий на нижней половине склона
 // оказался бы ниже него. Бит, который в половине случаев молча не держит, хуже отказа.
 constexpr TileFlags TILE_ONEWAY = 1u << 4;
-
-// Лестница/канат — МЕТКА РЕЖИМА ДВИЖЕНИЯ, а не геометрия (вертикаль 3, шаг D). Тайл ничего не
-// держит и ни во что не разворачивается: он говорит контроллеру, что здесь разрешено лазание.
-// Поэтому живёт он БЕЗ `TILE_SOLID` и невидим всякому запросу, чей фильтр спрашивает тело, — свип
-// персонажа проходит лестницу насквозь, а находит её отдельный запрос с `require = TILE_LADDER`.
-//
-// С телом бит сочетается ТОЛЬКО вместе с односторонностью (`solid oneway ladder` — верхняя
-// площадка лестницы, на которой стоят и сквозь которую влезают снизу), и разбор исходника
-// отвергает `solid ladder` без `oneway`: внутрь сплошного тайла залезть нечем, то есть бит остался
-// бы без единого потребителя, а карта читалась бы как лестница, которой нет. Со склоном не
-// сочетается вовсе: лазание мерится вертикалью, а у гипотенузы её нет.
-constexpr TileFlags TILE_LADDER = 1u << 5;
 
 // Диапазон тайлов, попавших в окно запроса. Полуинтервал по обеим осям и УЖЕ отсечён по карте,
 // поэтому вызывающий обходит его без единой проверки границ.
@@ -128,6 +117,12 @@ public:
     TileFlags at(int32_t x, int32_t y) const;
     bool solid_at(int32_t x, int32_t y) const { return (at(x, y) & TILE_SOLID) != 0; }
 
+    // Метки в лексикографическом порядке; за границами карты список пуст.
+    uint32_t tag_count(int32_t x, int32_t y) const;
+    // Строка заимствована из сетки. При недопустимом индексе возвращается пустая строка.
+    std::string_view tag_at(int32_t x, int32_t y, uint32_t index) const;
+    bool has_tag(int32_t x, int32_t y, std::string_view name) const;
+
     uint32_t width() const { return width_; }
     uint32_t height() const { return height_; }
     Vec2 origin() const { return origin_; }
@@ -147,7 +142,9 @@ public:
     void reset_counters() const { counters_.reset(); }
 
 private:
+    friend class TileMapTable;
     friend struct detail::TileQuerySeam;
+    std::span<const TileTagRecord> tag_records(int32_t x, int32_t y) const;
     void note_scanned(uint64_t scanned) const {
         counters_.scanned = scanned;
         ++counters_.queries;
@@ -159,6 +156,8 @@ private:
     uint32_t width_ = 0;
     uint32_t height_ = 0;
     std::vector<TileFlags> flags_;
+    std::vector<TileTagRecord> tags_;
+    std::string tag_strings_;
     mutable TileCounters counters_;
 };
 

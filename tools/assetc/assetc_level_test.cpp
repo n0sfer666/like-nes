@@ -96,7 +96,7 @@ void baked(const std::string& root) {
     if (bundle.size() >= sizeof(BundleHeader))
         std::memcpy(&hash, bundle.data() + offsetof(BundleHeader, bundle_hash), sizeof(hash));
     std::printf("  bundle_hash = 0x%016llx\n", static_cast<unsigned long long>(hash));
-    check(hash == 0x740cdb85a1f777eaull, "golden bundle_hash of the level manifest");
+    check(hash == 0x0d54a69c069c5cf6ull, "golden bundle_hash of the level manifest");
 }
 
 void refused(const std::string& root, const std::string& tmj, const std::string& text, const char* part,
@@ -119,6 +119,8 @@ void refusals(const std::string& root) {
     refused(root, tmj, "texture|city|pixel|art/city.png\nlevel|one|tiled|levels/one.tmj\n",
             "image 'levels/deco.png' is not a texture record; add a line such as texture|deco|pixel|levels/deco.png",
             "image without a texture record");
+    refused(root, tmj, with(MANIFEST, "art/sky.png", "art/sky.png|data").c_str(),
+            "image 'art/sky.png' is marked data and cannot be drawn as colour", "data texture as a level image");
     refused(root, with(tmj, "../art/tiles.tsj", "../art/Tiles.tsj"), MANIFEST, "spelled 'tiles.tsj'",
             "tileset path case checked on disk");
     refused(root, with(tmj, "../art/tiles.tsj", "../../tiles.tsj"), MANIFEST, "leaves the manifest directory",

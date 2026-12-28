@@ -1,0 +1,3 @@
+# scenario ticks fight-hash
+road 600 0x12fd667e60b9679f
+grab 360 0x015966884ff44c76

@@ -2,10 +2,8 @@
 
 English · [Русский](../../ru/guide/fonts-and-credits.md)
 
-The engine draws text with **bitmap fonts**. A glyph is a small grid of pixels that is either on
-or off, the bake packs all glyphs into one texture, and text becomes a list of quads like any other
-sprite. This page covers the font format, laying out and drawing text, and the credits screen of
-Neon Rumble, which is the first place the engine draws text.
+The engine draws text with **bitmap fonts**. The baker packs the glyphs into one texture.
+The game lays out the text and turns the glyph positions into quads.
 
 ## The font file
 
@@ -27,8 +25,7 @@ the lowest bit is the leftmost pixel:
 ```
 
 In the `1` above, row 9 is `31`, which is binary `11111`, so the bottom stroke is five pixels wide.
-That is the format of [monogram](https://datagoblin.itch.io/monogram) by Vinícius Menézio. Neon
-Rumble ships it unchanged.
+That is the format of [monogram](https://datagoblin.itch.io/monogram) by Vinícius Menézio. Use your font's own path and keep its license with the game.
 
 The bake refuses a file it would draw wrongly:
 
@@ -66,107 +63,15 @@ bigger instead of finding the problem by eye.
 
 ## The credits screen
 
-**F1** in the Neon Rumble window opens a screen over the level with the title `Credits · Титры`
-and the asset packs of the game, each with its author, license and URL. Each press turns a page,
-and the press after the last page closes the screen. The text comes from
-the `credits` table, which is baked from `credits.txt` (see [Asset licenses](asset-licenses.md)).
-The title is in two languages on purpose: it checks the Latin, the Cyrillic and the middle dot of
-the font in one line.
+The manifest stores credit entries in the `credits` table. Open it with
+`framework::core::CreditTable`. Each entry from `at(index)` carries the pack name, author,
+license, URL and attribution. Keep the bundle mapped while using the returned text.
 
-The game opens both tables from the bundle once, before the menu, which is drawn with the same font. It finds the font by name,
-checks that the atlas texture has the size the font row expects, and turns every pack into a block
-of text:
+Use `FontTable::find` to select a font and the texture GUID in its row to find the atlas.
+Check its dimensions against the row before drawing. For each page of credits, call
+`layout_text` and `text_quads`. Check `unknown` for missing glyphs and `dropped` for
+insufficient buffer capacity. The game decides how packs are arranged, what opens the screen,
+and when to change pages.
 
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-open -->
-```cpp
-bool Credits::open(const asset::BundleView& bundle) {
-    const uint8_t* data = nullptr;
-    size_t size = 0;
-    if (!read_table(bundle, "fonts", data, size) || !fonts.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: fonts table: does not open\n");
-        return false;
-    }
-    font = fonts.find(Credits::FONT);
-    if (font.row == nullptr) {
-        std::fprintf(stderr, "neon-rumble: no font %s in the fonts table\n", Credits::FONT);
-        return false;
-    }
-    const asset::LookupFault f = asset::raw_rgba8(bundle, font.row->texture_guid, atlas);
-    if (f != asset::LookupFault::Ok || atlas.width != font.row->page_w || atlas.height != font.row->page_h) {
-        std::fprintf(stderr, "neon-rumble: font atlas %016llx: %s\n",
-                     static_cast<unsigned long long>(font.row->texture_guid),
-                     f != asset::LookupFault::Ok ? asset::lookup_fault_name(f) : "size differs from the font page");
-        return false;
-    }
-    if (!read_table(bundle, "credits", data, size) || !table.open(data, size)) {
-        std::fprintf(stderr, "neon-rumble: credits table: does not open\n");
-        return false;
-    }
-    blocks = compose(table);
-    return true;
-}
-```
-<!-- /snippet -->
-
-A page holds as many whole packs as fit the height of the 384×216 play area under the title, so a
-pack never breaks between two pages:
-
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-pages -->
-```cpp
-void CreditsQuads::paginate(const Credits& credits, const Frame& f) {
-    first_.assign(1, 0);
-    const auto most = static_cast<uint32_t>(credits.blocks.size() > 0 ? credits.blocks.size() : 1);
-    char text[64];
-    title_text(text, most, most);
-    const int32_t title = static_cast<int32_t>(layout_text(credits.font, text, f.width, places_).lines) + 1;
-    const int32_t rows = f.line_px > 0 ? (f.bottom - f.top) / f.line_px - title : 0;
-    int32_t used = 0;
-    for (uint32_t i = 0; i < credits.blocks.size(); ++i) {
-        const auto lines = static_cast<int32_t>(layout_text(credits.font, credits.blocks[i], f.width, places_).lines);
-        if (used > 0 && used + lines > rows) {
-            first_.push_back(i);
-            used = 0;
-        }
-        used += lines + 1;
-    }
-}
-```
-<!-- /snippet -->
-
-Each frame it lays out the title with the page number `n/N` and then the packs of the page, scaled
-the same as the level. Only a pack taller than an empty page can still reach below the bottom
-margin; its glyphs there are not drawn and count as dropped:
-
-<!-- snippet: games/neon-rumble/src/rumble_credits.cpp#credits-layout -->
-```cpp
-void CreditsQuads::draw(const Credits& credits, std::string_view text, const Frame& f, TextPen& pen,
-                        Layers& layers, LayerStats& st, uint32_t font_texture, CreditStats& out) {
-    const TextStats t = layout_text(credits.font, text, f.width, places_);
-    uint32_t kept = 0;
-    for (uint32_t i = 0; i < t.placed; ++i)
-        if (pen.y + places_[i].y * static_cast<int32_t>(f.scale) + f.line_px <= f.bottom) places_[kept++] = places_[i];
-    const TextQuadStats q = text_quads(credits.font, {places_.data(), kept}, pen, quads_);
-    layers.append(st, {quads_.data(), q.quads}, font_texture);
-    out.lines += t.lines;
-    out.glyphs += t.placed;
-    out.unknown += t.unknown;
-    out.quads += q.quads;
-    out.dropped += t.dropped + (t.placed - kept) + q.dropped;
-    pen.y += static_cast<int32_t>(t.lines + 1) * f.line_px;
-    pen.rgba = BODY_RGBA;
-}
-```
-<!-- /snippet -->
-
-`--headless` lays out every page for a 960×540 window and prints the totals:
-
-```text
-neon-rumble: credits screen 960x540 scale 2: 5 pack(s), 2 page(s), 16 line(s), 558 glyph(s), 0 unknown, 560 quad(s), 0 dropped
-```
-
-`0 unknown` means every character of the credits has a glyph in the font, and `0 dropped` means
-every glyph reached the screen: none was lost to a full buffer or below the bottom margin.
-`check_sdk_game.sh` matches this line by a pattern: it requires `5 pack(s)`, `2 page(s)`,
-`0 unknown` and `0 dropped`, and leaves the line, glyph and quad counts free, because they move
-with any edit of the credits text. A new pack or one more page changes the pattern in the same
-commit.
+See [asset licenses](asset-licenses.md) for credits authoring. An older implementation is
+available in [the Neon Rumble source history](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/games/neon-rumble/src/rumble_credits.cpp).

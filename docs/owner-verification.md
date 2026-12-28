@@ -1,23 +1,18 @@
 # Owner verification: the gates a runner cannot close
 
-**26 of the 38 gates below are closed**, and each closed one carries the run that closed it, with the
-evidence. The other 12 stay here as the procedure, because each needs a machine a CI runner is not: a
-real desktop session, a real GPU driver, a real gamepad, a second box on the same network, a box that
-never built this tree.
+**28 of the 43 gates below are closed**, with their recorded results. The other 15 stay here with
+their original outcomes. Sections marked **Historical (SDK 0.1)** record checks on the removed
+samples. Sections marked **Deferred to Pilot (#29)** name checks to rerun with Pilot content.
+`make owner-check` lists the active SDK 0.2 checks.
 
-Which gate is which is **not prose kept in sync by hand**. Every section below carries a
-machine-readable `<!-- gate: open | what to do -->` or `<!-- gate: closed <date> -->` right under
-its heading, the table below is checked against those marks, the closing banner of a closed one is
-checked against its date, and `scripts/owner_check.sh` prints the open list — with the step, not
-just the address — by reading them instead of holding a copy. That check is `scripts/check_owner_gates.sh`; before it
-existed, the script called gate 9 of #17 open for four days after it closed, and never mentioned six
-of the open ones at all. A gate is re-run when a commit touches what it covers; the right-hand column
-names that surface.
+**SDK 0.2.** Run `make check` and the [SDK composition check](../.context/gates/sdk-composition.md).
+Use the [SDK guide](en/guide/sdk-and-your-game.md) to prepare the desktop and mobile prefixes.
+The original game procedures and evidence are available in the
+[SDK 0.1 verification record](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md).
 
-Since B7e of spec #25, Neon Rumble opens on a menu, not on the street: every later gate that starts
-`neon_rumble` has an Enter step right after the command, and §32 is the gate of the menu itself. The
-ones closed before it (§18, §20, §21) keep their steps as they were run; re-running one, press Enter on
-`level level1` right after the command — what the step says after it is then what you see.
+**По-русски.** Разделы **Historical (SDK 0.1)** хранят результаты старых стендов. Проверки
+**Deferred to Pilot (#29)** перенесены на материалы Pilot. Текущие команды приведены
+в [шпаргалке владельца](owner-setup.txt) и [руководстве SDK](ru/guide/sdk-and-your-game.md).
 
 | Gate | Spec | Where | Closed | Re-run when a commit touches |
 |---|---|---|---|---|
@@ -25,14 +20,14 @@ ones closed before it (§18, §20, §21) keep their steps as they were run; re-r
 | End-to-end: clone → build → editor → edit game code → change visible | [#13](../.context/specs/2026-07-26-desktop-dev-parity.md) 8 | Linux **and** Windows | 2026-08-05/06 | build loop, watcher, hot-reload, `win-dev.bat` |
 | Live input: pad passport, profile, runtime rebind, unplug mid-session | [#14](../.context/specs/2026-07-26-framework-input.md) 8 | Linux **and** Windows | 2026-08-07 | `engine/input` backends, presets, profiles |
 | Physics frame cost against a real frame budget | [#15](../.context/specs/2026-07-26-physics-core.md) 8 | Linux **and** Windows | 2026-08-22 | `engine/framework/physics`, load scenes, solver iterations |
-| A target-size level costs a small one's tick, and that tick fits a frame | [#16](../.context/specs/2026-07-26-character-tilemap.md) 7 | Linux **and** Windows | 2026-09-01 | `engine/framework/character`, `engine/framework/tilemap`, query window |
-| The platformer sample plays: slope, one-way, moving platform, and it feels responsive | [#16](../.context/specs/2026-07-26-character-tilemap.md) 8 | **all three** | 2026-08-30, re-closed with artefacts 2026-09-01 | `engine/framework/character`, `engine/framework/tilemap`, `example_ugly_game/platformer_*` |
+| A target-size level costs a small one's tick, and that tick fits a frame | [#16](../.context/specs/2026-07-26-character-tilemap.md) 7 | Linux **and** Windows | 2026-09-01 | `games/kits/platformer`, `engine/framework/character`, `engine/framework/tilemap`, query window |
+| The platformer sample plays: slope, one-way, moving platform, and it feels responsive | [#16](../.context/specs/2026-07-26-character-tilemap.md) 8 | **all three** | 2026-08-30, re-closed with artefacts 2026-09-01 | `games/kits/platformer`, `engine/framework/character`, `engine/framework/tilemap`, `example_ugly_game/platformer_*` |
 | The samples look the same after being moved onto the graphics framework | [#17](../.context/specs/2026-07-26-graphics-framework.md) 9 | **any one** | 2026-09-02 | `example_ugly_game/platformer_view.*`, `example_ugly_game/fx*`, `example_ugly_game/sprite_out.*`, `engine/framework/graphics` |
 | The reference frame holds against a real GPU driver, not a software rasteriser | [#17](../.context/specs/2026-07-26-graphics-framework.md) 2 | **all three** (a real AMD/NVIDIA/Intel driver each) | — | `engine/render/*`, `example_ugly_game/golden/scene_960x540.png`, shader sources |
 | The effect library draws all three effects, and they are what the material says | [#18](../.context/specs/2026-07-26-materials-shaders.md) 1 | **macOS** (the reference is pinned on Metal) | 2026-10-03 | `engine/material/library/*`, `engine/material/cache.cpp`, `engine/render/material_*` |
 | The sample game plays with library materials, and the effects land where they should | [#18](../.context/specs/2026-07-26-materials-shaders.md) 9 | **any one** with a screen | 2026-10-03 | `engine/material/library/*`, `example_ugly_game/material_fx.*`, `example_ugly_game/assets/library.bundle` |
 | A shader edit lands without a restart, and a broken one leaves the picture alone | [#18](../.context/specs/2026-07-26-materials-shaders.md) 3 | **any one** with a screen | 2026-10-03 | `engine/material/hot_reload.cpp`, `engine/material/reload.cpp`, `tools/ide/editor/material_panel*`, `example_ugly_game/material_fx.*` |
-| Five lights out of a table light the scene, and the light is where the data says | [#18](../.context/specs/2026-07-26-materials-shaders.md) 7 | **macOS** (the reference is pinned on Metal) | — | `engine/light/*`, `engine/render/light_*`, `engine/render/shaders_light.cpp` |
+| Five lights out of a table light the scene, and the light is where the data says | [#18](../.context/specs/2026-07-26-materials-shaders.md) 7 | **macOS** (the reference is pinned on Metal) | 2026-11-10 | `engine/light/*`, `engine/render/light_*`, `engine/render/shaders_light.cpp` |
 | The network frame — rollback, recording and socket — fits a real frame budget | [#22](../.context/specs/2026-09-02-deterministic-net.md) 8 | **the slowest machine you own** | 2026-10-04 | `engine/net/*`, `engine/framework/rollback/*`, `example_ugly_game/platformer_peer*` |
 | A live session between two machines: one input, one state over a real wire (windows still missing) | [#22](../.context/specs/2026-09-02-deterministic-net.md) 9 | **two machines on one network** | — | `engine/net/*`, `engine/framework/rollback/*`, `example_ugly_game/platformer_peer*` |
 | An engine package built here runs on a box that never saw this source tree | [#20](../.context/specs/2026-07-26-release-installers.md) 1 | **all three**, each a box that never built this tree | — | `cmake/install_engine.cmake`, `scripts/release*.sh`, `packaging/` |
@@ -42,27 +37,35 @@ ones closed before it (§18, §20, §21) keep their steps as they were run; re-r
 | Level 1 survives a save in a real Tiled and bakes to the same bytes | [#24](../.context/specs/2026-10-01-content-pipeline.md) 3 | **any one** with Tiled 1.10+ | 2026-10-03/04 | `games/neon-rumble/levels/*`, `engine/framework/tilemap/tiled/*`, `tools/assetc/level_source.*` |
 | Boxes and an event drawn in a real Aseprite 1.3 reach the clip table | [#24](../.context/specs/2026-10-01-content-pipeline.md) 3 | **any one** with Aseprite 1.3+ | — | `engine/framework/graphics/aseprite_*`, `engine/framework/graphics/clip_*`, `tools/assetc/bakers_clips.cpp` |
 | The street of Neon Rumble on a real screen: parallax, signs, 21:9 and 4:3, the credits, a fresh Tiled save | [#24](../.context/specs/2026-10-01-content-pipeline.md) 7 | **any one** with Tiled 1.10+ | 2026-10-07 | `games/neon-rumble/levels/*`, `games/neon-rumble/src/rumble_credits.*`, `engine/framework/graphics/viewport_fit.*`, `engine/framework/graphics/text_*` |
-| Three Puffolotti fighters walk level 1 in depth, the nearer one on top, and their style sits in the street | [#25](../.context/specs/2026-10-05-brawl-framework.md) 1 | **any one** with a screen and a keyboard | 2026-10-06 | `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_roster_quads.*`, `engine/framework/brawl/*` |
-| Banderas jabs, kicks and jump-kicks the dummy Adler, strikes pass through the ally Rainbird, F3 shows the hit frames and the depth bands | [#25](../.context/specs/2026-10-05-brawl-framework.md) 2 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_kinds.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_depth_overlay.*`, `engine/framework/brawl/hit_*` |
-| Adler, jump-kicked, falls, lies and gets up with his feet on his shadow; nothing hits him while he is down or rising | [#25](../.context/specs/2026-10-05-brawl-framework.md) 3 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/assets/puffolotti/*.json`, `engine/framework/brawl/body_react.*`, `engine/framework/brawl/body_clip.*` |
-| Banderas's J chains jab, jab and cross on a hit and starts over on a miss; a key pressed during a strike waits for it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 4 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/assets/puffolotti/*.json`, `engine/framework/brawl/body_chain.*`, `engine/framework/brawl/strike_queue.*`, `engine/framework/brawl/archetype_chain.*`, `engine/framework/brawl/fighter_chain.*`, `engine/framework/brawl/brawl_step.cpp`, `engine/framework/brawl/body_clip.*` |
-| Banderas runs on a double tap, L on the run is a kick that rolls on into Adler; the run ends on release, reversal, strike or hurt | [#25](../.context/specs/2026-10-05-brawl-framework.md) 5 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_brawl.cpp`, `engine/framework/brawl/body_run.*`, `engine/framework/brawl/run_state.hpp`, `engine/framework/brawl/fighter_move_parse.*`, `engine/framework/brawl/brawl_step.cpp`, `engine/framework/brawl/body_clip.*` |
-| Banderas holds a block on I and leaves it on the release; O rolls him forward through Adler, and nothing stops the roll | [#25](../.context/specs/2026-10-05-brawl-framework.md) 6 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `engine/framework/brawl/body_guard.*`, `engine/framework/brawl/body_react.*`, `engine/framework/brawl/hit_apply.cpp`, `engine/framework/brawl/brawl_step.cpp`, `engine/framework/brawl/body_clip.*` |
-| Banderas grabs Adler on H and throws him; Adler flies, lies and rises, and the jump kick hits him lying | [#25](../.context/specs/2026-10-05-brawl-framework.md) 7 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `engine/framework/brawl/hit_grab.*`, `engine/framework/brawl/hit_collect.cpp`, `engine/framework/brawl/hit_apply.cpp`, `engine/framework/brawl/body_react.*`, `engine/framework/brawl/body_clip.*` |
-| Banderas goes through all of B3 in one fight with Adler — chain, jump kick, the hit on the ground, roll, block, grab, then every key again — and no pose sticks and no key dies | [#25](../.context/specs/2026-10-05-brawl-framework.md) 8 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_brawl*`, `engine/framework/brawl/*` |
+| Three Puffolotti fighters walk level 1 in depth, the nearer one on top, and their style sits in the street | [#25](../.context/specs/2026-10-05-brawl-framework.md) 1 | **any one** with a screen and a keyboard | 2026-10-06 | `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_roster_quads.*`, `games/neon-rumble/sim/*` |
+| Banderas jabs, kicks and jump-kicks the dummy Adler, strikes pass through the ally Rainbird, F3 shows the hit frames and the depth bands | [#25](../.context/specs/2026-10-05-brawl-framework.md) 2 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_kinds.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/src/rumble_depth_overlay.*`, `games/neon-rumble/sim/hit_*`, `engine/framework/hits/*` |
+| Adler, jump-kicked, falls, lies and gets up with his feet on his shadow; nothing hits him while he is down or rising | [#25](../.context/specs/2026-10-05-brawl-framework.md) 3 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/assets/puffolotti/*.json`, `games/neon-rumble/sim/body_react.*`, `games/neon-rumble/sim/body_clip.*` |
+| Banderas's J chains jab, jab and cross on a hit and starts over on a miss; a key pressed during a strike waits for it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 4 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/assets/puffolotti/*.json`, `games/neon-rumble/sim/body_chain.*`, `engine/framework/input/action_buffer.*`, `games/neon-rumble/sim/archetype_chain.*`, `games/neon-rumble/sim/fighter_chain.*`, `games/neon-rumble/sim/brawl_step.cpp`, `games/neon-rumble/sim/body_clip.*`, `engine/framework/hits/*` |
+| Banderas runs on a double tap, L on the run is a kick that rolls on into Adler; the run ends on release, reversal, strike or hurt | [#25](../.context/specs/2026-10-05-brawl-framework.md) 5 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_brawl.cpp`, `games/neon-rumble/sim/body_run.*`, `games/neon-rumble/sim/run_state.hpp`, `games/neon-rumble/sim/fighter_move_parse.*`, `games/neon-rumble/sim/brawl_step.cpp`, `games/neon-rumble/sim/body_clip.*` |
+| Banderas holds a block on I and leaves it on the release; O rolls him forward through Adler, and nothing stops the roll | [#25](../.context/specs/2026-10-05-brawl-framework.md) 6 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/body_guard.*`, `games/neon-rumble/sim/body_react.*`, `games/neon-rumble/sim/hit_apply.cpp`, `games/neon-rumble/sim/brawl_step.cpp`, `games/neon-rumble/sim/body_clip.*`, `engine/framework/input/flick.*` |
+| Banderas grabs Adler on H and throws him; Adler flies, lies and rises, and the jump kick hits him lying | [#25](../.context/specs/2026-10-05-brawl-framework.md) 7 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/hit_grab.*`, `games/neon-rumble/sim/hit_collect.cpp`, `games/neon-rumble/sim/hit_apply.cpp`, `games/neon-rumble/sim/body_react.*`, `games/neon-rumble/sim/body_clip.*` |
+| Banderas goes through all of B3 in one fight with Adler — chain, jump kick, the hit on the ground, roll, block, grab, then every key again — and no pose sticks and no key dies | [#25](../.context/specs/2026-10-05-brawl-framework.md) 8 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/fighters/*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/sim/*`, `engine/framework/input/flick.*`, `engine/framework/input/action_buffer.*`, `engine/framework/hits/*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Two players on two devices: a pad or a key joins, the banner asks, a pulled pad pauses and comes back, each leaves on his own key | [#25](../.context/specs/2026-10-05-brawl-framework.md) 9 | **all three**, with two pads and a keyboard with a numpad | — | `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/src/rumble_banner.*`, `engine/framework/input/lobby*`, `engine/input/source_*` |
-| AI Adlers hold a ring around Banderas and only the one with the token closes in; a knock-out puts Banderas back inside the view, a cleared wave is followed by the next one | [#25](../.context/specs/2026-10-05-brawl-framework.md) 10 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/src/rumble_brain.*`, `games/neon-rumble/src/rumble_brawl*`, `engine/framework/ai/*` |
-| The stage camera follows Banderas along a street of three screens and stops at its ends; an arena locks it, waves stand up on the spawn points of the level, a two-player wave is skipped for one player, the release lets the camera go | [#25](../.context/specs/2026-10-05-brawl-framework.md) 11 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_wave*`, `engine/framework/brawl/stage_*`, `engine/framework/brawl/wave_step.*`, `engine/framework/brawl/level_clamp.*` |
+| AI Adlers hold a ring around Banderas and only the one with the token closes in; a knock-out puts Banderas back inside the view, a cleared wave is followed by the next one | [#25](../.context/specs/2026-10-05-brawl-framework.md) 10 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/src/rumble_brain.*`, `games/neon-rumble/src/rumble_brawl*`, `games/neon-rumble/sim/*` |
+| The stage camera follows Banderas along a street of three screens and stops at its ends; an arena locks it, waves stand up on the spawn points of the level, a two-player wave is skipped for one player, the release lets the camera go | [#25](../.context/specs/2026-10-05-brawl-framework.md) 11 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/sim/stage_*`, `games/neon-rumble/sim/wave_step.*`, `games/neon-rumble/sim/level_clamp.*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Neon Rumble opens on a menu: arrows and Enter pick the level, the wave or the credits, Esc leaves the level for the menu, a level that does not load is a red line over the items | [#25](../.context/specs/2026-10-05-brawl-framework.md) 12 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/src/rumble_flow.*`, `games/neon-rumble/src/rumble_menu*`, `games/neon-rumble/src/rumble_window.*`, `games/neon-rumble/src/rumble_keys.*`, `engine/framework/scene/scene_stack.*` |
-| Past the street, after the last arena, Banderas runs on the tiles of a platform section: a belt carries him, a lift takes him up to a ledge he jumps through from below, H in the air takes a rope he swings on | [#25](../.context/specs/2026-10-05-brawl-framework.md) 13 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_stage_quads.*`, `games/neon-rumble/src/rumble_controls.*`, `engine/framework/brawl/rope_*`, `engine/framework/brawl/stage_movers.*` |
-| The resim bench on the weakest phone: an 8-tick rollback every frame at the umbrella budget, and the scenario hashes of CI on the phone | [#25](../.context/specs/2026-10-05-brawl-framework.md) 14 | **the slowest phone you own**, iOS or Android | — | `engine/framework/ai/*`, `engine/framework/brawl/*`, `engine/framework/rollback/*`, `platform/mobile/bench_game.cpp`, `platform/ios/view.mm`, `platform/android/native_main.cpp`, `platform/mobile/resim_bench.cmake`, `scripts/mobile_bench.sh` |
-| Two players in hotseat go through level 1 of `--wave`: both arenas with their two-player waves, a knock-out of each back on the checkpoint, the platform section with the belt, and P2 leaving and joining again inside it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 15 | **any one** with a screen, a keyboard with a numpad and, if you have one, a pad | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_wave*`, `engine/framework/brawl/seat_*`, `engine/framework/brawl/section_*`, `engine/framework/brawl/stage_*`, `engine/framework/brawl/wave_*` |
+| Past the street, after the last arena, Banderas runs on the tiles of a platform section: a belt carries him, a lift takes him up to a ledge he jumps through from below, H in the air takes a rope he swings on | [#25](../.context/specs/2026-10-05-brawl-framework.md) 13 | **any one** with a screen and a keyboard | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_stage_quads.*`, `games/neon-rumble/src/rumble_controls.*`, `games/neon-rumble/sim/rope_*`, `engine/framework/physics/pendulum.*`, `games/neon-rumble/sim/stage_movers.*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*`, `engine/framework/character/slide.hpp` |
+| The resim bench on the weakest phone: an 8-tick rollback every frame at the umbrella budget, and the scenario hashes of CI on the phone | [#25](../.context/specs/2026-10-05-brawl-framework.md) 14 | **the slowest phone you own**, iOS or Android | — | `games/neon-rumble/sim/*`, `games/neon-rumble/sim/*`, `engine/framework/input/action_buffer.*`, `engine/framework/rollback/*`, `games/neon-rumble/src/rumble_mobile.cpp`, `games/neon-rumble/src/rumble_bench.*`, `platform/mobile/mobile_host.hpp`, `platform/ios/host.mm`, `platform/android/android_host.cpp`, `platform/ios/view.mm`, `platform/android/native_main.cpp`, `platform/mobile/resim_bench.cmake`, `scripts/mobile_bench.sh`, `engine/framework/hits/*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
+| Two players in hotseat go through level 1 of `--wave`: both arenas with their two-player waves, a knock-out of each back on the checkpoint, the platform section with the belt, and P2 leaving and joining again inside it | [#25](../.context/specs/2026-10-05-brawl-framework.md) 15 | **any one** with a screen, a keyboard with a numpad and, if you have one, a pad | 2026-10-20 | `games/neon-rumble/levels/level1.tmj`, `games/neon-rumble/src/rumble_hotseat.*`, `games/neon-rumble/src/rumble_platform.*`, `games/neon-rumble/src/rumble_wave*`, `games/neon-rumble/sim/seat_*`, `games/neon-rumble/sim/section_*`, `games/neon-rumble/sim/stage_*`, `games/neon-rumble/sim/wave_*`, `engine/framework/kinematic/*`, `engine/framework/graphics/camera_autoscroll.*` |
 | Neon Rumble on a real Android phone, built against the mobile SDK prefix: it starts, Home and back re-attach the surface to the same fight, and it is the desktop's fight | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 1 | **an Android phone**, Android 10 or newer | — | `platform/android/*`, `platform/mobile/*`, `games/neon-rumble/src/rumble_mobile.*`, `games/neon-rumble/src/rumble_demo.*`, `cmake/like_nes_mobile_app.cmake`, `scripts/android_rumble.sh` |
-| The pilot art goes through its own package: one style, the monk at 96 px and the bandit at 104 px in one cell each, three bandit palettes by ramps only, one background screen tiling by x | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 1 | **any one** with Aseprite 1.3 | — | `docs/art/*` |
+| The pilot art goes through its own package: one style, the monk at 96 px and the bandit at 104 px in one cell each, three bandit palettes by ramps only, one background screen tiling by x | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 1 | **any one** with Pixelorama 1.2.3 and ChatGPT Images | 2026-11-16 (macOS, §37) | `docs/art/*` |
+| The five touch buttons are reachable while walking level 1 with both thumbs, in both landscapes, and no hold survives rotation or backgrounding | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 2 | **a physical phone** with interactive Neon Rumble | — | `games/neon-rumble/controls/touch.txt`, `games/neon-rumble/src/rumble_touch*`, `games/neon-rumble/src/rumble_mobile*`, `platform/ios/*`, `platform/android/*` |
+| Neon Rumble measures less than 1% lost 60 Hz intervals with music, the menu and touch, and saves the sample when sent to the background | [#26](../.context/specs/2026-10-15-ui-mobile-saves-music.md) 3 | **the slowest physical phone** with the Release stand | — | `games/neon-rumble/src/rumble_frame_*`, `games/neon-rumble/src/rumble_mobile*`, `games/neon-rumble/bench/*`, `scripts/frame_stats_verdict.py` |
+| Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay | [#27](../.context/specs/2026-11-06-network-coop.md) 1 | **two physical peers**, NAT64 and a UDP VPS | — | `engine/net/*`, `engine/platform/platform_net*`, `platform/android/DiscoveryBridge.java`, `games/neon-rumble/src/rumble_net*`, `tools/relay/*` |
+| Pilot #29 scaffold has a readable jump and chain, keyboard and pad hotseat, and a throw affects one enemy | [#29](../.context/specs/2026-10-19-pilot-game-tuning.md) 2 | **any desktop** with a screen, keyboard and pad | — | `games/pilot/src/*`, `games/pilot/tuning/*` |
+| The load scene of #30 holds 60 frames per second on an Intel UHD 620, and its GPU price list is recorded with the name of the card | [#30](../.context/specs/2026-12-26-shapes.md) 9 | **the laptop with the UHD 620**, Windows **and** Linux | — | `engine/render/load/*`, `engine/render/quad_*`, `engine/render/light_pass.*` |
 
-The last to close were twelve gates of #25 (§22–§28, §30–§33, §35), on 2026-10-20 on macOS: the
-owner had passed their windows by eye on 2026-10-19, and `make owner` added the machine half — 17
-scenarios against the headless run and their own expect and absent lines, with a frame sheet.
+The pilot art (§37) closed on 2026-11-16. The owner accepted the road and confirmed the
+horizontal joins in Pixelorama Tile Mode. The lit frame (§12) closed on 2026-11-10 on macOS after moving the blue fill outside the disc and
+capturing a new Metal reference. Before it, twelve gates of #25 (§22–§28, §30–§33, §35) closed
+on 2026-10-20 on macOS. The owner had passed their windows by eye on 2026-10-19, and `make owner`
+added the machine half, with 17 scenarios against the headless run, their expect and absent lines
+and a frame sheet.
 Before them, the street of Neon Rumble (§20) closed on 2026-10-07 on macOS: the window was run
 the day before, and what it lacked was the save itself, now on record with its mtimes and an empty
 diff. Before it, the first gate of #25 (§21) closed on 2026-10-06 on macOS: the first run put the
@@ -110,157 +113,21 @@ thing as a copy-paste sheet for a freshly installed Windows, Fedora/Nobara or Ar
 
 ## 0. The automated half
 
-```sh
-bash scripts/owner_check.sh
-```
-
-On Windows, `scripts\win-dev.bat check` does the whole thing from any shell — it sets up the x64
-environment itself and hands the script to git-bash. The paragraph below is what it automates, and
-why it exists.
-
-**On Windows the shell is the whole question.** The script needs two things at once: `cl.exe`,
-which only a developer prompt puts on `PATH`, and a POSIX shell, which `cmd` is not. Of the
-developer prompts take the one named *x64 Native Tools Command Prompt for VS*: the plain *Developer
-Command Prompt* and *Developer PowerShell* default to the 32-bit toolchain (`bin\Hostx86\x86\cl.exe`
-in the paths), and this tree is 64-bit only — configure stops on a guard in the root
-`CMakeLists.txt` saying so. Git for Windows ships the POSIX shell, so call it from inside that
-prompt — it inherits the vcvars environment:
-
-```bat
-cd path\to\like-nes
-"C:\Program Files\Git\bin\bash.exe" scripts/owner_check.sh
-```
-
-Starting from Git Bash instead does *not* work: that shell never ran `vcvars64.bat`, CMake finds no
-compiler, and the build gate fails for a reason that has nothing to do with this machine.
-
-Python is the other Windows trap: `python3` there is usually the Microsoft Store stub, which opens
-the store and exits without running anything. The script tries `python3`, `python` and `py` and
-takes the first that actually executes — the passport line prints which one, or `НЕ НАЙДЕН`, and a
-missing interpreter fails the linter stage loudly instead of skipping it. Install Python from
-python.org and reopen the shell if you see that.
-
-**Defender is the third Windows trap, and it does not look like one.** Confirmed on the owner's
-machine, 2026-08-12: real-time protection refused to execute freshly built, unsigned binaries —
-"не удалось проверить подлинность издателя" — and seven of the eight test targets never ran at
-all. The shell returned 126 (found, exec denied), the stage printed the same word `FAIL` it prints
-for a target that ran and disagreed, and the report read as eight red tests on Windows. It was
-zero: that machine had said nothing about seven of them. The script now prints `BLOCKED` with the
-exit code for that case and counts it separately in the verdict, so `FAIL` again means what it
-says. Before a Windows run, exclude the tree from real-time scanning — PowerShell as
-Administrator, once per machine:
-
-```powershell
-Add-MpPreference -ExclusionPath 'C:\path\to\like-nes'
-```
-
-126 is exec denied, 127 is not found — the latter usually means a DLL next to the `.exe` went
-missing, which is a real finding and not a Defender one.
-
-**The exclusion is not always the answer, and 2026-09-01 found the second mechanism.** On that run
-the tree was already excluded — `Get-MpPreference` listed it — and a subset of freshly built
-binaries still came back 126. Run one through `cmd` instead of the shell and Windows names the real
-blocker: *"blocked by the Device Guard policy of your organisation"*. That is **Smart App Control**,
-user-mode code integrity judged against a reputation service, and it has nothing to do with the
-antivirus exclusion list. It blocks *some* unsigned binaries and not others — on that machine
-`determinism_test.exe` ran and `audio_golden.exe` did not, same build, identical permissions — so
-the symptom reads as a flaky gate rather than as a policy, which is why it is written down here.
-
-```powershell
-Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' |
-  Select-Object VerifiedAndReputablePolicyState   # 0 off, 1 enforcing, 2 evaluation
-```
-
-Turning it off is Settings → Privacy & security → Windows Security → App & browser control → Smart
-App Control. **That switch is one-way** — Windows cannot re-enable it without reinstalling the OS —
-so it is the owner's call, and nothing in this repository touches it. Left on, the targets it
-refuses stay `BLOCKED`, which is the honest verdict: the machine has said nothing about them.
-
-It writes `build/owner-report-<os>.txt`: machine passport (OS, distro, compiler CMake actually used,
-session type, Vulkan device, input nodes), the build gate, the workflow linter, every self-contained
-test in the tree, and three timed runs of the edit→build→hot-reload loop. Tests that need paths to
-plugins or bundles are skipped by name and say so — CI runs those with arguments on all three OS.
-
-Green means only that this machine agrees with the runners. The six gates below are what the
-runners never saw.
-
-**A red build gate here is a finding, not a chore.** The runners are `ubuntu-latest`, and a rolling
-desktop distro — Nobara/Fedora especially — carries a newer GCC than they do. New GCC releases add
-diagnostics, this tree builds with `-Wall -Wextra -Werror`, and a warning nobody on CI can see stops
-the build here. That is exactly the value of running the gate on a second Linux: send the compiler
-line and the diagnostic instead of silencing it. To collect **all** of them in one pass rather than
-the first one:
+From this checkout, run the strict build and tree checks, then the owner report:
 
 ```sh
-cmake -S . -B build-warn -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIKE_NES_WERROR=OFF
-cmake --build build-warn 2>&1 | grep -n 'warning:'
+make check
+make owner-check
 ```
 
-Use a separate build directory, as above. A tree configured with `LIKE_NES_WERROR=OFF` would keep
-the gate green by not enforcing anything, so `build_check.sh` puts the flag back to `ON` and
-rebuilds when it finds it off — pointing it at `build-warn` costs you that rebuild for nothing.
+On Windows use the x64 Visual Studio environment and `scripts\win-dev.bat check`. The report
+collects the compiler, operating system and local test results. A blocked executable or a missing
+tool leaves its step open. To exercise the installed SDK separately, install it into an empty
+prefix and follow the [SDK composition check](../.context/gates/sdk-composition.md).
 
-### The window half of Neon Rumble by script — `make owner`
-
-```sh
-make owner                      # Windows: scripts\win-dev.bat owner
-make owner ARGS=--no-push       # keep the report on this machine; Windows takes one flag:
-                                # scripts\win-dev.bat owner --no-push
-```
-
-It builds the SDK and the game (`check_sdk_game.sh --keep`; `--no-build` skips it), then opens the
-game window once per scenario in `games/neon-rumble/owner/*.keys`. The scenario presses the keys at
-fixed scene ticks; the keyboard and the pads are cut off for the run and the window closes itself.
-Each scenario is judged by machine — the hit/react/seat lines and the brawl hash against a
-`--headless` run of the same length, plus the scenario's own `! expect` and `! absent` lines — and
-leaves PNG frames at the ticks it names. On Linux run it once from an X11 session and once from a
-Wayland one: the run name carries the session type.
-
-Expected output, line by line:
-
-```
-owner-run: <yymmdd-hhmmss>-<os> at <sha>, report in build-owner-run/<run>
-owner-run: build - bash scripts/check_sdk_game.sh --keep, log in build-owner-run/<run>/build.log
-PASS  b3-fight (gates 22 23 24 25 26 27 28)
-PASS  g22-strikes (gates 22)
-PASS  g23-fall (gates 23)
-PASS  g24-chain (gates 24)
-PASS  g25-run (gates 25)
-PASS  g26-block-roll (gates 26)
-PASS  g27-grab (gates 27)
-PASS  g28-one-fight (gates 28)
-PASS  g30-wave (gates 30)
-PASS  g31-stage (gates 31)
-PASS  g32-keep (gates 32)
-PASS  g32-menu (gates 32)
-PASS  g32-nope (gates 32)
-PASS  g32-wave (gates 32)
-PASS  g33-section (gates 33)
-PASS  g35-hotseat (gates 35)
-PASS  g35-street (gates 35)
-owner-run: frame sheet build-owner-run/<run>/index.html
-owner-run: pushed <sha> to refs/owner-runs/main, folder <run>
-owner-run: open gates - what the run judges, then what is left by hand:
-  #<spec> гейт <N> ОТКРЫТ — <what to do> (§<N> руководства)
-owner-run: PASS
-```
-
-The report is committed to the ref `refs/owner-runs/main` of the repository, not to a branch: a
-push to any branch starts CI on three OSes, and a report is not code. Nothing has to be sent by
-hand; to look at it from another machine, `git fetch origin refs/owner-runs/main` and
-`git show FETCH_HEAD --stat`.
-
-**`PASS` does not close a gate.** The machine half says the window plays the fight the headless run
-plays, tick for tick; the frame sheet is the other half. Open `index.html` in a browser and read
-every frame against the line under it — that line names the section and what the frame must show.
-The list under `open gates` is every open gate with what is left of it by hand — pads, two people,
-a second machine — and a `scenarios drive §…` line names the open ones a scenario has walked part
-of. Every gate the scenarios cover (§22–§28, §30–§33, §35) closed on 2026-10-20, so that line is
-absent now and the run is their regression check: a `FAIL` names the gate whose closing it
-contradicts, and a commit touching its right-hand column is a reason to run `make owner` again.
-A `FAIL` prints the mismatch under the scenario: the line that differs, the expected line that
-never came, the line that must not be there, the frame the window did not write, or the window that
-did not reach the scenario's `quit` within its frame cap.
+The music RT check `audio_music_rt_test` covers Release and Debug. It measures callbacks with
+both mixer backends and tests worker lifetime. The live phone frame budget belongs to Pilot.
+The [setup sheet](owner-setup.txt) lists the current local and manual commands.
 
 ## 1. Gate 6 of #13 — X11 and Wayland (Linux)
 
@@ -392,61 +259,17 @@ anv and lavapipe together, so there is no per-vendor package to hunt for).
 > **Closed 2026-08-05/06** on commit `0e4294c`: Linux (Nobara 44, GCC) and Windows (MSVC 14.44),
 > both PASS, dR=+89.705 against a +4 threshold, sim-golden intact. Kept as the procedure.
 
-> **Re-run of the Linux half, 2026-10-03** on commit `a0f5894`, same Nobara box, gcc 16.2.1 — and
-> the first attempt came back **FAIL (failures: 2)**, on the script rather than on the engine. The
-> clear colour had left `draw.cpp` on 2026-08-31 (`b1dd1c7` folded the two copies of `begin_clear`
-> into `batch.cpp` and made the colour the caller's argument), so step 4 patched a file that no
-> longer holds it: `dR=+0.000 dG=+0.000 dB=+0.000`, two identical frames. **The gate caught its own
-> rot** because step 4 asserts that the edit *applied* and not merely that it was asked for — the
-> run without that assertion would have printed PASS over an unchanged frame for a month. Fixed in
-> the same commit as this note: the patch now targets `example_ugly_game/demo.cpp` (the `--demo`
-> offscreen path the gate actually renders), the "is the constant still where we think it is" check
-> moved **ahead of** the build — a cold clone build is a quarter of an hour on this machine, and
-> learning of a miss at the end of it costs half an hour for one answer — and the by-hand route in
-> `docs/owner-setup.txt` point H now names `live.cpp`, which is the copy the window draws.
->
-> The re-run on the fix is **PASS, failures: 0**, and it reproduces the closing numbers of
-> 2026-08-05/06 to the third decimal, a month and a compiler version later:
-> `7.466 7.552 23.086` → `97.171 7.552 15.285`, `dR=+89.705 dG=+0.000 dB=-7.801` against the +4
-> threshold, sim-golden `0x32a094e89eacf2f2` unmoved in the same run. Evidence:
-> `build/owner-artifacts-linux/g2-gate8-report-linux.txt` and `g2-gate8-e2e.log`, with the failing
-> first attempt kept beside them as `g2-gate8-e2e-stale.log`. The gate keeps its 2026-08-05/06 date.
-
-The editor has no Play/Build buttons yet: spawning and the build loop are their own targets
-(`play_spawn_test`, `build_loop_test`), and the mechanism is what `owner_check.sh` already timed on
-this machine. What is left is the chain end to end — an edit reaching pixels — and that whole chain
-is one command:
+Run the end-to-end module test from the current build:
 
 ```sh
-bash scripts/gate8_e2e.sh
+cmake --build build --target build_loop_test
+./build/build_loop_test
 ```
 
-It clones this repository into `build/gate8/clone`, builds it from scratch, renders frames, patches
-the clear colour in `example_ugly_game/demo.cpp` (`{0.02, 0.02, 0.07}` → `{0.25, 0.02, 0.05}`),
-rebuilds, renders again, and then **measures** the two frames instead of asking you to look: the
-mean red channel has to rise and to outrun green and blue, because "the frame changed" would also
-be true of any render jitter. The sim hash has to stay `0x32a094e89eacf2f2` in the same run — the
-constant is render-side on purpose, and a gate that only proved visibility would pass a broken
-gameplay build too.
-
-The patch lives inside the clone, so your working tree is never touched and there is no revert step
-to forget. The clone is deleted at the end (`GATE8_KEEP=1` keeps it); the report, both frames and
-the build logs stay in `build/gate8/`. **Send `build/gate8/gate8-report-<os>.txt`** — it carries the
-cloned commit, the two colour readings and the verdict.
-
-The first build downloads the dependencies, so this needs network and takes as long as a cold build
-on this machine (`GATE8_FRAMES` shortens the render, not the build). If the clone builds the editor,
-the report says so and prints the `--gate6` command for it — that is section 1, run from the fresh
-clone.
-
-One number is still yours to record: `owner_check.sh` prints the edit→build→hot-reload loop timing
-(`best` / `median`), and spec #13 asks for it as a fact per OS. It goes into `first-run.md`.
-
-Windows: `scripts\win-dev.bat gate8` runs it from any shell — same wrapper as `check`, and for the
-same reason. This gate needs vcvars and a POSIX shell *at once*: it clones the tree and builds the
-clone from scratch, so starting from Git Bash alone stops at "no compiler". By hand it is an *x64
-Native Tools Command Prompt for VS* plus `"C:\Program Files\Git\bin\bash.exe" scripts/gate8_e2e.sh`
-— the exec bit does not survive the index there, so the interpreter is always named explicitly.
+It compiles a fixture, edits it, and verifies that the editor's load loop reaches the new module.
+Record the result and the `best` and `median` times printed by `make owner-check`.
+The [SDK 0.1 visual comparison](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#2-gate-8-of-13--the-end-to-end-loop-linux-and-windows)
+used a sample game. Repeat the live edit-to-frame check with Pilot content.
 
 ## 3. Gate 8 of #14 — live input (Linux and Windows)
 
@@ -530,15 +353,10 @@ cmake --build build --target framework_input_probe
 ./build/framework_input_probe engine/framework/input/probe_input.txt
 ```
 
-Run it from the repo root: the manifest path is relative, and the manifest is the *source* preset —
-the probe bakes it in-process, so there is no separate bake step. It is the probe's own preset, not
-the game's: the game has exactly one action (`fire`), and `find_conflict` skips the action being
-rebound, so step 3 below is unprovable on the game's manifest — it always looks passed. The game
-manifest could not simply grow a second action either: a golden `bundle_hash` is pinned on it. On
-Windows use
-`scripts\win-dev.bat probe`: `cmake` is not on PATH there until vcvars has run, which is the same
-reason `check` and `gate8` have wrappers. It rebuilds that one target (a pull leaves the old binary
-in place silently) and runs it from the tree root whatever shell you started in.
+Run the command from the repository root. The probe bakes its own preset from the supplied
+relative path. The `primary` and `secondary` bindings provide the two sides of the conflict
+test below. On Windows, `scripts\win-dev.bat probe` sets up Visual Studio and runs the same
+preset.
 
 The probe opens a small window (keyboard and mouse arrive through it — it must have focus) and
 drives the native pad backend (XInput / evdev / GameController). Everything it knows it prints.
@@ -609,7 +427,7 @@ the run where it was forgotten, and a gate whose precondition is only a habit is
    each for a moment: the probe prints one `stick right/left/up/down: raw … -> move=(…)` line per
    direction the first time it sees it, and on exit an `axis report` block with the extremes of the
    whole session. Then let the stick centre — `move=(…)` must rest at exactly `(+0.00,+0.00)` (that
-   is the deadzone). Press the south button and space — `fire:#` lights for both.
+   is the deadzone). Press the south button and space — `primary:#` lights for both.
    The signs are the point: right must read `x > 0`, and **up must read `y > 0`**. This is not
    pedantry — the three backends disagree on the sign of the raw Y axis (evdev grows downwards,
    XInput and GameController upwards), so an inverted stick is a *per-platform* defect that a pad
@@ -625,10 +443,10 @@ the run where it was forgotten, and a gate whose precondition is only a habit is
    to the contract, which is the per-platform defect this step hunts). Note that `move` is fed by
    the keyboard too, so it moving on its own proves nothing about the pad — only the `raw stick`
    figures do, and the report keeps them apart for that reason.
-3. **Rebind with a conflict.** Press `1` to rebind `fire`, then press `J` (or `K`) — both belong to
-   `jump`, the second action this manifest exists for. Now press **Enter**: the probe must refuse
-   and name `jump` as the owner. *Then* press `F` to take it anyway, and confirm the printed binding
-   table shows `jump` losing that slot. Two ways this step silently proves nothing: pressing a
+3. **Rebind with a conflict.** Press `1` to rebind `primary`, then press `J` (or `K`) — both belong to
+   `secondary`, the second action this manifest exists for. Now press **Enter**: the probe must refuse
+   and name `secondary` as the owner. *Then* press `F` to take it anyway, and confirm the printed binding
+   table shows `secondary` losing that slot. Two ways this step silently proves nothing: pressing a
    *free* key (the probe accepts it without a word, which looks exactly like a pass), and pressing
    `F` straight away — `F` is the force, it never asks, and the refusal this step is about never
    appears.
@@ -638,21 +456,8 @@ the run where it was forgotten, and a gate whose precondition is only a habit is
 5. **Unplug mid-session.** Yank the cable / turn the pad off while the probe runs: it prints
    `pad 0 DISCONNECTED -> profile falls back to 'generic'`, keyboard control keeps working, nothing
    sticks held. Plug it back in — the CONNECTED line comes again.
-6. **The real game.** The game is a separate target, and step 3 above built only the probe, so it
-   has to be asked for by name — `./build/game_sidescroller: No such file` means it was never built,
-   not that it is missing from the tree:
-
-   ```sh
-   cmake --build build --target game_sidescroller
-   ./build/game_sidescroller
-   ```
-
-   (Windows: `scripts\win-dev.bat game`.) With the pad connected the ship flies on the stick and
-   fire works on the south button. `-` and `=` step the master volume by a tenth and print
-   `[game] volume <N>/10`: silent at 0/10, the launch level at 10/10, never louder than that. If the whole mix dips briefly in a dense fight or on the boss's death and comes back within about a tenth of a second, that is the output limiter (audit #21 A-3-1), not a finding; a crackle, a torn explosion or a bass that seems to breathe is. The game reads the same preset from the bundle — this is the
-   "sample game on presets" half of the gate. If the stick moves nothing here but did move `move=`
-   in the probe, say so: the two read the same axes through different preset tables, and that split
-   is the whole diagnosis.
+The [SDK 0.1 live game result](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#3-gate-8-of-14--live-input-linux-and-windows)
+used the sample preset in a game. Repeat gameplay bindings, device loss and recovery in Pilot.
 
 ## 4. Gate 8 of #15 — the physics frame cost (Linux and Windows)
 
@@ -676,19 +481,9 @@ the run where it was forgotten, and a gate whose precondition is only a habit is
 > extra iterations buy is stack depth, and that is the reason the price is paid — see `solver.hpp`
 > and `framework_physics_depth_test`. Judge the new number, not the old one.
 
-CI **asserts** this target on all three OS, in Release and in Debug, and as of run
-[31393763850](https://github.com/n0sfer666/like-nes/actions/runs/31393763850) it is green there —
-the counters came back identical to the unit on ubuntu, macos and windows runners, in both
-configurations. That is a separate statement from the assertion, and it stays unwritten until a run
-says so: "CI is green" put down ahead of the run is exactly how #12 spent six red runs in a row.
-What CI asserts is the **work counters**, not the time. That split is deliberate and explained in
-`counters.hpp`: the counters are integer, deterministic and must be identical on all three OS to the
-unit, while the wall clock on a shared GitHub runner wanders by a factor. A red step saying "the
-frame took 3.1 ms instead of 2" would be switched off within a week, and the whole gate with it.
-
-So the runner answers "does the engine do the same amount of work everywhere" and cannot answer "does
-that work fit a frame". The second question is about a target machine, and the only target machines
-that exist are yours.
+The previous CI workflow checked the work counters in Release and Debug on Ubuntu, macOS and
+Windows in [run 31393763850](https://github.com/n0sfer666/like-nes/actions/runs/31393763850).
+The local test still checks the counters. Record the frame time separately on the target machine.
 
 ```sh
 cmake --build build --target framework_physics_perf_test
@@ -838,10 +633,8 @@ proven by a foreign process seizing the machine on cue would otherwise never be 
 script also waits `SETTLE_S` seconds (10 by default) between the rebuild and the first repeat: the
 measurement used to start on a CPU that had just had every core busy compiling that same target.
 
-**On Windows it is two steps, not one**, and for the same reason `owner_check.sh` and
-`gate8_e2e.sh` are reached through `win-dev.bat` there: a plain Git Bash window has never seen
-`vcvars64.bat`, so `cl.exe` compiles nothing in it. Raise the environment first, then run the sweep
-in the shell that inherited it — the second line spells `bash.exe` out in full because Git for
+On Windows, initialise the Visual Studio environment with `win-dev.bat shell` and run the sweep
+from the shell that inherited it — the second line spells `bash.exe` out in full because Git for
 Windows puts only its `cmd\` directory on `PATH`, so bare `bash` may not resolve:
 
 ```
@@ -890,11 +683,13 @@ both noise checks — `ok`, `?` (nothing to compare against) or `ШУМ`.
 
 <!-- gate: closed 2026-09-01 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-09-01** by the Windows run at the foot of this banner. The counter half of this gate
 > is closed by CI and needs no machine of yours: the same
 > scripted route over a 256×32 map and over a 1024×256 one — thirty-two times the area — returns the
 > *same* `queries`, the same `scanned`, the same worst tick and the same trajectory hash, on three
-> OSes and in both configurations (`framework_character_perf_test`). That is invariant 4 of spec
+> OSes and in both configurations (`kit_platformer_perf_test`). That is invariant 4 of spec
 > [#16](../.context/specs/2026-07-26-character-tilemap.md) — the cost of a query does not depend on
 > the size of the level — and it is observable only by **comparison**, never by an absolute number.
 >
@@ -938,12 +733,12 @@ This gate is the character half of the frame-cost stage of `owner_check.sh`, so 
 already carries it. Alone:
 
 ```sh
-cmake --build build --target framework_character_perf_test
-./build/framework_character_perf_test
+cmake --build build --target kit_platformer_perf_test
+./build/kit_platformer_perf_test
 ```
 
 (Windows: `scripts\win-dev.bat check` builds the tree, then
-`build\framework_character_perf_test.exe`. Both frame-cost measurements at once, physics and
+`build\kit_platformer_perf_test.exe`. Both frame-cost measurements at once, physics and
 character, are `bash scripts/owner_perf.sh`.)
 
 **Measure on an idle machine — that is part of the procedure, not a nicety.** On 2026-09-01 this
@@ -998,6 +793,8 @@ shape of a gate that has quietly stopped gating.
 
 <!-- gate: closed 2026-08-30 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-08-30** by the owner, who ran the sample and reported the control responsive.
 > **Re-closed 2026-09-01 with artefacts,** on Nobara (X11), and this banner now stands on the same
 > footing as the four gates above. The recording is
@@ -1029,7 +826,7 @@ shape of a gate that has quietly stopped gating.
 > `0xfead7a87477a9258` unmoved, with both numbers the 2026-09-01 findings pinned reproduced to the
 > digit (`edge: hero=24.125 leftmost=8.000`, `rider: hero=583.542 plate=555.999 slipped=1
 > crushed=0`), plus `game_platformer_view_test`, `game_platformer_input_test`,
-> `framework_character_push_test` and `framework_character_platform_test` — evidence
+> `kit_platformer_push_test` and `kit_platformer_platform_test` — evidence
 > `build/owner-artifacts-linux/g6-headless.txt`. The live window opens and closes as the gate says
 > it must: `[gpu] Intel(R) UHD Graphics 620 (KBL GT2) | Vulkan | BC: yes`, then the one startup line
 > with `gamepad: evdev (Linux)`, then `[platformer] window clean exit`, exit code 0, nothing on
@@ -1152,7 +949,7 @@ them — both were reachable by ordinary play and neither was visible from any g
   platform's travel. Fixed by `character/push.hpp`: a body driving into a character shoves him along
   its own direction, atomically, and reports `crushed` when the destination is blocked by something
   other than the pusher. The ladder tick gets the same step 0, because a platform arriving at a
-  character hanging on a ladder is the same event. Pinned by `framework_character_push_test` (six
+  character hanging on a ladder is the same event. Pinned by `kit_platformer_push_test` (six
   cases; on the pre-fix code the first of them measures a 53.985-unit penetration, and the
   bystander case — a still body the character merely touches, with a **lower key** than the pusher —
   is what defeats answering the question with a single nearest-hit sweep). Being crushed stays a
@@ -1188,7 +985,7 @@ the point of the pair.
 
 Pinned twice, both red on the pre-fix code and green after it:
 
-* `framework_character_platform_test` — `test_a_blocked_ride_is_a_slip`, three assertions on a
+* `kit_platformer_platform_test` — `test_a_blocked_ride_is_a_slip`, three assertions on a
   fixture with a pillar planted in the platform's path: the blocked rider is not crushed, keeps his
   ground, and stops at the last whole carry step before contact (14, the step before 16); the pair
   without the pillar rides on; and a diagonal carry proves the vertical component is still delivered
@@ -1224,6 +1021,8 @@ wherever the answer is no. A "no" here is not a failure of the gate — it is th
 ## 7. Gate 9 of #17 — the sample looks the same after the framework move
 
 <!-- gate: closed 2026-09-02 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-09-02** on the Windows box — both halves in one pass, the records at the foot of
 > each half below. Vertical 3 moved both samples onto `engine/framework/graphics`: step A took the
@@ -1471,7 +1270,9 @@ With both halves answered, gate 9 is closed.
 
 ## 8. Gate 2 of #17 — the reference frame on a real GPU
 
-<!-- gate: open | эталонный кадр на живом драйвере: shooter, кадр 239 против scene_960x540.png — остался AMD -->
+<!-- gate: open | make owner — стадия gpu: game_sidescroller --golden scene_960x540.png --golden-selftest (control, repeat, frame PASS) и строка [gpu]; адаптер AMD или Radeon — ответ гейта, другой — note и гейт открыт; промах кладёт кадр g8-actual.png на лист; руками: make owner на машине с AMD, прислать отчёт; эталон не перепекать -->
+
+> **Deferred to Pilot (#29).** Capture a Pilot reference frame and repeat the comparison on the target GPU drivers. / Проверка перенесена в Pilot.
 
 > **Machine-side, and green on three runners.** The gate itself is automated: the shooter renders
 > frame 239 of the scripted run and compares it to `example_ugly_game/golden/scene_960x540.png`,
@@ -1596,6 +1397,16 @@ a comparison of your machine with itself.
 > `fs_nope` fallback line and `material-gpu: PASS`. Every counter is identical to the Metal run,
 > `painted` included to the tenth of a percent — the scene the reference describes is the scene a
 > foreign driver draws, which is the part of the gate a pinned PNG cannot carry across adapters.
+>
+> **Reference re-baked 2026-12-27.** The sprite now has a soft edge and premultiplied colour, so
+> `painted` reads 31.4% instead of 30.4%. With the same soft sprite, the frame stayed within 2/255 of
+> the one drawn by the old blending, here and in §12. A dark fringe around a sprite is a finding.
+>
+> **Reference re-baked again 2026-12-27, with §12.** Materials are now drawn by the same quads as
+> every other sprite, and three things in the picture changed on purpose. Effects mix in linear
+> light, so a half-strength flash is lighter than before. Outline thickness is counted in texels of
+> the art, 2 screen pixels each here, instead of screen pixels. The ball is smaller, so that a ring
+> of 5 texels fits inside its cell. `painted` reads 23.9%. The counters did not move.
 
 ```sh
 cmake --build build --target material_golden
@@ -1609,7 +1420,7 @@ Expected, on the Metal machine the reference was baked on:
 [gpu] <adapter> | Metal | BC: yes
   warm-up: 3 pipeline(s) for 7 material(s), 0 fallback(s)
   frame: 28 instance(s) in 3 draw call(s)
-  painted: 30.4% of the frame
+  painted: 23.9% of the frame
   golden engine/render/golden/materials_640x360.png: mean=0.00000 max=0.00000 frac=0.00000
 material-gpu: PASS
 ```
@@ -1640,10 +1451,9 @@ Then open the PNG and answer four questions — this is the half the numbers do 
    `flash_gold` (0.5). Do the colours match the names, and is the ramp the right way up? Strongest
    at the bottom means the parameter arrives inverted.
 3. **Outline** — a ring OUTSIDE the silhouette, black in column 4 and red in column 5, starting at
-   1 px in the bottom row (2 px for `outline_danger`, its own thickness) and growing a pixel per
-   row. Does it ring the whole sprite, or only an arc? An arc means thickness is converted to UV
-   through the wrong size — the bug this gate caught on 2026-09-02, when the shader offset by a
-   screen-wide texel instead of the instance's own.
+   1 texel in the bottom row (2 for `outline_danger`, its own thickness) and growing a texel per
+   row. A texel of this art is 2 screen pixels. Does it ring the whole sprite, or only an arc? An
+   arc, or a ring cut straight by the edge of its cell, is a finding.
 4. **Dissolve** — the bottom sprite is whole (threshold 0) and holes eat it upward, with a coloured
    rim on the edge: orange in `dissolve`, ash-grey and twice as wide in `dissolve_ash`. Is the rim
    there, and is it the colour the material names?
@@ -1664,6 +1474,8 @@ adapter agreeing bit for bit.
 ## 10. Gate 9 of #18 — the sample game plays with library materials
 
 <!-- gate: closed 2026-10-03 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-03** on a MacBook with an M3 Pro (Metal), in a window 1144 px tall. The machine
 > half is `[game] materials: on (3 pipeline(s), 0 fallback(s))`. The eye half was judged on a
@@ -1835,34 +1647,31 @@ not a failure), and the pipeline/reload/reject counters. With the window on scre
 
 ### The game half
 
-The same driver runs inside the sample game, which is where it matters:
-
-```sh
-cmake --build build --target game_sidescroller
-LIKENES_FX_WGSL=engine/material/library/sprite_effects.wgsl ./build/game_sidescroller
-```
-
-Startup names the watch, and it is the line that says the feature is armed at all:
-
-```
-[game] materials: on (3 pipeline(s), 0 fallback(s))
-[game] shader hot-reload: engine/material/library/sprite_effects.wgsl (native watch)
-```
-
-Without `LIKENES_FX_WGSL` the game prints no watch line and hot-reload is off — that is the shipping
-configuration, not a defect. With it, repeat the two edits above **while enemies are on screen**: a
-valid edit changes the flash on live enemies mid-run and prints `-> 6 pipeline(s) total`, a broken
-one prints the diagnostic plus `rejected, previous library still drawing`, and the enemies keep
-flashing the old way. The frame rate must not stumble on either: the rebuild happens between the
-tick and the frame, and a visible hitch on a three-pipeline library is a finding.
+Repeat the live shader edit with Pilot materials when that game is available. The
+[SDK 0.1 sample game result](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#the-game-half) covers the previous shader library.
 
 ## 12. Gate 7 of #18 — the lit frame on a real GPU
 
-<!-- gate: open | освещённый кадр на живом GPU: куда падает свет и где ложится тень -->
+<!-- gate: closed 2026-11-10 -->
 
-> **Open.** The machine half is green on all three runners and it is genuinely load-bearing: the
-> pass switched off returns the material frame byte for byte, switched on it changes that frame, a
-> light set of a DIFFERENT length gives a different picture, and both slot passes report a MIXED set
+> **Closed 2026-11-10** on Apple M3 Pro with Metal. Moving `fill` to `0.44, 0.50` puts it between
+> the first two rows and outside the disc. Both captures reported `light-gpu: PASS`, lights 5/5,
+> normals 5/2/0 and occluders 4/3/0. The second capture matched the
+> [new 640×360 reference](../engine/render/golden/lights_640x360.png) with
+> `mean=0.00000 max=0.00000 frac=0.00000`.
+>
+> All eight visual checks passed. The sprites dim by different amounts, with warm light on the left,
+> blue on the right and a faint green patch between the lower rows. The sun adds an even wash on
+> flat normals and shapes the mapped sprites. The dome highlights face up and left under the sun,
+> and the ridges run vertically. Solid disc shadows and striped grate shadows trail away from
+> their sources. The flash domes cast no shadow, and the dissolves take flat light. A separate
+> fill-only Metal capture with and without occluders confirmed the restored blue light and its
+> shadow behind the disc. At (419,172), below the second disc, the blue channel drops from 11
+> to 1 with occluders enabled.
+
+> The machine half passed on all three runners. Switching off the pass returns the material frame
+> byte for byte. Switching it on changes that frame, a light set of a different length gives a
+> different picture, and both slot passes report a mixed set
 > — five materials whose texture slot names a normal map and two without one, four naming an
 > occluder and three without one — so the count, the normals and the shadows really do come out of
 > the tables and not out of the shader. The shadow assertions carry their own broken implementations:
@@ -1875,8 +1684,8 @@ tick and the frame, and a visible hitch on a three-pipeline library is a finding
 > is different but just as stable, and every counter still reads 5/2/0) while the reference PNG goes
 > red at `frac=0.129`. Lit from below is a picture question, and the picture is yours.
 >
-> **Run on 2026-10-03 on the Metal reference machine (M3 Pro): the numbers are bit-exact and seven
-> questions of eight pass. Question 7 does not, so the gate stays open.** The numbers were
+> **Previous run on 2026-10-03 on the Metal reference machine (M3 Pro).** Seven visual checks
+> passed. Question 7 kept the gate open at the time. The numbers were
 > `mean=0.00000 max=0.00000 frac=0.00000`, `light-gpu: PASS`, lights 5/5, normals 5/2/0,
 > occluders 4/3/0, cost 1.462 / 2.636 ms. Questions 1–6 and 8 come back yes.
 >
@@ -1888,10 +1697,8 @@ tick and the frame, and a visible hitch on a three-pipeline library is a finding
 > - A fill-only render reads `0 1 1` at (365,151) beside it.
 > - The same render with `fill` moved to `0.44, 0.50` lights that row: `5 10 26` at (365,90).
 >
-> A smaller oddity: the solid disc leaks 1–3 LSB radially. The fix is the owner's choice. Either
-> move `fill` out of the disc in `lights.txt` and re-bake the reference on this machine, or have
-> [`shaders_light.cpp`](../engine/render/shaders_light.cpp) stop a light being blocked by the
-> occluder it sits in.
+> The solid disc leaked 1–3 LSB radially in that diagnostic. The owner chose to move `fill` out of
+> the disc in `lights.txt` and capture a new reference on the same machine.
 
 ```sh
 cmake --build build --target light_golden
@@ -1913,14 +1720,14 @@ light-gpu: PASS
 
 The `cost` line is a measurement, not an assertion: it is printed so the pass has a price on record,
 and a threshold on it would be a statement about your machine rather than about the pass (the
-physics gate learned that in §4). Both numbers on the reference machine sit at about 1.7 ms for a
-640x360 frame, and the pass costs the difference between them — some 30 microseconds, and the price
-is honest: the scene is drawn THREE times, once into albedo, once into the normal buffer and once
+physics gate learned that in §4). In the example above, both numbers are about 1.7 ms for a
+640x360 frame and the pass costs the difference between them, about 30 microseconds. The scene is
+drawn three times, once into albedo, once into the normal buffer and once
 into the occlusion buffer. The alternative was extra render targets on the material pass, which
 would have rewritten every fragment entry point of `sprite_effects.wgsl` and moved the closed gates
 4-6 with it.
 
-The `normals` and `occluders` lines are assertions, not measurements, and CI greps both whole: 5 of
+Read the `normals` and `occluders` lines together. The earlier workflow checked both lines. Five of
 the library's 7 materials declare `tex | normal | ... | 2` and 4 declare `tex | occlusion | ... | 3`,
 and a pass that bound one map for everything would print `7 mapped, 0 flat` or `0 mapped, 7 flat`.
 The two counts DISAGREE on purpose — 5/2 against 4/3: a pass that read the wrong slot name would
@@ -1950,7 +1757,7 @@ declaration order, four sprites each: `flash`, `flash_red`, `flash_gold` (dome),
    out dimmer, and dimmer by a DIFFERENT amount depending on where it sits. An evenly darkened copy
    of that picture means only the ambient term reached the frame and the five sources did not.
 2. **Warm at the top left, cold at the top right.** `key` is orange at `-0.42, 0.28`, `fill` is blue
-   at `0.44, 0.16`; the frame's x runs `-1.78..1.78` and its y runs `-1..1`, y UP. The top-left
+   at `0.44, 0.50`; the frame's x runs `-1.78..1.78` and its y runs `-1..1`, y UP. The top-left
    sprites must pick up the orange and the top-right ones the blue. Swapped is a sign flip in x,
    upside down is one in y — the defect class the input round hit twice.
 3. **The near-black ground is lit only where a source is close.** Between the lower rows it picks up
@@ -1964,21 +1771,25 @@ declaration order, four sprites each: `flash`, `flash_red`, `flash_gold` (dome),
    THERE means it is being attenuated like a point light. Over the mapped columns it must vary with
    the surface instead, and the two shapes differ: the domes take the wash across a round face, the
    ribbed columns break it into vertical bands.
-5. **The domes are lit from the upper left, not the lower left.** This is the question `--selftest`
-   cannot ask. Each `flash*` sprite is a hemisphere: its bright side must face the light that
-   reaches it, and with `key` at the top left the highlight sits ABOVE the sprite's centre, the
-   shaded crescent below. A dome bright underneath and dark on top is a flipped Y in
+5. **Under `sun`, the dome highlight is above and left of centre.** This is the question `--selftest`
+   cannot ask. Each `flash*` sprite is a hemisphere. With `sun` isolated in a scratch light table,
+   the highlight sits above and left of centre and the shaded crescent below. Point sources can
+   shift the highlight in the combined frame. A sunlit dome bright underneath and dark on top
+   points to a flipped Y in
    [`engine/render/slot_textures.cpp`](../engine/render/slot_textures.cpp) — the map stores its
    normal in the LIGHTING basis (+Y up), and the flip belongs in the generator, in one place.
 6. **The ribs run vertically and answer to left and right.** The `outline` columns must show four
    light-and-dark bands ACROSS the sprite, not up it. Horizontal banding means x and y were swapped
    somewhere between the generator and the pass; no banding at all means the ridge map never reached
    the outline material and the flat clear survived in its place.
-7. **Shadows fall AWAY from the source, and only two materials cast them.** Step C gives the
+7. **Shadows fall away from the source. Only the outline and dissolve families cast them.** Step C gives the
    `occlusion` slot to `outline` (a solid disc, the whole sprite blocks) and to `dissolve` (a grate,
    vertical bars blocking every other one). Their columns must trail a dim streak on the side
-   opposite each source that reaches them — orange-side streaks pointing right and down from `key`,
-   blue-side ones pointing left from `fill`. A streak pointing TOWARDS a source is a sign flip in the
+   opposite each source that reaches them. The orange streaks from `key` trail right and down
+   behind sprites below the source.
+   The blue streaks from `fill` radiate away from its position between the first two rows, including
+   down and left behind `outline` and down and right behind `outline_danger` in row 2.
+   A streak pointing TOWARDS a source is a sign flip in the
    march direction of [`shaders_light.cpp`](../engine/render/shaders_light.cpp); a sprite darkened
    evenly all over instead of trailing a streak means the occluder is shadowing ITSELF — the `here`
    term under the sample point was dropped. The two shapes must differ: the disc's shadow is a solid
@@ -2003,6 +1814,8 @@ bit.
 ## 13. Gate 8 of #22 — the network frame cost (Linux and Windows)
 
 <!-- gate: closed 2026-10-04 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-04** by the Windows half at the foot of this section, on the same Intel UHD 620
 > box as the Linux half of 2026-10-03 — the slowest machine in the set, and this gate decides on both
@@ -2210,6 +2023,8 @@ that fits.
 
 <!-- gate: open | ДВЕ машины, один коммит: прогон A сходимость по проводу (--listen/--at), прогон B живая сессия с окном на обеих сторонах (game_platformer_net_live, 3600 тиков, Esc = код 10) -->
 
+> **Deferred to Pilot (#29).** Check a live Pilot session on two machines and compare the replay and state. / Проверка перенесена в Pilot.
+
 > **Both halves of this gate became runnable on 2026-09-06.** The convergence half — two processes
 > on two machines, one input, one state, over a wire with real latency — has been runnable since
 > 2026-09-04, when the peers stopped hard-coding `pnet::ADDRESS_LOOPBACK` and started taking the
@@ -2401,7 +2216,7 @@ machine, not about the wire.
    picture on B stutter, snap back, or slide? Rubber-banding on B is a rollback you can see — write
    down roughly how often and after what (a jump, a direction change, standing still).
 3. **The same two constants, now with a picture.** `PEER_PREDICT = 4` and `PEER_DEPTH = 8`
-   ([`platformer_peer.hpp`](../example_ugly_game/platformer_peer.hpp)): four ticks of prediction is
+   ([`platformer_peer.hpp`](https://github.com/n0sfer666/like-nes/blob/188ba588373bbb899fe7b9284efb8aa4c7d27451/example_ugly_game/platformer_peer.hpp)): four ticks of prediction is
    66 ms, chosen against a loopback whose latency is zero. They are the network analogue of the 500
    bodies spec #15 claimed and your run cut to 350 — numbers picked where the measurement was cheap,
    waiting for the machine that decides. Judge them against the `ping` figure you took at the start:
@@ -2436,15 +2251,12 @@ different run. What none of them can do is look at a screen, which is why run B 
 
 ## 15. Gates 1 and 3 of #20 — the engine package runs where it was not built
 
-<!-- gate: open | пакет движка запускается там, где не собирался: .dmg, .AppImage и .msi двойным щелчком на машине без этого дерева -->
+<!-- gate: open | bash clean_check.sh рядом с пакетами на чистой машине: SHA256SUMS, распаковка дважды без разницы, version.txt без unknown, assetc --synthetic, editor_shell --gate6 из архива, 7 лицензий, .dmg — attach и --gate6 из .app, .AppImage — --gate6 (без FUSE — extract-and-run); приложить отчёт clean-check-<os>-<время>.txt; руками: .dmg, .AppImage и .msi двойным щелчком на машине без этого дерева — окно редактора, Gatekeeper, SmartScreen, ярлык Start, апгрейд и даунгрейд .msi -->
 
-> **All three packages are runnable from one machine today.** Verticals 1–3 of spec #20 build the
-> **macOS** package on the host, the **Linux** package in a container on that same host, and the
-> **Windows** package in a CI job whose artifact the script downloads and verifies. What needs your
-> machines is the other half of the claim: a package built here has to run **there**, on a box that
-> never saw this source tree. Vertical 4 adds the form people actually install from — the `.dmg`,
-> the `.AppImage` and the `.msi` — and each of those has its own subsection below, because a gate
-> can assert what is inside a package but not what happens when someone double-clicks it.
+> **Use packages built for the revision under test.** Build macOS on its host and Linux on
+> a Linux host or in the release container. For Windows, use an archive and MSI from a Windows
+> build of that revision. The clean-machine half checks startup and the platform installer on
+> a machine without this checkout. The previous cross-host Windows workflow is in the history below.
 
 ### The run (macOS)
 
@@ -2603,7 +2415,8 @@ chmod +x like-nes-engine-v0.1.0-linux-aarch64.AppImage
    cannot open shared object file` error is the Linux twin of point 8 above: the runtime has to sit
    **next to** the executable in `usr/bin`, because our rpath is `$ORIGIN` — the same mechanism
    `@executable_path` gives us on macOS.
-7. On a system with no FUSE (`dlopen(): error loading libfuse.so.2`), `./…AppImage
+7. On a system with no FUSE (`Cannot mount AppImage, please check your FUSE setup` from the static
+   runtime appimagetool embeds, `dlopen(): error loading libfuse.so.2` from older ones), `./…AppImage
    --appimage-extract-and-run` is the documented fallback — that is the AppImage runtime speaking
    about the box, not our package failing. The same variable, `APPIMAGE_EXTRACT_AND_RUN=1`, is what
    the container uses, since FUSE there would need `--privileged`.
@@ -2637,75 +2450,13 @@ runs inside `scripts/preflight.sh`.
 
 ### The Windows package (from CI)
 
-Needs `gh`, authenticated against this repository. No client or no login is refusal code 4 naming
-which of the two to fix — "install it" and "log in" are different actions.
-
-```
-bash scripts/release.sh --version v0.1.0 --only windows
-```
-
-```
-release: жду прогон release_engine.yml на коммите <12 hex> (артефакт like-nes-engine-windows)
-release: прогон <id> зелёный (опросов <N>)
-release-check: OK  архив доехал целым (сумма совпала с SHA256SUMS артефакта)
-release-check: OK  цепочка сошлась: прогон на <commit>, тот же коммит в штампе, версия v0.1.0
-release: пакет Windows приехал: release/v0.1.0/like-nes-engine-v0.1.0-windows-x86_64.tar.gz
-```
-
-The run needs the tag pushed: the run is located **by the commit the tag points at**, never by the
-tag name — a tag is moved by one command, and a run found by it could have been built from another
-tree. With no tag on HEAD, dispatch it by hand:
-`bash scripts/release_ci.sh --dispatch --version v0.1.0-check`.
-
-A manual dispatch only works once `release_engine.yml` has landed in `main`: GitHub reads
-`workflow_dispatch` from the **default branch**, not from the branch the run is asked for. While the
-file lives only in `dev`, `gh` answers `could not find any workflows named release_engine.yml` —
-that is a statement about the branch, not about the machine. The orchestrator checks earlier still
-that the local commit is on the remote, and refuses with «the run would build another tree» when it
-is not.
-
-Inside the job the **same `release.sh`** runs: CI supplies a Windows host, not a second packer. The
-chain assertion is the whole point of the path — the run must be on our commit, the artifact must
-come from that run, and the stamp inside the package must name that same commit. All three agree
-and *that* package arrived; they disagree and *some* package arrived, and the difference is
-everything a foreign machine costs. The sum is compared against the `SHA256SUMS` that travelled in
-the same artifact, which is a claim about **delivery, not authenticity** — the artifact carries no
-signature, and calling that check a defence would be a lie.
-
-The package is then asserted the way a locally built one is — **composition by name, licences, stamp
-with the triple** — because the chain says nothing about contents: a package with no
-`editor_shell.exe`, no `wgpu_native.dll` or a zero-byte licence agreed on both stamp lines and
-arrived as a success. The run itself asserts nothing either: it is `release.sh` and an upload.
-
-A red run is a refusal with a link (`gh run view <id> --log-failed`), not a hang: green, red and
-still-running are three outcomes, and a red one does not wait out the deadline.
-
-Then copy `like-nes-engine-v0.1.0-windows-x86_64.tar.gz` to a Windows box with no source tree and no
-MSVC:
-
-```
-tar -xzf like-nes-engine-v0.1.0-windows-x86_64.tar.gz
-type like-nes\version.txt
-like-nes\bin\assetc.exe --synthetic %TEMP%\probe.bundle
-like-nes\bin\editor_shell.exe
-```
-
-1. `version.txt` names the version, the commit and the `windows-x86_64` triple.
-2. `assetc` prints its bake line; a missing-DLL error is a finding — the wgpu runtime ships beside
-   the binaries.
-3. `editor_shell` opens a window. A demand for the Visual C++ Redistributable is **gate 4** of this
-   spec and, since vertical 5, a finding rather than an open question — §16 says what the package
-   now carries and what asserts it.
-4. `like-nes\licenses\` holds seven files, none empty (regression of spec #9).
-
-`bash scripts/check_release_ci.sh` asserts the rules of the path (what the job builds, that it
-publishes nothing, how the run is picked) without touching the network — that is the form inside
-`scripts/preflight.sh`. `--live` runs the whole orchestrator: dispatch, wait, download, chain.
+The [earlier Windows artifact procedure](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#the-windows-package-from-ci)
+used a workflow removed in SDK 0.2. When you have a Windows package for the revision being
+verified, start at the clean-machine installation steps below.
 
 ### The `.msi` — how people actually install it on Windows
 
-The tarball is delivery for someone who already lives in a terminal. A normal Windows install is a
-double click on an installer, and the CI run now hands one over beside the archive:
+Use the MSI supplied beside the archive for the revision you are checking. An example filename follows.
 
 ```
 release/v0.1.0/like-nes-engine-v0.1.0-windows-x86_64.msi
@@ -2743,13 +2494,90 @@ asserts what the extracted tree cannot show — the per-user install of point 5,
 of point 7, the upgrade line of point 8 — both of its ranges, the one that removes and the one that only
 detects — and the completeness of the uninstall of point 9
 (`RemoveFolder` on every directory we create, plus every file living in a component that is actually
-part of the installed feature). The installer that arrives from CI is inspected the same way by
-`scripts/check_release_ci.sh`. Where the MSI compiler or `msitools` is missing, both skip **out
-loud** with code 0: `brew install msitools` on the owner's machine.
+part of the installed feature). Without the MSI compiler or `msitools`, the script reports
+that it skipped the check.
+
+### The clean box by script — `clean_check.sh` and `clean_check.ps1`
+
+Points 1, 2, 4 and 5 of "What to judge", the `.dmg` and `.AppImage` launches and the machine half of
+§16 are typed the same way on every box, so a script types them. It travels **beside the
+packages**, not inside them — the package stays what people install. Copy it into the folder that
+already holds the archive, its installer and `SHA256SUMS` from `release/v0.1.0/`:
+
+```
+macOS, Linux:  scripts/clean_check.sh   scripts/clean_check_lib.sh
+Windows:       scripts/clean_check.ps1  scripts/clean_check_lib.ps1
+```
+
+Then, in that folder on the clean box:
+
+```
+bash clean_check.sh
+powershell -ExecutionPolicy Bypass -File clean_check.ps1
+```
+
+The first line is macOS and Linux, the second is Windows, and both need nothing the box does not
+ship: `bash`, `tar`, `awk`, `od`, `hdiutil` — or Windows PowerShell 5.1 and `tar.exe`. Each finds
+the one `like-nes-engine-<version>-<triple>.tar.gz` next to it (two of them is a refusal; name one
+as the argument), checks the sums of the archive and the installer, unpacks twice and compares,
+reads `version.txt` against the archive name, bakes with `assetc --synthetic`, runs
+`editor_shell --gate6` from the unpacked tree and counts the licences. Then the installer: on
+macOS the `.dmg` is attached read-only and `--gate6` runs from `like-nes.app` inside it; on Linux the
+`.AppImage` runs `--gate6` itself, and on a box with no FUSE it says so in a `note` and retries with
+`APPIMAGE_EXTRACT_AND_RUN=1`; on Windows see §16 below. On macOS a package that came through a
+browser or AirDrop carries `com.apple.quarantine`, and the script says so in a `note` before the
+checks: that is the real first-download experience, so keep it for the steps by hand, but a `FAIL`
+under such a note may be Gatekeeper's word rather than the package's until a copy without the
+attribute (`scp`, a USB stick) says otherwise. Expected on macOS:
+
+```
+clean-check like-nes-engine-v0.1.0-macos-arm64 on macos at <yymmdd-hhmmss>
+system: <version> (Darwin <release> arm64)
+ok    §15 sha256 like-nes-engine-v0.1.0-macos-arm64.tar.gz <64 hex>
+ok    §15 sha256 like-nes-engine-v0.1.0-macos-arm64.dmg <64 hex>
+ok    §15 unpacked twice, diff -r finds no difference
+      like-nes engine v0.1.0
+      commit <hash>
+      target macos-arm64
+ok    §15 version.txt names v0.1.0, commit <hash> and target macos-arm64
+ok    §15 licenses/ holds 7 files, none empty
+      [assetc] synthetic <tmp>/clean-check.<random>/probe.bundle (<bytes> bytes, <n> assets)
+      [assetc] bundle_hash = 0x<16 hex>
+ok    §15 assetc --synthetic exited 0, the bundle is <bytes> bytes
+ok    §15 editor_shell from the archive: --gate6 exited 0, clean-check-macos-<time>-tar.png is <bytes> bytes
+ok    §15 the volume holds like-nes.app and the Applications shortcut
+ok    §15 .app from the .dmg: --gate6 exited 0, clean-check-macos-<time>-dmg.png is <bytes> bytes
+by hand - what the script cannot see:
+  1. double-click like-nes-engine-v0.1.0-macos-arm64.dmg in Finder -> a window with like-nes.app next to an Applications shortcut
+  2. drag like-nes.app onto Applications, eject, double-click it in /Applications -> Gatekeeper: cannot verify the developer
+  3. Control-click like-nes.app > Open > Open -> the editor window opens, no Library not loaded
+  send: this report and the PNG files next to it
+clean-check: PASS
+clean-check: report <folder>/clean-check-macos-<time>.txt
+```
+
+Linux prints the same up to the installer, then
+`ok    §15 .AppImage: --gate6 exited 0, …-appimage.png is <bytes> bytes`. A `FAIL` line names what
+broke and prints the last lines of the program's output above it — a `Library not loaded` there is
+point 2's finding. The report is written next to the packages as
+`clean-check-<os>-<yymmdd-hhmmss>.txt`, with the home folder replaced by `~` line by line as it
+is written — a run cut short leaves no home folder in it either — and the `--gate6` frames beside
+it. A folder the script cannot write to is a refusal with code 2 before any check. Every `ok` line is one of the points above; the `by hand` list it ends with is
+what stays yours: the double click, Gatekeeper or SmartScreen, the Start menu shortcut, upgrade and
+downgrade.
+
+Attach the report and its PNG files to the manual verification result.
+
+The judgments themselves are checked on broken packages by `bash scripts/clean_check_selftest.sh`
+on all three OSes and by `scripts/clean_check_selftest.ps1` under Windows PowerShell 5.1 in CI —
+sums, a second unpack that differs, `version.txt` with `unknown`, six licences, a `--gate6` that
+writes its PNG and then crashes, a volume without the `Applications` shortcut or without the app, a
+runtime with no FUSE in both wordings, a folder it cannot write to, an installer that asks for
+elevation.
 
 ## 16. Gate 4 of #20 — no Visual C++ Redistributable, and a silent install
 
-<!-- gate: open | Windows без VC++ Redistributable: тихая установка .msi и editor_shell --gate6 на чистой машине -->
+<!-- gate: open | powershell -ExecutionPolicy Bypass -File clean_check.ps1 рядом с пакетами: where vcruntime140.dll (найден — note, ящик гейт не отвечает), 4 файла в like-nes\bin, editor_shell --gate6 через смешанный CRT, msiexec /i /qn — код 0 (1603 с Error 1925 — отказ), 4 файла в %LOCALAPPDATA%\like-nes\bin, --gate6 установленного, msiexec /x /qn — каталог исчез; приложить отчёт; руками: Windows, где Redistributable не ставился, диалог VCRUNTIME140.dll — скриншот -->
 
 > **This is the half of gate 4 that a gate can prepare but not close.** Vertical 5 made the Windows
 > package self-contained: our binaries are built with the **static** CRT
@@ -2778,9 +2606,8 @@ crt-check: ПРОПУСК — пакета Windows в release/ нет (соби�
 crt-check: PASS
 ```
 
-With a Windows package present (after `bash scripts/release.sh --only windows --version v0.1.0`)
-the skip line is **replaced**, not appended to — the gate names the package it chose and then makes
-the two assertions the skip stood for, so seven lines come back instead of five:
+With a matching Windows package under `release/`, the script names the archive and checks
+its imports and bundled runtime.
 
 ```
 crt-check: OK   статический CRT задаётся до зависимостей (строка 47 против 67)
@@ -2874,16 +2701,60 @@ dir %LOCALAPPDATA%\like-nes
    `packaging/like-nes.wxs.in` — not by the install root. A package rooted in `LocalAppDataFolder`
    without that attribute installs into the same directory and still raises UAC.
 
-That bit is asserted on both sides — on the fixture built here (`bash scripts/check_release_msi.sh`,
-line `тихая установка: прав не требует (Source=10)`) and on the installer that **arrives from CI**
-(`bash scripts/check_release_ci.sh --live`). Two assertions rather than one, because the bit is
-written by the compiler and there are two compilers: `wixl` here, WiX v3 on the runner. Their
-*input* is the same file; their *behaviour* on this bit is not proven by anything, and the way that
-divergence would surface is a UAC prompt under `/qn` on your box, not a red gate.
+The local fixture checks the installer flag with `bash scripts/check_release_msi.sh`. Check
+the actual package on Windows with the silent installation steps above.
+
+### The box half by script — `clean_check.ps1`
+
+On Windows the script of §15 also walks everything above that needs no eyes. After the checks of
+§15 it asks `where vcruntime140.dll` — found is a `note`, not a pass: the box cannot answer this
+gate, and the last line then says `PASS, but §16 stays open`. It counts the four files of
+`like-nes\bin`, runs `--gate6` across the mixed-CRT boundary, and then installs: `msiexec /i … /qn
+/l*v`, the four files in `%LOCALAPPDATA%\like-nes\bin`, `--gate6` from the installed copy,
+`msiexec /x … /qn`, and the folder gone. A `%LOCALAPPDATA%\like-nes` that is already there stops
+the installer half before it starts — uninstall the old one first, or the run would judge it.
+Expected on a clean box:
+
+```
+clean-check like-nes-engine-v0.1.0-windows-x86_64 on windows at <yymmdd-hhmmss>
+system: <Windows edition> (<version> AMD64)
+ok    §15 sha256 like-nes-engine-v0.1.0-windows-x86_64.tar.gz <64 hex>
+ok    §15 sha256 like-nes-engine-v0.1.0-windows-x86_64.msi <64 hex>
+ok    §16 where vcruntime140.dll finds nothing - no Redistributable on this box
+ok    §15 unpacked twice, the two trees agree file by file (<N> entries)
+      like-nes engine v0.1.0
+      commit <hash>
+      target windows-x86_64
+ok    §15 version.txt names v0.1.0, commit <hash> and target windows-x86_64
+ok    §15 licenses/ holds 7 files, none empty
+ok    §16 like-nes\bin of the archive holds the four files: assetc.exe editor_shell.exe vcruntime140.dll wgpu_native.dll
+      [assetc] synthetic <tmp>\clean-check.<random>\probe.bundle (<bytes> bytes, <n> assets)
+      [assetc] bundle_hash = 0x<16 hex>
+ok    §15 assetc --synthetic exited 0, the bundle is <bytes> bytes
+ok    §16 editor_shell.exe from the archive: --gate6 exited 0, clean-check-windows-<time>-tar.png is <bytes> bytes
+ok    §16 msiexec /i /qn exited 0 - nobody was there to answer a UAC prompt
+ok    §16 the installed bin holds the four files: assetc.exe editor_shell.exe vcruntime140.dll wgpu_native.dll
+ok    §16 editor_shell.exe installed by the .msi: --gate6 exited 0, clean-check-windows-<time>-msi.png is <bytes> bytes
+ok    §16 msiexec /x /qn exited 0, ~\AppData\Local\like-nes is gone
+by hand - what the script cannot see:
+  1. double-click like-nes-engine-v0.1.0-windows-x86_64.msi -> SmartScreen: unknown publisher, More info > Run anyway; then no UAC prompt
+  2. Start menu > like-nes engine -> the editor window opens, no VCRUNTIME140.dll dialog
+  3. the same .msi again, then a newer one on top -> one entry in Installed apps
+  4. an older .msi on top of a newer install -> refuses: A newer version of like-nes engine is already installed
+  5. uninstall from Installed apps -> %LOCALAPPDATA%\like-nes is gone
+  send: this report and the PNG files next to it
+clean-check: PASS
+clean-check: report <folder>\clean-check-windows-<time>.txt
+```
+
+A missing DLL shows up twice: as the system dialog, which waits for you — screenshot it, close it —
+and as `exited -1073741515 (0xC0000135 - a DLL is missing, screenshot the dialog)` in the report. A
+heap crash on the CRT boundary is a negative code in hex (`0xC0000374`). `1603` with
+`Error 1925` from the install log is named as the failure of step 7 of the silent install.
 
 ## 17. Gate 5 of #19 — the install page read by someone who did not write it
 
-<!-- gate: open | getting-started дословно на macOS и Windows: окно, адаптер, играющая игра — того контейнер не покажет -->
+<!-- gate: open | getting-started дословно на macOS и Windows: окно редактора, адаптер и проверка hot-reload -->
 
 > **The machine half of round #19 now runs the page, but it cannot judge it.**
 > `scripts/check_docs_start.sh` takes the commands out of the marked blocks of
@@ -2893,15 +2764,14 @@ divergence would surface is a UAC prompt under `/qn` on your box, not a red gate
 > on a **bare Ubuntu pinned by digest**, with the clone swapped for a copy of this tree. What
 > survives that is a page whose commands install, configure, build and print on a machine that has
 > never seen this engine. What does not survive it is everything a container has no way to show: a
-> window, an adapter, a game that plays, an edit that reloads — and the two operating systems the
+> window, an adapter and an edit that reloads — and the two operating systems the
 > image is not. `scripts/check_docs.sh` still holds the other half of the pair: mirrored trees,
 > sha256 stamps, links, anchors, licence texts in both READMEs. None of it says the page is
 > *followable*: a page can build clean in a container and still send a stranger to a package it
 > never named on the OS you are sitting at.
 
 The page under test is [`docs/en/getting-started/`](en/getting-started/) — `prerequisites.md` (what
-the OS has to have), `build.md` (clone and build) and `first-run.md` (the editor, the two sample
-games, hot-reload, and what a failure looks like). The Russian pair is
+the OS has to have), `build.md` (clone and build) and `first-run.md` (the editor, hot-reload and common failures). The Russian pair is
 [`docs/ru/getting-started/`](ru/getting-started/).
 
 Run the machine half first, from this machine — it needs a container engine, which no runner here
@@ -2926,8 +2796,8 @@ until the first run — so if you are going to do this, do it before anything el
    page did not tell you to. The whole value of the gate is in what you have to add for yourself.
 2. Note every place where you had to. Each one is a defect in the documentation, not in your
    patience — the page promises a stranger can follow it.
-3. Stop where the page stops: `editor_shell` open on a window, `game_platformer` playing, and the
-   hot-reload edit from `first-run.md` visible.
+3. Stop where the page stops: `editor_shell` open on a window, with the adapter and the hot-reload check from
+   `first-run.md` recorded.
 
 Expected: nothing but the commands on the page, in order, and the last one leaves a window open.
 The failures worth writing down are the quiet ones — a package the page forgot (the build stops with
@@ -2944,6 +2814,8 @@ as §17 — by typing what the page says and noting everything you had to add.
 ## 18. Gate 3 of #24 — level 1 comes out of a real Tiled
 
 <!-- gate: closed 2026-10-03/04 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-03/04** on the Windows box — Tiled 1.12.2, MSVC, NVIDIA GeForce MX150 on Vulkan
 > — after the Linux run of the day before had settled everything on this gate that a box without
@@ -2992,7 +2864,7 @@ tile animation are judged by the pixel golden on CI on all three OSes.
 What counts as a finding: an import refusal (the message names `level1.tmj:<line>:<column>` and
 what to change in Tiled), a different `bundle_hash`, or a window that differs from Tiled — a tile
 in the wrong place or mirrored, a seam or a line between tiles, a shimmer while the camera pans,
-tiles lighter or more washed out than in Tiled (on Linux and Windows the window surface may be sRGB,
+tiles lighter or more washed out than in Tiled (the window surface is sRGB wherever the system offers it,
 and a doubled colour encoding would look exactly like that). A diff in the files with the same hash
 is not a finding — Tiled reorders keys and reflows arrays — but it is worth sending: the saved files
 then replace the hand-written ones in the tree.
@@ -3103,188 +2975,28 @@ then replace the hand-written ones in the tree.
 
 ## 19. Gate 3 of #24 — boxes and an event out of a real Aseprite
 
-<!-- gate: open | разметить Queen.ase в Aseprite 1.3: slice hit0 на кадрах 3-4, user data тега Death 1:fall; экспорт By Rows с Columns 8 (без счёта колонок лист 2146 px, assetc отказывает), JSON Array, Tags, Slices; bash scripts/aseprite_owner_check.sh <каталог> — четыре строки ok: (hit0 на кадрах 0-1 Death и 0 Hit, fall на кадре 1) и aseprite-export: PASS; тот же экспорт командой из docs/en/guide/aseprite-animations.md во второй каталог — те же четыре ok и PASS; прислать queen.json -->
+<!-- gate: open | На этапе Pilot экспортировать клипы монаха с pivot, именованными областями и событием, перепечь бандл и сверить кадры в рантайме. -->
 
-The importer reads boxes from slices and events from the user data of a tag, and both were tested
-on JSON written by hand to the Aseprite 1.3 format. The pack in the tree (`chewbatrij/queen.json`)
-is an Aseprite 1.2.8 export with neither, so how 1.3 actually writes a slice key, a slice switched
-off on a frame, and the user data of a tag stays unknown until a real Aseprite exports them. The
-gate had two halves: the export (steps 1–6) and the window (step 7), where Neon Rumble played the
-clips of the same pack from `game.bundle` and F3 drew what the engine thinks a frame is. The window
-half was closed by the Linux run of 2026-10-03 below, and since B1e of spec #25 the queen is no
-longer in Neon Rumble's manifest: the game draws the Puffolotti fighters, §21 judges them, and
-`chewbatrij/queen-rows.*` stays in the tree as an import fixture. Step 7 is kept as the record of
-that run, not as a step to repeat. Where the
-cel, the boxes and the pivot cross land in pixels, flipped and zoomed, is judged by the pixel golden
-`framework_clip_golden` on CI on all three OSes; the window is about the real surface and the real
-key.
+> **Deferred to Pilot (#29).** Live Aseprite export moves to the monk artwork. / Живой экспорт
+> Aseprite переносится на материалы монаха в Pilot.
 
-1. Take `Queen.ase` from the Chewbatrij pack
-   (https://opengameart.org/sites/default/files/punchingqueen_gfx.zip) and open it in Aseprite 1.3
-   or newer. Tag `Death` spans frames 3 to 8.
-2. On frame 3 draw a slice around the fist and name it `hit0`. Move it a little on frame 4. On
-   frame 5 remove the slice from that frame only; if Aseprite 1.3 cannot clear one frame of a
-   slice, leave it and say so — the box then stays on to the end of the tag, and that is a finding
-   about the format, not about the drawing.
-3. Open the properties of tag `Death` and type `1:fall` into its user data text.
-4. **File → Export Sprite Sheet**: Layout **By Rows** with **Columns = 8**; Sprite — no trim, no
-   padding; Borders — leave **Ignore Empty** and **Merge Duplicates** off; Output — **JSON Data**,
-   **Array**, with **Tags** and **Slices** ticked, and **Split Layers**/**Split Tags** off. Save the
-   sheet as `queen.png` and the data as `queen.json` into one new directory outside the repository.
+Export the Pilot monk sheet as PNG and Aseprite JSON Array with frame tags and slices. Include a
+`pivot` slice, two named regions on one frame, a later 0×0 key that disables a region and an event
+at a known frame. Bake the manifest with the installed `assetc` and inspect the resulting bundle
+with the tree's `clip_dump`. Confirm the names, event frame and disabled region. Open the same
+clip in Pilot and compare the overlay with the export around the pivot after a turn and reflection.
+Attach the export metadata, dump and a frame from that run.
 
-   **The column count is not a preference, and this step used to omit it.** By Rows with Columns
-   left empty lays all 29 frames in one row: 29 × 74 = **2146 px** wide, and `assetc` refuses that
-   outright —
-   `queen.png: PNG is 2146x75, a texture side is limited to 2048 px`, then `aseprite-export: FAIL`
-   with no clip table to look at. Eight columns give **592×300**, which is the sheet size step 7
-   expects; any count whose sheet stays under 2048 px on both sides will do.
-5. Run from the repository root (Windows: from the `scripts\win-dev.bat shell` window), naming that
-   directory:
-
-       bash scripts/aseprite_owner_check.sh <directory>
-
-   The script bakes the export with `assetc`, reads the clip table back out of the bundle with
-   `clip_dump` and looks for four rows of it. Clip frame 0 of `Death` is sprite frame 3, and tag
-   `Hit` covers the same frame 3, so the box reaches both clips. Expected:
-
-       [assetc] manifest <directory>/queen.bundle (<n> bytes, 2 assets)
-       [assetc] bundle_hash = 0x<16 hex digits>
-         ok: queen/Death frame=0 boxes=hit0 event=-
-         ok: queen/Death frame=1 boxes=hit0 event=fall
-         ok: queen/Death frame=2 boxes=- event=-
-         ok: queen/Hit frame=0 boxes=hit0 event=-
-       aseprite-export: PASS
-
-   A `missing:` row is printed with every `Death` and `Hit` row of the table under it, and the
-   script ends with `aseprite-export: FAIL`.
-
-   Then export the same marked file from the command line, with the command
-   [Animations in Aseprite](en/guide/aseprite-animations.md) shows, into a second new directory, and
-   run the script on it. No runner has Aseprite, so this step is the only check of that command:
-
-       aseprite -b Queen.ase --sheet <directory 2>/queen.png --sheet-type rows --sheet-columns 8 --data <directory 2>/queen.json --format json-array --list-tags --list-slices
-       bash scripts/aseprite_owner_check.sh <directory 2>
-
-   Expected: the same four `ok:` rows and `aseprite-export: PASS`. An unknown flag, a sheet that is
-   not 592×300 or a missing row is a finding about the page, and the page changes in the commit that
-   records it.
-6. Send back `queen.json` and the output of step 5. The JSON goes into the tree as a fixture that
-   pins the hit box to frames 3 and 4 and the event `fall` to frame 4.
-7. *Closed 2026-10-03 on Linux, retired by B1e of spec #25 — the build it describes no longer
-   draws the queen.* Build the game against the SDK and run the window from the same shell (Windows: from the
-   `scripts\win-dev.bat shell` window, with `.exe` and backslashes):
-
-       bash scripts/check_sdk_game.sh --keep
-       ./build-sdk-work/game-Release/neon_rumble --frames 1200
-
-   The window opens on the menu (§32): press Enter on `level level1` at once — the frames spent in
-   the menu count towards the 1200.
-
-   The gate prints, for each configuration,
-   `neon-rumble: fighter 71 clip(s), sheet 592x300, spawn 200,224 facing right`. In the window the
-   queen stands on the left of the street with her feet on its top line, facing right, and
-   plays Walk for 60 frames, then Jab, Hook and Uppercut for 30 frames each; every second round
-   of 150 frames she faces left. Both the showcase and the camera step once per drawn frame, and
-   the window presents at the display rate: one second for Walk at 60 Hz, half a second on a
-   120 Hz ProMotion screen — that is not a finding. Since B7b the camera is held by the level's
-   `bounds` and pans only 48 map pixels right and back, so she stays in view the whole run, on a
-   1x screen and a 2x one alike. Press **F3**: a cyan frame around her cell
-   (74×75 sheet pixels, larger than her silhouette) and a white cross at her feet; **F3** again
-   hides them. The pack has no slices, so no coloured boxes appear — red hit, green hurt and yellow
-   push frames show up once a sheet with boxes is in the bundle. Send back a screenshot with the
-   overlay on.
-
-What counts as a finding: a refusal (it names `queen.json:<line>:<column>` and what to change in
-the export), a `queen.json` whose tag `Death` has no `data` field after step 3 — the user data did
-not reach the export, and events then move to the fallback of slices `ev:<name>` — or a slice that
-Aseprite would not clear on one frame. In the window: the queen floating above the street or sunk
-into it, sliding against the street while the camera pans, a cell cut off by its frame (a
-neighbour's limb at an edge means a wrong cell rectangle), the cross away from her feet, the
-overlay not following a flip, or F3 doing nothing.
-
-### Step 7 on Linux 2026-10-03 (Nobara, Intel UHD 620, GNOME/XWayland): the window half passes
-
-Steps 1-6 stay blocked: Aseprite is in neither the Nobara repositories nor any configured flatpak
-remote, and building it from source is not something this run was allowed to do. Step 7 was run on
-its own, because it reads the pack already in the tree and says nothing about the export.
-
-`bash scripts/check_sdk_game.sh --keep` ended `sdk-game: PASS`, both configurations printing
-`bundle_hash 0x4e7f9ade1d27776a`, and `./build-sdk-work/game-Release/neon_rumble --frames 1200`
-ended `neon-rumble: window run ok, 1200 frames` with exit 0 in 20.7 s -- 58 frames a second against
-a 59.96 Hz screen, so the 1x frame numbers of the text apply unchanged. Above it the gate's line,
-verbatim: `neon-rumble: fighter 20 clip(s), sheet 592x300, spawn 48,160 facing right`, and
-`[gpu] Intel(R) UHD Graphics 620 (KBL GT2) | Vulkan | BC: yes`.
-
-What the screen showed, measured off the captures in `build/owner-artifacts-linux/`:
-
-* The cyan frame is **148x150 screen pixels** at zoom 2 -- **74x75 sheet pixels**, the number the
-  text asks for -- and it stands clear of her silhouette on every side.
-* The white cross sits at **x = the frame's horizontal centre, y = 398** in every capture, and 398
-  is the first row of the street: her feet are on its top line, neither floating nor sunk.
-* **F3 again hides both.** The control is `g19-f3-off-queen-visible.png`: the queen is in view,
-  pure `#00FFFF` count is 0 and the cross is gone. The level never paints pure cyan itself, so that
-  count is a clean yes/no for the overlay.
-* **The overlay follows the flip.** She faces left on the pass that covers frames ~235-300 and
-  right from ~300 (`g19-f3-left.png`, `g19-f3-right.png`): across that boundary the frame keeps
-  moving 10 px per 95 ms sample with no sideways jump, and the cross stays on the frame's centre.
-* **No coloured boxes.** Scanned every capture for pure red, green, yellow, magenta, orange and
-  blue: none, as the text expects of a pack without slices.
-* **She does not slide.** Cropping the cell by its own frame and differencing consecutive captures
-  leaves 1.5-2.3 k changed pixels -- the clip is playing while she travels, not a still sprite
-  dragged along.
-
-Captures: `g19-f3-right-full.png` (the whole window, overlay on), `g19-f3-left-zoom.png` (4x on the
-cell, facing left), plus the two bursts `g19b/` and `g19c/` the numbers were read from.
-
-**Not a defect of the engine, but it costs an hour if it is not known.** On GNOME a blanked screen
-throttles mutter's compositing to about 1 fps, and an XWayland client then crawls: `neon_rumble`
-printed `surface texture status 1 - frame skipped`, sat in `drm_syncobj_array_wait_timeout` at 0%
-CPU and advanced eight pixels in four seconds, which reads exactly like a hung GPU. The screen was
-blanked -- `org.gnome.ScreenSaver.GetActive` answered `(true,)`. Run window gates with
-
-    gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver \
-        --method org.gnome.ScreenSaver.SetActive false
-    gnome-session-inhibit --inhibit idle:suspend --reason "owner gate run" <command>
-
-and the same binary finishes 1200 frames in 20.7 s. The gate stays **open** on steps 1-6.
-
-### Steps 4-6 rehearsed on Windows 2026-10-03/04: the script works, and step 4 was wrong
-
-Aseprite 1.3 was built from source on the Windows box (`C:\Users\n0sfe\_dev\gate19`, Skia from the
-pinned release, `build/bin/aseprite.exe` reporting `1.3.18.6-dev`) and `Queen.ase` from the
-Chewbatrij pack was exported through it headlessly. **Steps 1-2 and 7's screenshot still want your
-mouse** — a slice is drawn, not scripted, and the frame-5 key below was written by hand rather than
-cleared in the editor. What the rehearsal did settle is everything that would have cost you a
-drawing session to find out:
-
-* **Step 4 was wrong, and it is corrected above.** By Rows with no column count is one row of 29
-  frames, 2146 px wide, and the bake dies on it before any clip table exists:
-  `[assetc] …/queen.manifest:1: …/queen.png: PNG is 2146x75, a texture side is limited to 2048 px`
-  then `aseprite-export: FAIL`. With **Columns = 8** the sheet is 592×300 — the number step 7 reads
-  back — and the same export bakes clean.
-* **The user data of a tag does reach a real export.** Set through the Lua API
-  (`tag.data = "1:fall"`, which is the same field the properties dialog writes), it comes back in
-  `queen.json` as `{"name":"Death","from":3,"to":8,…,"data":"1:fall"}`. So the finding the text
-  warns about — a `Death` with no `data` after step 3 — is not what 1.3.18 does, and the
-  `ev:<name>` slice fallback is not going to be needed for this reason.
-* **The script itself is proved end to end.** With the hand-written `hit0` keys added to that real
-  export, `bash scripts/aseprite_owner_check.sh <dir>` prints
-  `[assetc] bundle_hash = 0x344dde92fd4dc61a` and the four rows exactly as step 5 predicts them:
-  `ok: queen/Death frame=0 boxes=hit0 event=-`, `frame=1 boxes=hit0 event=fall`,
-  `frame=2 boxes=- event=-`, `ok: queen/Hit frame=0 boxes=hit0 event=-`, then
-  `aseprite-export: PASS`. If your own export fails, the failure is in the export, not in the
-  script.
-* **What the slice half still does not know.** The keys fed to the bake were
-  `{"frame":3,"bounds":{20,30,10,12}}`, `{"frame":4,…}` and
-  `{"frame":5,"bounds":{"x":0,"y":0,"w":0,"h":0}}` — `assetc` accepts that shape and drops the box
-  from frame 2 of the clip, which is the behaviour step 5 asks for. But **a zero-bounds key is a
-  guess at how Aseprite writes a slice switched off on a frame**; it may write no key at all, or
-  omit the frame from `keys`. That is exactly the question step 2 exists to answer, and only the
-  editor can.
+The local SDK v2 fixtures cover import, packed frames, rotation and rejection of v1. The
+[previous Queen procedure and recorded runs](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#19-gate-3-of-24--boxes-and-an-event-out-of-a-real-aseprite)
+remain in Git. See the guides on [Aseprite animations](en/guide/aseprite-animations.md) and
+[анимации Aseprite](ru/guide/aseprite-animations.md).
 
 ## 20. Gate 7 of #24 — the street of Neon Rumble on a real screen
 
 <!-- gate: closed 2026-10-07 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-07** on macOS by the owner, with Tiled 1.12.2, on a build of `0739aa9`. Step 2 is
 > now on record: `level1.tmj` was saved at 12:59 and `warped-city.tsj` and `neon-signs.tsj` later the
@@ -3388,6 +3100,8 @@ It is worth sending all the same: the saved files then replace the hand-written 
 
 <!-- gate: closed 2026-10-06 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-10-06** on macOS by the owner, on a build of `71727a8`, the fix of the run below.
 > `check_sdk_game.sh --keep` passed in Release and Debug with `bundle_hash 0x785987a3c33db92b` and
 > the brawl lines `tick 0: hash 12e8ec6a8b655020` and `tick 60: hash f0682e033ec3cf0d`. Steps 1–6
@@ -3477,7 +3191,9 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
-> **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `b3-fight` equals the `--headless` run line for line through tick 480 (29 lines, hash `afa1b0c122f176a0`), `g22-strikes` 12 of 12: jab, cross, kick and jump_kick hit Adler at hp 94, 86, 74, 64, J, U and L through Rainbird print no line and Rainbird stands at 264,240 with hp 100 on tick 400. On the sheet the hit box sits on the fist on `jab-f3` and the jab on `rb-jab` sits inside Rainbird's hurt box; that no stop frame or knock follows is the `absent` line of Rainbird. `jump-kick` does not carry its label: the red box is a strip on the floor under Adler, not on the lowered foot — left for the owner. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
+> **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `b3-fight` equals the `--headless` run line for line through tick 480 (29 lines, hash `afa1b0c122f176a0`), `g22-strikes` 12 of 12: jab, cross, kick and jump_kick hit Adler at hp 94, 86, 74, 64, J, U and L through Rainbird print no line and Rainbird stands at 264,240 with hp 100 on tick 400. On the sheet the hit box sits on the fist on `jab-f3` and the jab on `rb-jab` sits inside Rainbird's hurt box; that no stop frame or knock follows is the `absent` line of Rainbird. `jump-kick` did not carry its label on that run: the red strip on the floor under Adler is the z band of the strike, and the box on the lowered foot was drawn but covered by Adler's sprite, drawn later by depth. Fixed 2026-10-20 — the F3 overlays of the roster now go after the sprites of all bodies; rerun `261020-110435-macos`, `g22-strikes` `PASS`, frame `jump-kick` has the red box on the foot over Adler. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B2d of spec #25 moved Neon Rumble from walking to `step_brawl`: the fighter tables in
 `games/neon-rumble/fighters/*.fighter` are baked into `game.bundle`, Banderas strikes, Adler is a
@@ -3634,7 +3350,9 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
-> **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g23-fall` 13 of 13: the jump kick fells Adler twice — fall 58, down 78, getup 108, stand 138 — L into the rising Adler prints no hit, while after stand the jab lands on tick 148 and, after the second fall, the cross on 264. On the sheet `fall` has Adler in flight above his shadow. `getup-kick` shows the red box only as a thin line at floor height on Adler's box, not on the foot — left for the owner. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
+> **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g23-fall` 13 of 13: the jump kick fells Adler twice — fall 58, down 78, getup 108, stand 138 — L into the rising Adler prints no hit, while after stand the jab lands on tick 148 and, after the second fall, the cross on 264. On the sheet `fall` has Adler in flight above his shadow. `getup-kick` showed the red box only as a thin line at floor height: the same cover by a sprite drawn later as `jump-kick` of §22, fixed by the same change of 2026-10-20; rerun `261020-110440-macos`, `g23-fall` `PASS`, frame `getup-kick` has the red box on Banderas's foot over the rising Adler. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B3b of spec #25 gave the fighters reactions: a light or heavy hit puts the target on its `hurt` clip
 for the hitstun of the strike, a `launch` hit — `jump_kick` — throws it into `fall` until it lands,
@@ -3693,6 +3411,8 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g24-chain` 13 of 13: J and U are jab and cross (ticks 63, 80) and the next J starts over on jab (114); J J J is jab, jab, cross (149, 162, 171) and a fourth J is jab again (224); three Js into the air print nothing, and a J in the tail of a strike waits for its end. The owner's eye pass found that a link's knock carries Adler out of reach of the next one (`jab knock_x 1`, `cross 1.5`); spec #29 retunes it for the pilot, rumble keeps it. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B3c of spec #25 gave the fighters a chain and an input buffer. Each `.fighter` names its chain in
@@ -3750,6 +3470,8 @@ is 0.
 ## 25. Gate 5 of #25 — the run and the kick from it
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g25-run` 12 of 12: the second tap of D after 12 ticks is run_kick and a fall, after 13 a step and a kick; releasing D or a J with D held ends the run; the turn is judged by the position on tick 480 — 427,252. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -3810,7 +3532,7 @@ in the buffer stays `run_kick` and rolls even from a stand once it starts, the s
 a busy fighter is no longer running, and an L pressed right after a hit lands still reads the run,
 waits behind the hurt and expires there — the buffer of 8 ticks is shorter than the shortest hitstun
 of 10. The edge is
-pinned by `framework_brawl_run_test` (a slide row buffered behind a jab starts without a run and
+pinned by `rumble_run_test` (a slide row buffered behind a jab starts without a run and
 rolls) rather than seen in the window.
 
 Send back: the terminal lines of steps 4–5 and one word on the pace of the double tap.
@@ -3821,6 +3543,8 @@ is 0.
 ## 26. Gate 6 of #25 — the block and the roll
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g26-block-roll` 20 of 20: I is block and stand, in the air and inside a jab only on landing and at the end of the jab; O is a 24-tick dodge through Adler and J/K/I/O inside it do nothing; I + D and I + A roll by facing; a J in the block comes out on a release after 5 ticks and not after 15; the I + A roll still goes by facing and ends at 370,252 on tick 540. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -3884,7 +3608,7 @@ word on its length either way.
 
 Four known edges are not findings. Nobody strikes Banderas in Neon Rumble until the AI of B5, so the
 blocked strike (no damage, the shared stop, the half push) and the roll through a strike are not
-visible in the window — they are pinned by `framework_brawl_guard_test`, `framework_brawl_dodge_test`
+visible in the window — they are pinned by `rumble_guard_test`, `rumble_dodge_test`
 and the `block-turn` and `dodge-through` scenarios of the crossplay gate. Fighters do not push each
 other (the `push` box of B3f is what a grab takes, not a wall), so the roll passing through Adler says nothing about invulnerability. Nobody steers
 Adler, so his roll (28 ticks) waits for the AI of B5; the roll of Rainbird (20) is step 5 on a pad. The
@@ -3902,6 +3626,8 @@ is 0.
 ## 27. Gate 7 of #25 — the grab, the throw and the hit on the ground
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g27-grab` 17 of 17: H at a standing Adler is grab, thrown forward, down, getup, with Banderas in throw while D is held; the jump kick on the lying Adler hits without a react and without a shift; H in the air, at a lying and at a rising Adler takes nothing, from the same place at a risen one it takes. Tick 460: Banderas 348,252, Adler 393,252. The owner's eye pass found that a grab takes every fighter in its box (`sweep()` in `hit_collect.cpp`); spec #29 decides it for the pilot, rumble keeps it. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -3961,8 +3687,8 @@ Known edges, not findings. Nobody but Banderas moves until the AI of B5, so the 
 another enemy, a grab against a strike in the same tick, two grabs of one target (both are torn) and a
 grab of a grabber are not visible in the window, nor is a grab through a block or of a hurt target:
 Adler never blocks, and the 10 ticks of hurt after a jab end before a `reach` pressed in the jab lands —
-they are pinned by `framework_brawl_grab_test`, `framework_brawl_clash_test`,
-`framework_brawl_throw_test` and the `grab-throw-stomp` and `grab-clash` scenarios of the crossplay
+they are pinned by `rumble_grab_test`, `rumble_clash_test`,
+`rumble_throw_test` and the `grab-throw-stomp` and `grab-clash` scenarios of the crossplay
 gate. The `throw` clip is 10 frames of 70 ms, about 42 ticks, while the thrown Adler flies about 19 and
 lies 30: Banderas has a few ticks to finish his own victim. The hitstop of a hit on the ground holds the
 lying timer as it holds everything else, so the getup comes later by that much (204 → 209 in the
@@ -3981,6 +3707,8 @@ is 0.
 ## 28. Gate 8 of #25 — the whole of B3 in one fight
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `b3-fight` equals the headless run through tick 480 and its hash equals the reference `afa1b0c122f176a0` in the build step; `g28-one-fight` 31 of 31: step 3 in a row, J J J from the root before the throw (jab 63, jab 76, cross 85) and after it (jab 354, jab 367, cross 376), run_kick, block, dodge, grab. `chain-cross` has Banderas close on Adler in a pose that reads as a hold rather than a cross; the cross itself is the hit line on tick 376 — left for the owner. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -4047,12 +3775,14 @@ is 0.
 
 <!-- gate: open | окно neon_rumble на каждой из трёх ОС: надпись «P2: press a button to join» без rainbird; пад + клавиатура — кнопка пада сажает P2 (seat joining/present, rainbird на спавне, надпись гаснет, нажатие входа не прыжок), Back снимает; одна клавиатура — стрелка или нампад сажает P2, оба играют разом, минус нампада снимает; два пада — Backspace снимает P1, кнопки падов сажают P1 и P2, клавиатура никого не ведёт; выдернуть пад P2 — пауза, «P2: reconnect the pad», вставить и нажать кнопку — бой идёт с места; прислать строки seat шагов 3–6 по ОС, скриншот надписи и сочетания клавиш, которые клавиатура глотает -->
 
+> **Deferred to Pilot (#29).** Check explicit player assignment, controller loss and rejoin in Pilot. / Проверка перенесена в Pilot.
+
 B4 of spec #25 made input per player: `InputEngine` and `ActionMap` keep a layout per player, and
 `Lobby` hands devices to seats. B4d put Neon Rumble on them: Banderas is player 1, on the keyboard
 from the first tick; Rainbird is player 2 and stands on the street only once P2 has joined; Adler
 stays the dummy. CI holds the simulation of a join: `--headless` presses 1 on the numpad on tick 2
 and holds 3 on ticks 31–40, and pins the `seat` lines, Rainbird's block and the hashes (§22 step 1);
-`framework_lobby_test`, `framework_lobby_pause_test` and `framework_brawl_hotseat_test` pin the
+`framework_lobby_test`, `framework_lobby_pause_test` and `rumble_hotseat_test` pin the
 seats, the pause and a replay with a join in the middle. Three things are left that only real
 devices answer:
 
@@ -4157,6 +3887,8 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g30-wave` 14 of 14: arena 0 locks on tick 256 with Adler#3 and #4, they beat the standing Banderas to a knock-out (jab 320, kick 719), he comes back as banderas#5 at 600,248 with immune 119 and takes no strike for 119 ticks, J clears the wave and wave 1 stands up as three. The `ring` label was rewritten to what its frame holds and `g30-wave` re-run alone as `261019-225137-macos` (report `fe3afec`, 14 of 14, the same window output and frames): one Adler strikes while the second waits behind him out of reach — the hits of #3 and #4 come in turns and never overlap; the ring round Banderas does not read on a still and rests on the owner's pass of the live window. On `knockout` Banderas stands behind the left Adler with only his gloves and boots in view; his hp 100 is the `knockout` line, not the frame. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B5 of spec #25 brought `framework::ai`: a world RNG in the snapshot, attack tokens and brains stepped
@@ -4242,6 +3974,8 @@ is 0.
 ## 31. Gate 11 of #25 — the stage camera, the arena lock and waves from Tiled
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g31-stage` 23 of 23: J and U over the crate print nothing, two Ls are death and break of crate#2; arena 0 locks with wave 0, wave 1 follows 120 ticks after the clear, then the release; arena 1 runs wave 0 and, for one player, wave 4 with Rainbird; the knives hit Banderas, the knock-out puts him on checkpoint 1300,248 for 119 ticks without strikes, the camera stands at 1368 on tick 4500. On the sheet `lock-0` holds the locked view with two Adlers on its right. On `wave-4` Rainbird stands mostly hidden behind the third Adler. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -4365,6 +4099,8 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g32-menu` 13 of 13, `g32-wave`, `g32-keep` and `g32-nope` 5 of 5 each: S does not move the menu, the arrows go round, Enter and F1 page the credits, Enter on level prints level, fighter and pose the same on the second entry, `--wave` preselects the wave and the choice survives Esc, `--level nope` prints `menu: no level nope in the visual table` on each of the three Enters on level and wave; that Enter on credits prints none is not counted. On the sheet `nope-credits` has the credits over the menu with the red line. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B7e of spec #25 put Neon Rumble on the scene stack of the framework (`framework/scene/scene_stack`):
@@ -4420,6 +4156,8 @@ is 0.
 
 <!-- gate: closed 2026-10-20 -->
 
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
+
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g33-section` 12 of 12: both arenas for one player through `arena 1 released` on tick 5475, then the section floor, the lift, the ledge and H in the air on the end of the rope — Banderas hangs at 2059,200 on tick 6240 after A/D in phase with the swing; P2 on numpad 1 sits at 1840,271 on the section floor. On the sheet `rope` has Banderas on the rope. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
 B8d of spec #25 put a platform section into `level1` of `--wave`: past the street, x 1568..2200, the
@@ -4468,7 +4206,7 @@ The headless script never jumps, never takes the lift or the rope; that is this 
    x 2200, unless the section has no free spot at all (not on `level1`). On `level1` Banderas's body
    never takes the spot: once P2 has left, the middle of the view is Banderas himself and the spot
    lies at least 160 px to his left (the headless `--coop` run of B9d, §35). A taken spot is pinned by
-   `framework_brawl_section_test`. Leave with numpad − and join again to look twice.
+   `rumble_section_test`. Leave with numpad − and join again to look twice.
 9. **The grab on the street.** Press H next to an Adler in an arena: it is the grab it was.
 
 As in §21, on a 120 Hz screen everything runs twice as fast.
@@ -4488,9 +4226,15 @@ is 0.
 
 ## 34. Gate 14 of #25 — the resim bench on the weakest phone
 
-<!-- gate: open | самый слабый телефон (iOS или Android): bash scripts/mobile_bench.sh ios-device или android после зелёного CI на HEAD (шаг 6 §R owner-setup.txt); два прогона, ждать «against …: match» и «brawl-resim-bench: PASS»; прислать строку [bench], строки frame p50/p99 худшего прогона и вердикт -->
+<!-- gate: open | make owner — стадия phone: Android-телефон в adb (эмулятор не в счёт, первый ABI arm64-v8a), bash scripts/mobile_bench.sh android дважды после зелёного CI на HEAD — «against …: match» и «brawl-resim-bench: PASS», строка [bench] и frame p50/p99 худшего прогона в отчёте; руками: самый слабый телефон — iPhone через bash scripts/mobile_bench.sh ios-device и Cmd+R в Xcode (шаг 6 §R owner-setup.txt), два прогона; прислать строку [bench], p50/p99 худшего прогона и вердикт -->
 
-B9d of spec #25 builds `brawl_resim_bench` as the second entry of the iOS and Android shells: the same
+> **Deferred to Pilot (#29).** Measure Pilot rollback and frame time on the slowest target phone. / Проверка перенесена в Pilot.
+
+The bench entry belongs to Neon Rumble: `rumble_mobile.cpp` selects `make_bench_game` from
+`rumble_bench.cpp` with `RUMBLE_RESIM_BENCH`. The SDK shell supplies generic device/asset services
+and the interactive-thread scheduling hint; it does not run the brawl benchmark itself.
+
+B9d of spec #25 builds `rumble_resim_bench` as the second entry of the iOS and Android shells: the same
 function the desktop bench and CI run, in an app with a black screen and no game
 (`com.likenes.resimbench`). It plays the fight at the umbrella budget — 2 players, 8 enemies with AI,
 4 crates and 12 shots — and rolls back 8 ticks on every one of 600 frames. Two answers come out of it,
@@ -4524,6 +4268,8 @@ Send back: the phone, the `[bench]` line, the two `frame` lines of the worse of 
 ## 35. Gate 15 of #25 — two in hotseat through level 1
 
 <!-- gate: closed 2026-10-20 -->
+
+> **Historical (SDK 0.1).** This result belongs to the former sample. / Исторический результат SDK 0.1.
 
 > **Closed 2026-10-20** by `make owner` on macOS 27.0.1 (Apple M3 Pro), run `261019-223832-macos` on a build of `148abf6`, report `2990f23` in `refs/owner-runs/main`: `sdk-game: PASS` with `bundle_hash 0x44c14828a530271b`, all 17 scenarios `PASS`. `g35-hotseat` 17 of 17 and `g35-street` 6 of 6: P2 joins on tick 3 and is present on 4, arena 0 runs wave 0 and wave 1 as three Adlers each, arena 1 wave 0, the two-player wave 1 and wave 4, then the release; the belt carries Banderas to 1761,271; P2 leaves on numpad minus and sits again — with Banderas at 1695 Rainbird stands on the street at 1495,232, with Banderas at 1761 inside the section, and the belt takes Rainbird to 1739,271 on tick 3060. On the sheet `back-section` has Rainbird on the belt in view. The by-hand half is the owner's pass of the window by eye of 2026-10-19 and the owner's decision to close these gates on a `make owner` run (ADR 0021). Every frame of the sheet was read against its `! look` line on 2026-10-20 — 85 by a reading agent, the 3 of `g30-wave` and the doubtful ones by the closing session; a frame that does not carry its label is named here.
 
@@ -4617,15 +4363,21 @@ is 0.
 
 ## 36. Gate 1 of #26 — Neon Rumble on an Android phone
 
-<!-- gate: open | телефон Android 10+ по USB: bash scripts/check_sdk_game.sh --keep, затем bash scripts/android_rumble.sh (шаг 5а §R owner-setup.txt); ждать «as the phone» и «[android-rumble] PASS»; руками с logcat -s like-nes: Home и возврат из недавних, поворот, экран кнопкой питания на 5 с — каждая пара detached / attached с равными tick и world, драка идёт дальше; прислать модель и версию Android, строки скрипта и пары detached / attached из logcat -->
+<!-- gate: open | make owner — стадия phone: Android 10+ по USB в adb (эмулятор не в счёт, первый ABI arm64-v8a), после сборки check_sdk_game.sh --keep — bash scripts/android_rumble.sh, «as the phone» и «[android-rumble] PASS», модель, версия Android и phone.logcat в отчёте; руками: с adb logcat -s like-nes — Home и возврат из недавних, поворот, экран кнопкой питания на 5 с — каждая пара detached / attached с равными tick и world, драка идёт дальше; прислать пары detached / attached из logcat -->
+
+> **Deferred to Pilot (#29).** Run the Pilot mobile application on a physical phone and check surface re-attachment. / Проверка перенесена в Pilot.
 
 B1 of spec #26 moved the mobile shells into the SDK: Neon Rumble is a `mobile::Game` built against
 an installed mobile prefix, not against the tree, and on Android every trip to the background takes
 the surface away while the game lives on (`APP_CMD_TERM_WINDOW` detaches, only `APP_CMD_DESTROY`
 shuts down). The iOS half of that runs in the simulator (`scripts/ios_sim_rumble.sh`, step 2a of
-section R). On Android CI only builds the APK, for x86_64, with nothing to run it on; that the game
-starts on a phone, that Home and back give it its surface again, and that the ARM phone plays the
-fight the desktop plays are what this gate asks.
+section R). Android also has a dedicated emulator gate (section R, step 5b): two fingers after
+each landscape rotation, cutout geometry and Vulkan/SwiftShader. On `dea95b4`, the Linux/KVM job
+passed from a [cold boot](https://github.com/n0sfer666/like-nes/actions/runs/42670368087/job/129344992867)
+and a [restored snapshot](https://github.com/n0sfer666/like-nes/actions/runs/42670368087/job/129362010803).
+That the game starts on a physical phone, that Home
+and back give it its surface again, and that the ARM phone plays the fight the desktop plays are
+what this gate asks.
 
 `scripts/android_rumble.sh` does the scripted half: it builds the `android-arm64-v8a` prefix, the
 game against it, installs the APK, presses Home after 5 s and brings the game back with the
@@ -4648,106 +4400,190 @@ of the hand steps from `logcat -s like-nes`.
 
 ## 37. Gate 1 of #29 — the pilot art through its prompt package
 
-<!-- gate: open | Aseprite 1.3 и ChatGPT Images: пройти шаги 1–9 «Порядок пилота» из docs/art/README.md — лист стиля, model sheet монаха (96 px) и рядового (104 px), ключи и in-betweens пилотных клипов по docs/art/clips.md, три палитры рядового заменой 8 тонов swap-*, один экран фона деревни, выгрузка листов и планов по docs/art/export.md; на каждом шаге чек-лист приёмки его файла; прислать monk.png/json, bandit.png/json, три варианта рядового рядом, планы деревни, журнал генераций и пункты чек-листов, которые не прошли -->
+<!-- gate: closed 2026-11-16 -->
+
+> **Closed 2026-11-16** on macOS (Apple M3 Pro) with Pixelorama 1.2.3 and ChatGPT Images. The owner
+> approved the character designs, the revised mountain dirt road and its five soil tones. With
+> Sky hidden, the owner checked the village in **Tiled In X Axis** and reported no visible joins.
+> The edge columns matched for each of the five repeating layers.
+>
+> The sheets have 192×192 cells, ten columns, and sizes 1920×1152 and 1920×768. Strict
+> `assetc` built two assets for each character. The monk bundle hash is `0xd38a831d382ffe56` and
+> `clip_dump` reported 60 cells. The bandit bundle hash is `0x793b556e23d4f9d7` and
+> `clip_dump` reported 32 cells. The three bandit palettes share one index map and change the
+> eight `swap-*` entries. Sprite sheet exports from RGBA copies matched the indexed projects
+> pixel for pixel. The road reassembles from 16×16 cells and the 640×360 village export matched its
+> six-layer composition. The source projects, exports and generation log are in the owner's
+> pilot art folder, as specified by the [workflow](art/workflow.md).
 
 B1 of spec #29 is not code: it is the package in [`docs/art/`](art/README.md) that takes the pilot's
-art from a style sheet to a sprite sheet the bake reads. Each step there is a prompt, a reference to
-attach, an acceptance checklist and what to do when the generator drifts. Whether a prompt gives a
-usable figure, and whether a checklist catches what it should, only a run with the real tools shows;
-no runner has ChatGPT Images or a person who judges a pose.
+art from a style sheet to a sprite sheet the bake reads. Its prompts sit in
+[`docs/art/prompts.md`](art/prompts.md) ready to paste, with the palette inside each and the file to
+attach above it. Whether a prompt gives a usable figure only a run with the real tools shows; no
+runner has ChatGPT Images or a person who judges a pose.
 
-Steps: the nine of "Порядок пилота" in [`docs/art/README.md`](art/README.md), in that order. Steps
-2–3 and 8 may go in any order after step 1. Each step ends on the acceptance checklist of its file.
+Steps: 0–11 of [`docs/art/workflow.md`](art/workflow.md), in that order; the background (step 10)
+may go at any time after step 1. The editor is Pixelorama 1.2.3; clips, boxes and events are the
+text file `.sheet`, not Aseprite JSON.
 
-What counts as a finding: a checklist item that every attempt fails, or that passes a frame you
-would not ship (the checklist is wrong, not the frame); a step the package does not describe and you
-had to invent; the monk or the bandit off their height by more than 2 px after the grid; a `swap-*`
-tone outside its part after the ramp step; a sheet the guide's export settings do not produce
-(cell, 8 columns, Array, Tags, Slices); a background layer whose seam shows in Tiled Mode. The
-look itself is your call, not a finding of the package.
+What counts as a finding: a prompt instruction that every attempt ignores (the height, the magenta
+background, the palette, a detail of the character), or a prompt you had to rewrite to get a usable
+image; a step the package does not describe and you had to invent; the monk or the bandit off their
+height by more than 2 px after the grid; a `swap-*` tone outside its part after the ramp step; a
+sheet the export settings do not produce (192×192 cells, rows of 10, 1920×1152 for the monk and
+1920×768 for the bandit); a `.sheet` the bake refuses although it follows the package, or a
+`clip_dump` line count other than 60 and 32; a step of the box formula in `animation.md` that gives
+a box off the pixels it was measured on; a background layer whose seam shows in Tile Mode. The look
+itself is your call, not a finding of the package.
 
-Send back: `monk.png`/`.json` and `bandit.png`/`.json`, the three bandit variants side by side, the
-village layers, the generation log of [`docs/art/export.md`](art/export.md), and the checklist items
-that failed with what you did instead.
+Send back: `monk.png`/`.sheet` and `bandit.png`/`.sheet` with their `clip_dump` output, the three
+bandit variants side by side, the village layers, the generation log of
+[`docs/art/export.md`](art/export.md), and every prompt you had to change, with the change.
+
+## 38. Gate 2 of #26 — the touch layout on a phone
+
+<!-- gate: open | docs/ru/guide/mobile-touch.md: настоящий телефон, интерактивный Neon Rumble с --wave без --demo (level mode wave), P1 первым PUNCH, пройти уровень1 двумя большими пальцами — по10 нажатий PUNCH/KICK/JUMP/GRAB/BLOCK при удержанном стике, BLOCK+флик, обе landscape-стороны, отмена удержаний на180°/Home/питании; прислать модель/ОС/экран, коммит, nonce log, два скриншота, промахи/случайные нажатия по кнопкам и нужную правку раскладки; отдельный долг эргономики после первичной приёмки движения/атаки в эмуляторе -->
+
+> **Deferred to Pilot (#29).** Test the Pilot touch layout on a physical phone in both landscape orientations. / Проверка перенесена в Pilot.
+
+The emulator and CPU gates can prove routing and coordinates. They cannot decide whether a thumb
+reaches BLOCK without changing grip or a button hides an enemy. The owner's 2026-11-02 decision
+sets live movement/attacks from virtual controls in an emulator as the immediate criterion before
+B3. This physical ergonomics gate remains open as a separate follow-up.
+
+Follow [Touch controls on a phone](en/guide/mobile-touch.md)
+([Русский](ru/guide/mobile-touch.md)); owner setup R.5c points to the same procedure. Start a fresh
+interactive process with `--wave` (`[game] level mode wave`): the old phone parity script explicitly launches `--demo`, which cannot judge
+the controls. Play level 1 with both thumbs, try each of the five labelled buttons while walking,
+flick with BLOCK, rotate to both landscapes and return from Home and the power button.
+
+What counts as a finding: an unreachable or painful control, an accidental neighbouring press,
+unreadable labels, the controls or thumbs hiding too much of the fight; one finger stealing the
+other's control; a hold surviving rotation/backgrounding; a button under the cutout or gesture
+edge. A grab out of range and equal UIKit side insets are expected. No gamepad or haptic check is
+claimed here; those belong to B3.
+
+Send back: commit, model/OS/screen size and density, the nonce-scoped log and both screenshots,
+missed/accidental presses per button, progress through level 1, pass or the exact discomfort and
+the proposed layout change. This gate remains open: no physical phone run has been recorded.
+
+## 39. Gate 3 of #26 — frame budget on the slowest phone
+
+<!-- gate: open | физический самый медленный телефон владельца: Release Neon Rumble из SDK с AUDIO_MINIAUDIO=ON, запустить --frame-stats без demo; меню, PUNCH для входа, стик и атака, слышимый трек; после [frame-stats-ready] Home, снять строку [frame-stats], python3 scripts/frame_stats_verdict.py --budget <log>; прислать модель, ОС, коммит, лог и save_ms -->
+
+> **Deferred to Pilot (#29).** Measure the interactive Pilot frame budget and background save on the slowest phone. / Проверка перенесена в Pilot.
+
+Use a Release build against the SDK with `AUDIO_MINIAUDIO=ON`, on the slowest physical phone
+available. Follow R.5d in [owner setup](owner-setup.txt) to launch the stand with `--frame-stats`.
+Confirm the menu draws and the synthetic track plays. When the fight opens, tap PUNCH to join,
+hold the stick to move, and tap PUNCH or KICK to attack. After `[frame-stats-ready]`, press Home
+or use the Home gesture. Take the one `[frame-stats]` line from the same process's log.
+
+Run `python3 scripts/frame_stats_verdict.py --budget <log>`. A pass requires a complete capture,
+a successful SDK save and strictly less than 1% lost 60 Hz intervals. Send the phone model, OS,
+build commit, the tagged report and the verdict. Report audible glitches and any failure to
+finish writing while backgrounding, with the measured `save_ms`. The window run, emulator
+and CPU fixture are useful diagnostics; the physical phone gate remains open.
+
+## 40. Gate 1 of #27 — Neon Rumble co-op across physical LAN, NAT64 and separate NATs with a VPS relay
+<!-- gate: open | Run the LAN, NAT64 and VPS scenarios in section T and record each result. -->
+
+> **Deferred to Pilot (#29).** Test Pilot sessions across physical LAN, NAT64 and relay peers. / Проверка перенесена в Pilot.
+
+Use the same Release game and library bundles for both players. Launch the separate network mode
+as in section T of [owner-setup.txt](owner-setup.txt). Each player must move and attack while the
+other sees it. Record both network overlays and the confirmed tick. Capture the OS pair and
+transport for each run.
+
+1. On a physical Wi-Fi LAN, create a LAN room and join it from the list. Repeat with a numeric
+   address and test both IPv4 and IPv6 where available. Cover Bonjour, Android NSD, Windows and
+   Linux in separate pairs. The room disappears after the host closes it. Test iOS once with
+   Local Network allowed and once denied. With discovery unavailable, try a manual address on a
+   route the OS still allows and check that an OS-blocked connection times out in the lobby.
+2. Run the relay container on a test VPS with its UDP port open. Use its DNS name from a client
+   on an IPv6-only network with DNS64/NAT64, and verify that the client joins and reaches a fight.
+   Test different IPv4 NATs too. Record the F3 path for a pair that can reach each other directly
+   and a pair that needs the relay. The relay's counters should advance without tokens in stdout.
+3. Interrupt only the test client's connection briefly, then restore it. Both peers should return
+   to the same match after catching up. In a separate run, keep it down past the 30-second reconnect
+   deadline. Both peers should continue locally with just their own fighter, even after restoring
+   the connection. Save any desync dumps from both peers.
 
 ## Beyond the gates
 
-The gates above are what the ADRs waited on; 26 of the 38 are closed, and the open 12 are listed by
-`scripts/owner_check.sh`, which reads the marks under the headings above rather than repeating them.
-Of the two of spec #22, §14 lost its blocker on 2026-09-04 and now waits only for a second machine.
-A machine with a screen, speakers and a pad can
-also exercise things no gate covers — playing the sample game long enough to hear the audio, the
-achievement toast surviving a restart, the offscreen `--demo` render path, an output device yanked
-mid-frame, and `assetc` reproducing `bundle_hash = 0x70722c5366978d6d` (basisu 2.10) byte for byte on another OS.
-Those scenarios, with the exact commands per platform, are sections A–F of
-[`owner-setup.txt`](owner-setup.txt). Section R of the same file is the mobile pair: both shells
-built from the root by `scripts/xcompile_verify.sh`, the sample game started in the iOS simulator
-with its five startup lines, and what to look for on an iPhone and an Android phone — the stick and
-the fire button held at once, and sound. The simulator half has been run; the two phones have not,
-and only you have them.
+## 41. Gate 2 of #29 — Pilot scaffold on a keyboard and pad
 
-Two gates that CI covers on Linux only live in the same file, as section Q: `plugin-wasm` (the escape
-gate and the `native == WASM` golden) and `plugin-wasm-host` (what the host object says about
-itself). They need the wasmtime C-API, which is not in git: CI fetches it by its pin and runs both
-under ASan/UBSan, while on macOS nothing but your machine executes them. A machine with `deps/`
-unpacked runs both in a second, and section Q carries the commands with their output line by line.
-Re-run them when a commit touches `engine/plugin/wasm_*`.
+<!-- gate: open | Запустить Pilot на десктопе, проверить прыжок и цепочку, хотсит с переподключением пада и захват одной из двух целей. -->
+
+Run the installed-SDK build of `game_pilot`. The [SDK consumer gate](../.context/gates/sdk-game.md)
+shows the build and launch commands. The scene is one gray screen with placeholder actors.
+
+1. Walk with WASD and jump with Space. Check that the jump feels high enough and that landing
+   puts the monk back on the original depth of the road. Use F5 to restart the same wave.
+2. Close in on the regular enemy. Press J, then queue J again during the first and second attacks.
+   Check that the first two strikes let the next one connect and the last strike knocks the target away.
+3. Press Start on the pad to join the second monk. Move both players independently with WASD and
+   the left stick. On the pad, use the south button to jump, west to strike, and east to grab or throw.
+   Disconnect the pad, then reconnect and press Start. Verify that the second monk resumes control
+   in the same seat. F3 toggles the combat rectangles.
+4. Start `game_pilot --scenario grab`. Face the two enemies, press K to hold the closer one,
+   then K again to throw him. Only the held enemy should be thrown.
+
+Send back the operating system, controller model, the commit, and the results of all four steps.
+Include a screenshot with F3 if an attack box or the grab looks wrong.
+
+## 42. Gate 9 of #30 — load scene and GPU price list on the UHD 620
+
+<!-- gate: open | Снять прейскурант и ровность 60 кадров/с на Intel UHD 620 под Windows и Linux, имя карты обязано быть в отчёте. -->
+
+`render_load` draws a 1920×1080 load scene (10 layers, 1,500 sprites, five lights, two blurs). It
+prints the video card, the GPU time of every pass, the overdraw and the price list. The laptop has
+two cards, so name the Intel one. A report that names the MX150 is not accepted. Plug the laptop in
+and close other programs that draw.
+
+Build on Linux, then run three commands:
+
+```
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build --target render_load
+./build/render_load --backend vulkan --adapter UHD --overdraw-map overdraw.png
+./build/render_load --backend vulkan --adapter UHD
+./build/render_load --backend vulkan --adapter UHD --window
+```
+
+On Windows, build with `scripts\win-dev.bat build`. Run the same three `render_load` commands as
+`build\render_load.exe`, then repeat all three with `--backend dx12`.
+
+1. The first line of every report is `[load] adapter:` with `UHD Graphics 620` and the backend you
+   asked for. If the name matches no card or several, the program lists the cards and stops.
+2. `GPU clock` is a positive number of nanoseconds per tick. If the report says
+   `GPU time: not supported`, send it as it is: that is a result.
+3. The table has eight passes and `whole frame`, then `target 16.6 ms at p99: met` or `missed`.
+   `missed` is a valid result: send it, and gate 9 stays open.
+4. The price list has five lines: the median of three rounds, then `from … to …`. If the largest
+   value is more than 1.5 times the smallest, or `line fit off by` is above 20%, the card was changing
+   its clock speed: repeat the run and send both reports. If the report says that the GPU clock is not
+   steady, send it as it is.
+5. `--window` opens the scene for 30 to 40 seconds. Keep the window visible. It prints the frame
+   interval at p50 and p99 and the number of missed 60 Hz frames. Look for visible stutter.
+
+Send back the complete text of every run, `overdraw.png` and the commit.
+
+In the record, 28 of the 43 are closed, and the open 15 retain their recorded status.
+The current report lists the actionable sections for SDK 0.2. The sections marked for Pilot cover
+game-dependent GPU references, touch and frame time on physical phones, windowed play and rejoin,
+live crossplay, and the Tiled and Aseprite content workflow where applicable.
+
+The [SDK 0.1 record](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#beyond-the-gates) holds the old sample
+commands and results. Use [the current setup sheet](owner-setup.txt) for the local procedure.
 
 ## What to send back
 
-- `build/owner-report-<os>.txt` from each machine.
-- `gate6-x11.png` and `gate6-wayland.png`.
-- The probe's console output (the CONNECTED line, the conflict, the overlay-loaded line, the
-  DISCONNECTED line).
-- The loop timings per OS.
-- The full `framework_physics_perf_test` output per OS — both the counter lines (they must match
-  across all three) and the `worst=` / `mean=` numbers (they must not, and the spread is the point).
-- The full `framework_character_perf_test` output per OS — the `small:`/`target:` counter lines must
-  be identical to each other and to the other machines; the `worst=` / `mean=` numbers must not.
-- The `perf_sweep.sh` table from the slowest machine you have — it, not the M3 Pro, decides how many
-  iterations and how many bodies this engine claims.
-- The platformer screen recording per OS, its startup line, and the seven answers from section 6.
-- The three `golden` lines from section 8 per OS, with the GPU name from the `[gpu]` line above
-  them — and `golden_actual.png` if `frame` came out red.
-- For §9, the frame `material_golden` writes on the Metal box, with the four answers — and, from
-  the Linux and Windows boxes, the `--selftest` output with the `[gpu]` line above it.
-- For §11, the `editor_shell --gate3` output with its `[gpu]` line, plus one recording per half:
-  the editor panel through the three edits (real → broken → fixed) and the game through the same two
-  while enemies are on screen, with the startup `hot-reload:` line visible in the terminal.
-- For §13, the full `owner_net_budget.sh` output per OS — the two `худший кадр` lines and the four
-  timing lines above them, with a note that the box was idle. The counters must match the other
-  machines; the timings must not, and the spread is the point.
-- For §14, the six lines both peers printed, the `ping` figures between the two machines, and the
-  two SHA-256 sums of `live-send.replay` and `live-recv.replay`. Send them even when everything
-  matched: `forced=0` at a measured latency is the first number this engine has about its prediction
-  horizon, and `forced > 0` is the finding.
-- For §15, `like-nes/version.txt` from the unpacked package on the other machine, the `assetc`
-  output there, and one line saying whether `editor_shell` opened a window — plus the two `sha256`
-  numbers from the two `release.sh` runs, which must be the same. Send the same three for the Linux
-  package on a Linux box (naming the system libraries `editor_shell` missed, if it did not open) and
-  for the Windows package that came back from CI.
-- For §16, the answer to `where vcruntime140.dll` on the clean box (it decides whether the rest of
-  the section counts), the `dir like-nes\bin` listing, `%ERRORLEVEL%` from the `/qn` install, and
-  the `dir` after the `/qn` uninstall. A screenshot if any dialog appeared at all — under `/qn`
-  there should be none.
-- For §17, the list of everything you had to add that the page did not say — package names,
-  flags, the shell you had to open — and the point where you stopped. An empty list is the result
-  the gate is hoping for and the one that needs saying out loud; "it worked" without the list is
-  indistinguishable from not having run it.
-- For gate 9 of #17, two pairs of recordings and their answer sheets: `game_platformer` before/after
-  `2bdfcb7` with the five answers, and `game_sidescroller` before/after `ddd0efa` with the six.
-  One pair without the other is still worth sending — the halves are independent.
+- Report from `make owner-check` with the revision and machine details.
+- For §15 and §16, the clean installation report and platform-specific installer observations.
+- For §17, the exact command and output at each deviation from Getting Started, plus the editor
+  window, adapter and hot-reload result.
+- For a Pilot check, attach its build and content revision, the actual input, and the logs or
+  capture named under the section.
 
-Every one of those except §9 has been sent, and each ADR that was waiting on one is now *Accepted*:
-[0013](../.context/decisions/2026-07-27-desktop-dev-parity.md) (2026-08-06),
-[0014](../.context/decisions/2026-07-28-framework-input.md) (2026-08-07),
-[0015](../.context/decisions/2026-08-08-physics-core.md) (2026-08-22),
-[0016](../.context/decisions/2026-08-30-character-tilemap.md) and
-[0017](../.context/decisions/2026-08-30-graphics-framework.md) (2026-09-02). The list stays as the
-shape of a re-run: when a commit touches the surface named in the right-hand column of the table at
-the top, this is what the re-run is expected to produce.
-
-One thing on this page is still unanswered, and no gate waits on it: **AMD**. Section 8 has now been
-compared against Metal, lavapipe, DX12-WARP, Intel/Mesa, Intel/Windows and NVIDIA/Vulkan — six
-stacks, three of them real drivers, and not one AMD. It is the only adapter vendor nothing in this
-project has ever run on.
+See the [original checklist](https://github.com/n0sfer666/like-nes/blob/865d83f28758c5c25154740f98ac6dc066bdc40c/docs/owner-verification.md#what-to-send-back) for results from the removed samples.

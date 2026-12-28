@@ -6,8 +6,15 @@ from pathlib import Path
 
 import py_utf8
 
-SIM_DIRS = ("engine/framework/brawl", "engine/framework/ai", "engine/framework/scene", "engine/framework/touch")
-REQUIRED_DIR = "engine/framework/brawl"
+SIM_PATHS = ("games/pilot/src/sim", "engine/framework/scene", "engine/framework/touch",
+             "engine/framework/core/ent_id.hpp", "engine/framework/core/world_rng.hpp",
+             "engine/framework/core/world_rng.cpp",
+             "engine/framework/input/flick.hpp", "engine/framework/input/flick.cpp",
+             "engine/framework/input/action_buffer.hpp", "engine/framework/input/action_buffer.cpp",
+             "engine/framework/physics/pendulum.hpp", "engine/framework/physics/pendulum.cpp",
+             "engine/framework/kinematic",
+             "engine/framework/graphics/camera_autoscroll.hpp", "engine/framework/graphics/camera_autoscroll.cpp")
+REQUIRED_DIR = "engine/framework/scene"
 EXTS = {".c", ".cc", ".cxx", ".cpp", ".h", ".hpp", ".inl"}
 MIN_FILES = 10
 RULES = (
@@ -37,9 +44,16 @@ def audit(files):
     return bad
 
 
-def guards(files):
+def under(name, path):
+    return name == path or name.startswith(path + "/")
+
+
+def guards(files, paths):
     if not any(p.startswith(REQUIRED_DIR + "/") for p in files):
         return [f"обход не нашёл {REQUIRED_DIR}: искать было негде"]
+    lost = [p for p in paths if not any(under(n, p) for n in files)]
+    if lost:
+        return [f"запись SIM_PATHS не нашла ни одного файла: {', '.join(lost)}"]
     if len(files) < MIN_FILES:
         return [f"обход дал {len(files)} файл(ов) при пороге {MIN_FILES}"]
     if not any(WITNESS.search(code_only(t)) for t in files.values()):
@@ -47,15 +61,18 @@ def guards(files):
     return []
 
 
+def in_sim(name):
+    return any(under(name, p) for p in SIM_PATHS)
+
+
 def scan(root):
     out = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    prefixes = tuple(d + "/" for d in SIM_DIRS)
     files = {}
     for name in (n for n in out.split("\0") if n):
         blob = root / name
-        if Path(name).suffix in EXTS and name.startswith(prefixes) and blob.is_file():
+        if Path(name).suffix in EXTS and in_sim(name) and blob.is_file():
             files[name] = blob.read_text(encoding="utf-8", errors="replace")
     return files
 
@@ -86,6 +103,16 @@ CASES = (
     ("// внутри строки не открывает комментарий", {"a.cpp": 'auto u = "http://x"; float f;\n'}, 1),
 )
 
+PATHS = (
+    ("сцена движка в обходе", "engine/framework/scene/a.hpp", True),
+    ("сосед каталога с общим префиксом не в обходе", "engine/framework/scenes/a.cpp", False),
+    ("симуляция Pilot в обходе", "games/pilot/src/sim/world.cpp", True),
+    ("оконный хост Pilot вне обхода", "games/pilot/src/host/window.cpp", False),
+    ("файловая запись в обходе", "engine/framework/core/ent_id.hpp", True),
+    ("сосед файловой записи не в обходе", "engine/framework/core/fixmath.cpp", False),
+    ("продолжение имени файловой записи не в обходе", "engine/framework/core/ent_id.hppx", False),
+)
+
 
 def selftest(verbose=True):
     fails = 0
@@ -93,26 +120,34 @@ def selftest(verbose=True):
         files = dict(FILLER)
         files.update({f"{REQUIRED_DIR}/{k}": v for k, v in extra.items()})
         got = len(audit(files))
-        ok = got == want and not guards(files)
+        ok = got == want and not guards(files, (REQUIRED_DIR,))
         fails += 0 if ok else 1
         if verbose or not ok:
             print(f"  {'ok' if ok else 'FAIL'}: {name} (находок {got}, ожидалось {want})")
-    refusals = (("пустой обход", {}),
-                ("нет каталога brawl", {f"engine/framework/ai/f{i}.hpp": "fix32 x;\n" for i in range(MIN_FILES)}),
-                ("fix32 только в комментариях", {k: "// fix32\n" for k in FILLER}))
-    for name, files in refusals:
-        ok = bool(guards(files))
+    for name, path, want in PATHS:
+        ok = in_sim(path) == want
+        fails += 0 if ok else 1
+        if verbose or not ok:
+            print(f"  {'ok' if ok else 'FAIL'}: путь — {name}")
+    fails += len(audit({"games/pilot/src/sim/world.cpp": "float speed;"})) != 1
+    alone = (REQUIRED_DIR,)
+    refusals = (("пустой обход", {}, alone),
+                ("нет каталога scene", {f"engine/framework/scenes/f{i}.hpp": "fix32 x;\n" for i in range(MIN_FILES)}, alone),
+                ("fix32 только в комментариях", {k: "// fix32\n" for k in FILLER}, alone),
+                ("запись SIM_PATHS без файлов", dict(FILLER), (REQUIRED_DIR, "engine/framework/core/ent_id.hpp")))
+    for name, files, paths in refusals:
+        ok = bool(guards(files, paths))
         fails += 0 if ok else 1
         if verbose or not ok:
             print(f"  {'ok' if ok else 'FAIL'}: охранник — {name}")
     if verbose:
-        print(f"sim-float selftest: {'PASS' if fails == 0 else 'FAIL'} — {len(CASES) + len(refusals)} контролей")
+        print(f"sim-float selftest: {'PASS' if fails == 0 else 'FAIL'} — {len(CASES) + len(PATHS) + len(refusals)} контролей")
     return fails
 
 
 def gate(root):
     files = scan(root)
-    stop = guards(files)
+    stop = guards(files, SIM_PATHS)
     for line in stop:
         print(f"sim-float: FAIL — {line}")
     if stop:

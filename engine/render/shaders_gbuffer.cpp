@@ -46,7 +46,7 @@ fn fs(in: VSOut) -> GBuffer {
     if (a.a < 0.5) { discard; }
     let n = textureSample(normalTex, samp, in.uv).xyz * 2.0 - 1.0;
     var o: GBuffer;
-    o.albedo = vec4f(a.rgb, u.emissive);
+    o.albedo = vec4f(a.rgb / a.a, u.emissive);
     o.normal = vec4f(normalize(n) * 0.5 + 0.5, 1.0);
     return o;
 }

@@ -19,7 +19,7 @@ cd "$ROOT" || exit 1
 # shellcheck source=scripts/preflight_stage_lib.sh
 . "$ROOT/scripts/preflight_stage_lib.sh"
 
-# Конфигурация headless повторяет шаг Configure в CI дословно: набор опций меняет состав целей,
+# CI собирает полный набор опций, урезанный — только здесь: набор опций меняет состав целей,
 # и предупреждение, живущее в выключенной цели, локально бы не всплыло.
 build_config() {
     local dir=$1; shift
@@ -65,7 +65,10 @@ install_hint() {  # $1 brew-формула, $2 пакет dnf, $3 пакет apt
     else echo "$4"; fi
 }
 
-if command -v actionlint >/dev/null; then
+if ! compgen -G '.github/workflows/*.yml' >/dev/null &&
+    ! compgen -G '.github/workflows/*.yaml' >/dev/null; then
+    skip "actionlint" "в дереве SDK нет workflow"
+elif command -v actionlint >/dev/null; then
     # severity=warning: SC2086 (несплитящиеся "$VAR") в этом файле осознан — им собирается
     # командная строка, — а вот warning и выше означает реальный дефект скрипта.
     #
@@ -114,7 +117,7 @@ fi
 
 # Каталог build-ci, а не build: `build` — умолчание коммит-гейта, и оставлять его в урезанном
 # наборе опций значит выключить гейт для imgui, miniaudio и wasm до следующей ручной настройки.
-stage "Сборка headless (набор целей CI)" build_config build-ci \
+stage "Сборка с урезанным набором опций (headless)" build_config build-ci \
     -DAUDIO_MINIAUDIO=OFF -DPLUGIN_UI=OFF -DPLUGIN_WASM=OFF
 stage "Сборка полного набора опций (imgui, miniaudio, wasm, IDE)" build_config build-full
 
@@ -146,11 +149,6 @@ stage "Образ macOS: бандл, права, Info.plist, воспроизв�
 # тоже: инструмент пиннут в образе контейнера, а не в системе владельца.
 stage "AppImage: состав, AppRun, .desktop, \$ORIGIN, байт-равенство (#20)" \
     bash scripts/check_release_appimage.sh
-# Два пальца на симуляторе iOS: в CI его нет по решению владельца, поэтому единственный прогон —
-# здесь. Без macOS, Xcode или рантайма iOS гейт пропускается ВСЛУХ сам.
-stage "iOS-симулятор: стик и огонь держатся разом, отпускание огня не роняет стик" \
-    bash scripts/ios_sim_gate.sh
-
 # Диагностики компиляторов не совпадают: -Wformat-truncation есть у gcc и нет у clang, и именно
 # он поймал усечение snprintf, которое трижды прошло локальную сборку. Если gcc в системе есть —
 # третья конфигурация закрывает этот класс до CI.

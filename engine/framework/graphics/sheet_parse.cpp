@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <map>
+#include <set>
 
 #include "clip_import.hpp"
 #include "clip_parts.hpp"
@@ -15,6 +16,7 @@ struct Sheet {
     tiled::Image image;
     uint16_t cell_w = 0, cell_h = 0;
     std::map<std::string, std::size_t> tags;
+    std::map<std::string, std::set<std::string>> area_names;
     std::vector<ClipSrc> clips;
 };
 
@@ -124,20 +126,24 @@ bool box(Sheet& s, const Fields& f, std::string& error) {
     if (f.size() != 8) return fail(s, "expected 'box|<clip>|<frame>|<box>|<x>|<y>|<w>|<h>'", error);
     ClipFrameSrc* frame = frame_at(s, f, error);
     if (frame == nullptr) return false;
-    BoxKind kind = BoxKind::Hit;
-    uint8_t index = 0;
-    if (!clip_import::box_name(f[3], kind, index))
-        return fail(s, "box '" + f[3] + "' is unknown; name boxes " + clip_import::BOX_NAMES, error);
+    uint32_t frame_index = 0;
+    core::parse_u32(f[2], frame_index);
+    const std::string key = f[1] + "/" + std::to_string(frame_index);
+    if (!s.area_names[key].insert(f[3]).second)
+        return fail(s, "box '" + f[3] + "' is set twice on this frame", error);
+    if (!core::ascii_identifier(f[3]) || f[3] == "pivot")
+        return fail(s, "box '" + f[3] + "' is not a valid area name; names use " + clip_import::BOX_NAMES, error);
     int16_t x = 0, y = 0, w = 0, h = 0;
-    if (!parse_i16(f[4], x) || !parse_i16(f[5], y) || !parse_i16(f[6], w) || !parse_i16(f[7], h) || w <= 0 || h <= 0)
-        return fail(s, "a box takes whole pixels from the pivot and a positive size", error);
+    if (!parse_i16(f[4], x) || !parse_i16(f[5], y) || !parse_i16(f[6], w) || !parse_i16(f[7], h) || w < 0 ||
+        h < 0 || ((w == 0) != (h == 0)))
+        return fail(s, "a box takes whole pixels from the pivot and a positive size; 0x0 turns the area off", error);
+    if (w == 0) return true;
     const int64_t left = s.cell_w / 2;
     if (x < -left || int64_t{x} + w > s.cell_w - left || y < -int64_t{s.cell_h} || int64_t{y} + h > 0)
         return fail(s, "box '" + f[3] + "' leaves its " + std::to_string(s.cell_w) + "x" + std::to_string(s.cell_h) +
                            " cell; the pivot is at the bottom centre",
                     error);
-    if (!clip_import::add_box(*frame, kind, index, clip_import::Pixel{}, clip_import::Box{x, y, w, h}))
-        return fail(s, "box '" + f[3] + "' is set twice on this frame", error);
+    clip_import::add_box(*frame, f[3], clip_import::Pixel{}, clip_import::Box{x, y, w, h});
     return true;
 }
 

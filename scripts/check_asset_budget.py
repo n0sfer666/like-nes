@@ -35,8 +35,8 @@ def audit(base):
 def gate(root):
     dirs = asset_dirs(root)
     if not dirs:
-        print(f"asset-budget: FAIL — под {root}/games нет ни одного каталога assets/")
-        return 1
+        print("asset-budget: N/A — в дереве SDK пока нет игровых assets/")
+        return 0
     bad = [f"{d.relative_to(root).as_posix()}: {msg}" for d in dirs if (msg := audit(d))]
     for line in bad:
         print(line)

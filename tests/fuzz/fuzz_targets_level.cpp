@@ -131,9 +131,9 @@ std::vector<uint8_t> seed_clips() {
     c.flags = gr::CLIP_LOOP | gr::CLIP_PINGPONG;
     c.texture_guid = 0xA1;
     c.frames = {gr::ClipFrameSrc{0, 0, 16, 24, 8, 24, 3, "step",
-                                 {gr::ClipBoxSrc{gr::BoxKind::Hurt, 0, {-6, -16, 12, 16}},
-                                  gr::ClipBoxSrc{gr::BoxKind::Push, 0, {-4, -20, 8, 20}}}},
-                gr::ClipFrameSrc{16, 0, 16, 24, -2, 30, 4, "", {gr::ClipBoxSrc{gr::BoxKind::Hit, 1, {2, -18, 10, 6}}}}};
+                                 {gr::ClipBoxSrc{"body", {-6, -16, 12, 16}},
+                                  gr::ClipBoxSrc{"push", {-4, -20, 8, 20}}}},
+                gr::ClipFrameSrc{16, 0, 16, 24, -2, 30, 4, "", {gr::ClipBoxSrc{"strike-wide", {2, -18, 10, 6}}}}};
     std::vector<uint8_t> bytes;
     std::string err;
     gr::bake_clips({&c, 1}, bytes, err);
@@ -152,8 +152,10 @@ bool read_clips(const uint8_t* data, size_t size) {
             const gr::ClipCel& c = v.cels[fr.region];
             consume_str(gr::clip_event_name(v, fr.event));
             consume_all(fr.duration, c.x, c.y, c.w, c.h, c.anchor_x, c.anchor_y);
-            for (const gr::ClipBox& b : gr::cel_boxes(v, c))
-                consume_all(b.kind, b.index, b.rect.x, b.rect.y, b.rect.w, b.rect.h);
+            for (const gr::ClipBoxView b : gr::frame_boxes(v, f)) {
+                consume_str(std::string(b.name).c_str());
+                consume_all(b.rect.x, b.rect.y, b.rect.w, b.rect.h);
+            }
         }
         consume(t.find(t.name(i)).row == v.row);
     }

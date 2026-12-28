@@ -1,4 +1,6 @@
 # --- Render-вертикаль (спека #2): deferred+forward, HDR/bloom, offscreen golden ---
+add_library(render_types INTERFACE)
+target_include_directories(render_types INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 # Кадр оконной петли из поверхности (аудит #21 A·3·6) — отдельно от render_core: shell'ы на imgui
 # render_core не линкуют и компилируют gpu.cpp сами.
 add_library(render_surface STATIC surface_frame.cpp)
@@ -10,9 +12,9 @@ add_library(render_core STATIC
   gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
-  quad_batch.cpp quad_pipeline.cpp)
+  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
-target_link_libraries(render_core PUBLIC engine_core webgpu render_surface)
+target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
 target_include_directories(stb_impl_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(render_core PRIVATE stb_impl_vendored)
@@ -39,6 +41,11 @@ add_executable(render_surface_frame_test surface_frame_test.cpp)
 target_link_libraries(render_surface_frame_test PRIVATE render_surface)
 target_copy_webgpu_binaries(render_surface_frame_test)
 reproducible_rpath(render_surface_frame_test)
+
+add_executable(render_material_bundle_test material_bundle_test.cpp)
+target_link_libraries(render_material_bundle_test PRIVATE render_core material_bake asset_core)
+target_copy_webgpu_binaries(render_material_bundle_test)
+reproducible_rpath(render_material_bundle_test)
 
 # Ядро ImGui + glfw + WebGPU-бэкенд + общая оконная обвязка (wgpu_imgui). Оба shell'а
 # (plugin + editor) рендерят через WebGPU — без deprecated OpenGL. OFF в headless CI.
@@ -76,10 +83,10 @@ endif()
 # реализацией он разъехался бы с голденом ровно в том, что голден и проверяет.
 add_library(material_preview STATIC material_scene.cpp material_textures.cpp material_frame.cpp)
 target_include_directories(material_preview PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(material_preview PUBLIC material_gpu webgpu)
+target_link_libraries(material_preview PUBLIC render_core material_gpu webgpu PRIVATE asset_view asset_hash)
 
 add_executable(material_golden material_golden_main.cpp)
-target_link_libraries(material_golden PRIVATE render_core material_preview material_bake
+target_link_libraries(material_golden PRIVATE material_preview material_bake
   platform_core webgpu)
 target_copy_webgpu_binaries(material_golden)
 reproducible_rpath(material_golden)
@@ -110,3 +117,22 @@ target_link_libraries(light_golden PRIVATE light_render light_bake material_bake
   webgpu)
 target_copy_webgpu_binaries(light_golden)
 reproducible_rpath(light_golden)
+
+add_library(render_load_core STATIC
+  load/load_adapter.cpp load/load_device.cpp load/load_times.cpp load/load_timer.cpp
+  load/load_measure.cpp load/load_gpu.cpp load/load_fullscreen.cpp load/load_blur.cpp
+  load/load_quads.cpp load/load_overdraw.cpp load/load_scene.cpp load/load_mesh.cpp
+  load/load_prices.cpp load/load_report.cpp)
+target_include_directories(render_load_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/load)
+target_link_libraries(render_load_core PUBLIC light_render light_bake render_core webgpu)
+
+add_executable(render_load load/load_main.cpp load/load_window.cpp)
+target_link_libraries(render_load PRIVATE render_load_core webgpu glfw3webgpu)
+target_copy_webgpu_binaries(render_load)
+reproducible_rpath(render_load)
+
+add_executable(render_load_test load/render_load_test.cpp load/load_logic_checks.cpp
+  load/load_device_checks.cpp load/load_surface_checks.cpp)
+target_link_libraries(render_load_test PRIVATE render_load_core webgpu)
+target_copy_webgpu_binaries(render_load_test)
+reproducible_rpath(render_load_test)

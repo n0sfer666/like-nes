@@ -53,6 +53,12 @@ std::vector<AssetInput> inputs() {
     v.push_back(texture("short", 2, 3, 20));
     v.push_back(texture("long", 2, 3, 28));
     v.push_back(texture("empty", 0, 3, 0));
+    AssetInput data = texture("data", 2, 3, 24);
+    data.variant_key = TEXTURE_FLAG_DATA;
+    v.push_back(data);
+    AssetInput strange = texture("strange", 2, 3, 24);
+    strange.variant_key = TEXTURE_FLAG_DATA << 1;
+    v.push_back(strange);
     v.push_back(texture("flat", 2, 0, 0));
     AssetInput declared = texture("declared", 2, 3, 24);
     declared.uncompressed_size = 48;
@@ -72,6 +78,9 @@ void textures(const BundleView& b) {
     const AssetEntry* e = b.find(guid_of("good"));
     check(e != nullptr && t.pixels == b.payload(*e), "pixels point into the bundle region");
     check(t.width == 2 && t.height == 3, "texture sides from the entry");
+    check(!t.data, "texture without the flag is colour");
+    check(raw_rgba8(b, guid_of("data"), t) == LookupFault::Ok && t.data, "data flag reaches the reader");
+    check(raw_rgba8(b, guid_of("strange"), t) == LookupFault::WrongFormat && !t.data, "unknown flag refused");
     check(raw_rgba8(b, guid_of("zstd"), t) == LookupFault::WrongCodec, "compressed texture refused");
     check(t.pixels == nullptr && t.width == 0, "refusal clears the view");
     check(raw_rgba8(b, guid_of("bgra"), t) == LookupFault::WrongFormat, "foreign format refused");

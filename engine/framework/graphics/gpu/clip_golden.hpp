@@ -17,6 +17,10 @@ using namespace framework::graphics;
 constexpr uint32_t W = 160;
 constexpr uint32_t H = 96;
 constexpr uint8_t CLEAR[4] = {10, 20, 30, 255};
+constexpr BoxDebugColor PALETTE[] = {
+    {"body", 0x00ff00ffu}, {"head", 0x00ff00ffu}, {"push", 0xffff00ffu}, {"strike", 0xff0000ffu},
+    {"tip", 0xff0000ffu},
+};
 
 struct Image {
     std::vector<uint8_t> rgba;
@@ -45,6 +49,7 @@ constexpr View VIEWS[3] = {
 enum class Blind { None, Flip, Boxes };
 
 bool build_scene(Scene& s);
+bool test_cel_rotations();
 std::vector<uint8_t> reference(const Scene& s, const View& v, Blind blind);
 
 } // namespace clip_golden

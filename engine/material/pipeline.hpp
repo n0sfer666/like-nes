@@ -11,17 +11,14 @@ namespace mat::detail {
 // вместе с поиском по ключу они дают файл, в котором две ответственности.
 WGPUShaderModule make_module(WGPUDevice device, const char* wgsl);
 
-// Раскладка группы привязок библиотеки: uniform вьюпорта, сэмплер и две текстуры. Живёт РЯДОМ со
-// сборкой пайплайна, а не у кэша, потому что её обязан взять и валидатор бейка: собранный с чужой
-// раскладкой пайплайн проверял бы не то, что рисует игра, и отвечал бы «валиден» про другой шов.
-WGPUBindGroupLayout make_bind_group_layout(WGPUDevice device);
+// Группа 0 — та же, что у обычных квадов (`render::make_quad_layout`), поэтому текстура квада
+// привязывается один раз и для материала, и без него; группа 1 — вспомогательная текстура эффекта.
+// Раскладка живёт РЯДОМ со сборкой пайплайна, потому что её обязан взять и валидатор бейка.
+WGPUBindGroupLayout make_aux_layout(WGPUDevice device);
+WGPUPipelineLayout make_effect_layout(WGPUDevice device, WGPUBindGroupLayout aux);
 
-// Точка входа ищется в ТЕКСТЕ модуля до создания пайплайна. Не оптимизация: материал, назвавший
-// несуществующий вход, иначе доходит до валидатора, и тот отвечает ошибкой устройства, в которой
-// имени материала нет — а есть оно только здесь.
-bool has_entry(const char* wgsl, const char* entry);
-
-// Пайплайн библиотеки: quad-VB + инстансный буфер, один цветовой таргет, смешивание по `blend`.
+// Буфер 0 — `render::Quad`, буфер 1 — `render::QuadParams`, оба по инстансам; один цветовой таргет,
+// смешивание по `blend`.
 // Возвращает nullptr, если валидатор отказал, — решение о запасном принимает кэш.
 WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
                                  WGPUShaderModule module, const char* entry, uint8_t blend,

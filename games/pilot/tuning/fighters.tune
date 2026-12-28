@@ -1,0 +1,30 @@
+walk_x | 3 | 0..12 step 0.25 | Walk speed across the road
+walk_depth | 1.5 | 0..12 step 0.25 | Walk speed along the depth of the road
+jump_vy | 8.5 | 1..24 step 0.5 | Initial upward speed
+gravity | 0.5 | 0.125..8 step 0.125 | Downward acceleration per tick
+half_width | 15 | 1..40 step 1 | Body half-width
+height | 96 | 1..160 step 1 | Body height
+half_depth | 6 | 1..30 step 1 | Body half-depth
+health | 120 | 1..1000 step 1 | Health at spawn
+strike_reach | 55 | 1..100 step 1 | Punch reach
+strike_height | 62 | 1..160 step 1 | Vertical height of punch
+strike_half_height | 10 | 1..80 step 1 | Vertical half-size of the attack box
+strike_depth | 12 | 1..50 step 1 | Punch half-depth
+hit_stun | 16 | 1..180 step 1 | Ticks of enemy reaction
+final_knock | 18 | 0..80 step 1 | Final blow displacement
+first_ticks | 12 | 2..180 step 1 | First blow duration
+first_hit | 4 | 0..179 step 1 | First blow contact tick
+first_open | 7 | 1..179 step 1 | First chain window starts
+first_damage | 8 | 1..1000 step 1 | First blow damage
+second_ticks | 12 | 2..180 step 1 | Second blow duration
+second_hit | 4 | 0..179 step 1 | Second blow contact tick
+second_open | 7 | 1..179 step 1 | Second chain window starts
+second_damage | 10 | 1..1000 step 1 | Second blow damage
+third_ticks | 18 | 2..180 step 1 | Third blow duration
+third_hit | 6 | 0..179 step 1 | Third blow contact tick
+third_damage | 16 | 1..1000 step 1 | Third blow damage
+grab_reach | 64 | 1..100 step 1 | Maximum horizontal grab distance
+grab_depth | 16 | 1..50 step 1 | Maximum depth distance for grab
+grab_ticks | 120 | 1..600 step 1 | Ticks before a grab releases
+throw_damage | 24 | 1..1000 step 1 | Damage to the held target
+throw_knock | 48 | 1..100 step 1 | Throw displacement

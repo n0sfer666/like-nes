@@ -114,7 +114,7 @@ if(TARGET imgui)
   add_executable(editor_shell
     editor/editor_shell_main.cpp editor/editor_gate6.cpp editor/editor_gate6_session.cpp
     editor/material_panel.cpp editor/material_panel_gate.cpp)
-  target_link_libraries(editor_shell PRIVATE editor_core diag_core imgui render_core
+  target_link_libraries(editor_shell PRIVATE editor_core diag_core imgui
     material_preview material_hot material_bake asset_hash platform_core glfw3webgpu webgpu)
   target_copy_webgpu_binaries(editor_shell)
   reproducible_rpath(editor_shell)

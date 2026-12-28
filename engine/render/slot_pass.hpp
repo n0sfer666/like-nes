@@ -65,6 +65,8 @@ public:
     const char* asset(uint32_t material) const;
 
 private:
+    void reserve(std::size_t count);
+
     struct Group {
         WGPUBindGroup bg = nullptr;
         const char* asset = nullptr;
@@ -74,19 +76,19 @@ private:
 
     WGPUDevice device_ = nullptr;
     WGPUQueue queue_ = nullptr;
-    WGPUBindGroupLayout bgl_ = nullptr;
+    WGPUBindGroupLayout quad_layout_ = nullptr;
+    WGPUBindGroupLayout map_layout_ = nullptr;
     WGPURenderPipeline pipe_ = nullptr;
-    WGPUBuffer quad_vbo_ = nullptr;
-    WGPUBuffer quad_ibo_ = nullptr;
-    WGPUBuffer inst_vbo_ = nullptr;
-    WGPUBuffer vp_ubo_ = nullptr;
-    WGPUSampler sampler_ = nullptr;
+    WGPUBuffer quads_ = nullptr;
+    WGPUBuffer params_ = nullptr;
+    WGPUBuffer screen_ = nullptr;
+    WGPUBindGroup albedo_ = nullptr;
     WGPUColor clear_ = {};
     std::vector<Group> groups_;
-    // Ёмкость инстансного буфера в БАЙТАХ. Держится полем, потому что число инстансов — свойство
-    // сцены, а буфер создаётся до неё: константа здесь означала бы, что сцена шире выписанной
-    // ёмкости пишет за границу, а `build()` возвращается молча.
-    std::size_t inst_bytes_ = 0;
+    // Держится полем, потому что число квадов — свойство сцены, а буферы создаются до неё:
+    // константа здесь означала бы, что сцена шире выписанной ёмкости пишет за границу, а `build()`
+    // возвращается молча.
+    std::size_t capacity_ = 0;
     uint32_t instances_ = 0;
     uint32_t mapped_ = 0;
     uint32_t flat_ = 0;

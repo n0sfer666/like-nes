@@ -48,7 +48,6 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/determinism.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/msvc_runtime.cmake)
 
 option(AUDIO_MINIAUDIO "Real audio device via miniaudio (local; OFF в headless CI)" ON)
-option(INPUT_NATIVE "Build the live native input demo (input_demo)" ON)
 option(PLUGIN_UI "Build live plugin UI-shell (Dear ImGui docking + GLFW + WebGPU)" ON)
 option(PLUGIN_WASM "Build WASM-sandbox gate (wasmtime C-API from deps/)" ON)
 option(IDE_POC "Build IDE editor foundation (flecs scene-doc + round-trip + undo)" ON)
@@ -60,7 +59,7 @@ option(LINUX_WAYLAND "Build GLFW with the Wayland backend too (needs wayland-sca
 # `add_subdirectory` из оболочки: CMAKE_SOURCE_DIR в дереве обязан указывать сюда.
 if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
   set(LIKE_NES_MOBILE ON)
-  foreach(opt INPUT_NATIVE PLUGIN_UI PLUGIN_WASM)
+  foreach(opt PLUGIN_UI PLUGIN_WASM)
     set(${opt} OFF CACHE BOOL "" FORCE)
   endforeach()
   # Статический wgpu_native стоит в строке линковки дважды (игра и цели движка), и ld Apple на
@@ -163,10 +162,12 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/warnings.cmake)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
-
 add_subdirectory(engine/core)
 add_subdirectory(engine/platform)   # платформенный шов — до потребителей (asset/plugin/hotreload)
 add_subdirectory(engine/net)       # надёжный слой поверх UDP (#22) — сразу за швом, его единственной зависимостью
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
+  add_subdirectory(tools/relay)
+endif()
 add_subdirectory(engine/material)  # материалы (#18) — до render: golden-харнесс их потребитель
 add_subdirectory(engine/light)     # свет как данные (#18, вертикаль 3) — до render, его потребителя
 add_subdirectory(engine/render)
@@ -184,8 +185,8 @@ if(LIKE_NES_MOBILE)
 endif()
 add_subdirectory(tools/assetc)
 add_subdirectory(tools/ide)
-add_subdirectory(example_ugly_game)
 add_subdirectory(docs/examples)   # примеры документации (#19) — после всех, кем они пользуются
+add_subdirectory(tests/audio)     # сквозные audio/allocator проверки без ребра audio→framework
 add_subdirectory(tests/fuzz)      # гейт 9 аудита #21 — последним: линкует читателей всех модулей
 
 # Компоненты установки движка (#20) и SDK (#24) — после tools/, чьи цели они ставят.

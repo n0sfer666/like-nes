@@ -1,202 +1,136 @@
-<!-- en-sha256: a4c77549d6ea32faa73219b83ef1ea7c47249fcbf0de04477885fa8ef8a20d13 -->
+<!-- en-sha256: 2957b328a26724478c62360ffbca40c640edec9b9516785f2a775166fad72439 -->
 
 # SDK и своя игра
 
 [English](../../en/guide/sdk-and-your-game.md) · Русский
 
-Игра не живёт внутри дерева движка. Это отдельный CMake-проект: он находит **поставленный SDK**
-через `find_package`, линкует две цели и во время сборки пропекает своё содержимое в один
-`game.bundle`. Эта страница ведёт от пустого префикса до запущенной игры и всюду опирается на
-`games/neon-rumble/`. Это настоящая игра: CI собирает её против поставленного SDK на всех трёх
-операционных системах, поэтому файлы ниже — её собственные, а не копии.
+Игра — отдельный CMake-проект, который линкуется с установленным like-nes SDK. Сначала
+соберите движок на машине сборки. Штамп SDK — `0.2.0-dev`, версия пакета CMake — `0.2.0`.
 
-## Поставить SDK в префикс
+## Установка SDK в префикс
 
-SDK — это компонент установки `sdk`: публичные заголовки, статические библиотеки движка в Release
-**и** Debug, рантайм wgpu, `library.bundle` с материалами, CMake-пакет и пекарь `assetc`. Обе
-конфигурации ставятся в **один** префикс. Запускать из корня клона движка, после того как
-выполнены требования [сборки](../getting-started/build.md):
+Выполните команды в рабочей копии движка после установки
+[зависимостей](../getting-started/prerequisites.md). Вместо `/absolute/path/to/sdk`
+подставьте пустой каталог.
 
 ```sh
-cmake -S . -B build-sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DAUDIO_MINIAUDIO=OFF -DPLUGIN_UI=OFF -DPLUGIN_WASM=OFF -DIDE_POC=OFF
-cmake --build build-sdk-release --target like_nes_sdk assetc
-cmake --install build-sdk-release --config Release --component sdk --prefix ../like-nes-sdk
-cmake -S . -B build-sdk-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAUDIO_MINIAUDIO=OFF -DPLUGIN_UI=OFF -DPLUGIN_WASM=OFF -DIDE_POC=OFF
-cmake --build build-sdk-debug --target like_nes_sdk
-cmake --install build-sdk-debug --config Debug --component sdk --prefix ../like-nes-sdk
+cmake -S . -B build-sdk-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-sdk-release --target like_nes_sdk
+cmake --install build-sdk-release --config Release --component sdk --prefix /absolute/path/to/sdk
 ```
 
-На Windows эти команды запускаются из окна `scripts\win-dev.bat shell`, где доступен `cl.exe`.
-Заголовки, которые игре разрешено включать, перечислены поимённо в `cmake/install_sdk.cmake`.
-Заголовок движка, которого в этом списке нет, — внутренний, и игра, включившая его, против префикса
-не скомпилируется. Так задумано.
+Release устанавливает публичные заголовки, статические библиотеки, пакет CMake,
+рантайм WebGPU, десктопный `assetc` и библиотеку материалов и света
+`share/like-nes/library.bundle`. В отдельной сборке с `-DCMAKE_BUILD_TYPE=Debug`
+соберите ту же цель и установите `--config Debug --component sdk` в тот же префикс.
+Используйте одинаковые опции возможностей в обеих сборках.
 
-`bash scripts/check_sdk_game.sh --keep` выполняет те же шесть шагов, собирает Neon Rumble против
-результата и оставляет всё в `build-sdk-work/`. Это кратчайший путь к префиксу, которому можно
-доверять.
+В проекте игры вызовите `find_package(like-nes 0.2 CONFIG REQUIRED)` и подключите
+`like-nes::engine`. Для десктопного окна и нативного ввода добавьте `like-nes::window`,
+для базовых сетевых функций — `like-nes::net_core`. После создания десктопной цели
+вызовите `like_nes_add_game(target)`. Функция кладёт рантайм WebGPU рядом с программой
+и согласует рантайм MSVC с SDK.
 
-### Мобильный префикс
-
-Сборке для телефона нужен свой префикс на платформу: `ios-sim`, `ios-device` или `android-<abi>`.
-Он собирается только в Release, и `assetc` в нём нет: пекарь работает на машине сборки. Игра
-передаёт десктопный префикс как `LIKE_NES_HOST_PREFIX`, и бандлы печёт его `assetc`. Пути ниже
-должны быть абсолютными: кросс-тулчейн не раскрывает относительный `like-nes_DIR`. Для
-iOS-симулятора:
+[Минимальный потребитель](../../examples/sdk/) использует установленные файлы.
 
 ```sh
-cmake -S . -B build-sdk-ios-sim -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64
-cmake --build build-sdk-ios-sim --target like_nes_sdk
-cmake --install build-sdk-ios-sim --component sdk --prefix <ios prefix>
-cmake -S games/neon-rumble -B build-game-ios-sim -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0 -Dlike-nes_DIR=<ios prefix>/lib/cmake/like-nes -DLIKE_NES_HOST_PREFIX=<desktop prefix>
-cmake --build build-game-ios-sim
+cmake -S docs/examples/sdk -B build-sdk-consumer -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=/absolute/path/to/sdk
+cmake --build build-sdk-consumer
+./build-sdk-consumer/sdk_consumer
 ```
 
-Для Android SDK и игра конфигурируются файлом тулчейна NDK 28.2.13676358 —
-`-DCMAKE_TOOLCHAIN_FILE=<NDK>/build/cmake/android.toolchain.cmake -DANDROID_ABI=x86_64
--DANDROID_PLATFORM=android-29` вместо флагов iOS. Тогда сборка игры ещё и упаковывает
-`neon_rumble.apk`. Префикс помнит, под что он собран: игру с другим минимальным iOS, другим уровнем
-API или другой ревизией NDK `find_package` отклоняет и называет нужное значение.
-`check_sdk_game.sh` собирает оба префикса после десктопной половины (iOS — на macOS, Android — на
-macOS и Linux с пиннутым NDK). Он проверяет, что каждый пакет несёт бинарь своей платформы, оба
-бандла и лицензии и что его `game.bundle` побайтно равен десктопному.
+На Windows настройка и сборка выполняются из среды x64 Visual Studio. Запускайте
+`sdk_consumer.exe`.
 
-## CMakeLists.txt игры
+## Дополнительные компоненты Lobby
 
-Это весь файл сборки Neon Rumble:
+Соберите целевой Lobby одноимённой целью `local_lobby` или `net_lobby`. Установите его
+соответствующим `--component` в префикс SDK. Если в префиксе есть Release и Debug,
+установите оба архива компонента. Потребитель запрашивает его через
+`find_package(like-nes 0.2 CONFIG REQUIRED COMPONENTS local_lobby)` и линкует
+`like-nes::local_lobby`. Для сетевого компонента укажите `net_lobby` в обоих местах.
+Минимальный потребитель принимает `-DLIKE_NES_COMPONENT=local_lobby` или `net_lobby`.
 
-<!-- snippet: games/neon-rumble/CMakeLists.txt -->
-```cmake
-cmake_minimum_required(VERSION 3.21)
-project(neon_rumble CXX)
+[Локальный Lobby](hotseat.md) принимает явные назначения устройств и сообщает о событиях.
+Сетевой согласует сессию. Настройки игры и правила их совместимости задаёт игра.
+Базовые примитивы ввода и сети доступны из основного пакета.
 
-find_package(like-nes 0.1 REQUIRED CONFIG)
+## Мобильный префикс
 
-set(RUMBLE_SOURCES src/rumble.cpp src/rumble_level.cpp src/rumble_layers.cpp
-  src/rumble_fighter.cpp src/rumble_fighter_quads.cpp src/rumble_credits.cpp src/rumble_brawl.cpp
-  src/rumble_roster_quads.cpp src/rumble_report.cpp src/rumble_brawl_report.cpp src/rumble_kinds.cpp
-  src/rumble_depth_overlay.cpp src/rumble_controls.cpp src/rumble_hotseat.cpp src/rumble_banner.cpp
-  src/rumble_gpu_frame.cpp src/rumble_wave.cpp src/rumble_wave_read.cpp src/rumble_facing.cpp
-  src/rumble_floor.cpp src/rumble_brain.cpp src/rumble_wave_script.cpp src/rumble_steer.cpp
-  src/rumble_menu.cpp src/rumble_menu_quads.cpp src/rumble_play.cpp src/rumble_flow.cpp
-  src/rumble_screen.cpp src/rumble_clipless.cpp src/rumble_crates.cpp src/rumble_knives.cpp
-  src/rumble_platform.cpp src/rumble_stage_quads.cpp src/rumble_label.cpp src/rumble_coop_script.cpp
-  src/rumble_join_report.cpp src/rumble_demo.cpp)
-if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
-  like_nes_mobile_app(neon_rumble SOURCES src/rumble_mobile.cpp ${RUMBLE_SOURCES}
-    NAME "Neon Rumble" ID com.likenes.neonrumble)
-  target_link_libraries(neon_rumble PRIVATE like-nes::engine)
-else()
-  add_executable(neon_rumble src/main.cpp src/rumble_window.cpp src/rumble_keys.cpp src/rumble_pad_report.cpp
-    src/rumble_window_script.cpp src/rumble_shot.cpp
-    ${RUMBLE_SOURCES})
-  target_link_libraries(neon_rumble PRIVATE like-nes::engine like-nes::window)
-  like_nes_add_game(neon_rumble)
-endif()
-like_nes_bake(neon_rumble MANIFEST game.manifest OUT game.bundle)
-```
-<!-- /snippet -->
+Сначала установите десктопный SDK **той же версии и ревизии Git**. Укажите его абсолютный
+путь при настройке мобильного SDK через `-DLIKE_NES_HOST_PREFIX=/absolute/path/to/sdk`.
+В мобильную сборку копируется проверенный `library.bundle`. Для каждой цели нужен
+свой префикс.
 
-- `find_package(like-nes 0.1 REQUIRED CONFIG)` принимает любой 0.1.x. Пока мажорная версия 0, API
-  может ломаться между минорными, поэтому 0.2 — другой пакет.
-- `like-nes::engine` приносит фреймворк, рендерер и платформенный слой. `like-nes::window` —
-  настольное окно и нативный ввод: GLFW-пумп клавиатуры и мыши и бэкенд пада ОС
-  (`input/source.hpp`, `make_gamepad_source`): GameController на macOS, XInput на Windows, evdev на
-  Linux.
-- На iOS и Android `like_nes_mobile_app(<цель> SOURCES <файл>... [BUNDLES <файл>...] NAME <имя> ID <bundle id>)`
-  собирает игру на мобильной оболочке SDK вместо исполняемого файла: `.app` на iOS, `.so` и цель
-  `<цель>_apk` на Android. Игра определяет `mobile::make_game()` (`mobile/mobile_app.hpp`); у Neon
-  Rumble это `src/rumble_mobile.cpp`. `like-nes::window` есть только на десктопе, поэтому `main.cpp`,
-  `rumble_window.cpp`, `rumble_keys.cpp` и `rumble_pad_report.cpp` остаются в десктопной ветке.
-- `like_nes_add_game(<цель>)` заставляет игру использовать тот же C-рантайм, что и движок. На MSVC
-  движок линкует CRT статически, и Debug-игра без этого вызова не слинкуется с `LNK2038`. Вызов
-  также копирует рантайм wgpu рядом с исполняемым файлом.
-- `like_nes_bake(<цель> MANIFEST <файл> OUT <бандл>)` запускает `assetc` из SDK на манифесте и
-  копирует рядом с исполняемым файлом бандл игры и `library.bundle` из SDK. `assetc` пишет
-  depfile со всеми прочитанными файлами (манифест, каждый PNG, каждый `.tmj` и `.tsj`, на которые он
-  ссылается), поэтому правка тайлсета перепекает бандл на следующей сборке.
+Для iOS Simulator укажите `-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator
+-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0`. Для устройства укажите
+`-DCMAKE_OSX_SYSROOT=iphoneos`. Для Android задайте `CMAKE_TOOLCHAIN_FILE` из файла NDK
+`build/cmake/android.toolchain.cmake`, `-DANDROID_ABI=arm64-v8a` или `x86_64` и
+`-DANDROID_PLATFORM=android-29`. Соберите `like_nes_sdk` и установите `--component sdk`
+для выбранной цели.
 
-Сконфигурировать и собрать игру против префикса:
+Настройте игру с теми же параметрами цели и укажите
+`-Dlike-nes_DIR=/absolute/mobile/prefix/lib/cmake/like-nes`. Для бейка передайте также
+десктопный префикс в `LIKE_NES_HOST_PREFIX`. Функция пакета `like_nes_mobile_app`
+создаёт платформенную цель. Игра определяет `mobile::make_game()` и реализует `mobile::Game`.
+
+## Бейк бандлов
+
+SDK собирает `library.bundle`. Игра задаёт свой манифест и собирает свой бандл:
 
 ```sh
-cmake -S games/neon-rumble -B build-game -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=../like-nes-sdk
-cmake --build build-game
-./build-game/neon_rumble --headless --frames 240
+/absolute/path/to/sdk/bin/assetc --manifest game.manifest game.bundle
 ```
 
-## Манифест
+Пути в манифесте относительны к нему. `like_nes_bake(target MANIFEST game.manifest OUT game.bundle)`
+добавляет бейк в граф CMake, отслеживает исходники и кладёт оба бандла с целевой программой.
+На мобильных сборках используется десктопный инструмент, а бандлы упаковываются в `assets/`.
 
-`game.manifest` перечисляет, что попадает в `game.bundle`, по записи на строку. Поля каждой строки
-разделены `|`:
+У эффектов спрайтов своя функция, `like_nes_bake_materials`: см. [Материалы и свои
+эффекты](materials.md).
 
-<!-- snippet: games/neon-rumble/game.manifest -->
+Для своих видов записей соберите десктопный инструмент с установленным SDK. Подключите
+`assetc_manifest_mode.hpp` и передайте таблицу видов в `asset::manifest::run_manifest`.
+Свяжите `like-nes::assetc_core` и `like-nes::engine`. Цель движка предоставляет каталоги
+заголовков и параметры C++20. Примените `like_nes_add_game` к инструменту для настройки рантайма.
+
+В той же десктопной сборке передайте имя цели в `TOOL`. При кросс-сборке соберите инструмент
+на хосте с префиксом той же сборки. Для цели `game_assetc` сгенерируйте файл штампа пакета
+вызовом `file(GENERATE OUTPUT "$<TARGET_FILE:game_assetc>.like-nes-build" CONTENT "${_ln_build}\n")`.
+Передайте абсолютный путь к этому бинарнику в `TOOL`.
+
+При переходе с секций клипов или карт v1 пересоберите бандл из исходников. Подробности в
+руководствах [об анимациях Aseprite](aseprite-animations.md), [уровнях Tiled](tiled-levels.md)
+и [проверке состава SDK](../../../.context/gates/sdk-composition.md).
+
+## Файлы тюнинга
+
+Используйте один файл `.tune` на тему. Игра задаёт список обязательных ключей
+для каждой темы. Комментарий начинается с `#` на отдельной строке.
+
 ```text
-# What like_nes_bake bakes into game.bundle (spec #24, B4-B5): one record per line,
-# texture|<name>|<pixel or hd>|<path from this directory>, level|<name>|tiled|<path>.tmj,
-# clips|<name>|aseprite|<path>.json (spec #24, B6) over a sheet that is a texture record by path.
-# A trailing |viewport on a level makes the bake prove its layers cover the viewport limit (B7).
-# font|<name>|bitmask|<path>.json bakes a glyph atlas and the fonts section, credits|<name>|<path>.txt
-# the credits section (B8b). fighter|<name>|<path>.fighter bakes a fighter table (spec #25, B2b).
-texture | street_tiles | pixel | assets/warped-city/tileset.png
-texture | sign_tiles | pixel | assets/warped-city/signs.png
-texture | sky | pixel | assets/warped-city/sky.png
-texture | far_city | pixel | assets/warped-city/buildings-bg.png
-texture | near_city | pixel | assets/warped-city/near-buildings-bg.png
-level | level1 | tiled | levels/level1.tmj | viewport
-texture | rainbird_sheet | pixel | assets/puffolotti/rainbird.png
-clips | rainbird | aseprite | assets/puffolotti/rainbird.json
-texture | banderas_sheet | pixel | assets/puffolotti/banderas.png
-clips | banderas | aseprite | assets/puffolotti/banderas.json
-texture | adler_sheet | pixel | assets/puffolotti/adler.png
-clips | adler | aseprite | assets/puffolotti/adler.json
-font | monogram | bitmask | assets/monogram/monogram-bitmap.json
-credits | credits | assets/credits.txt
-fighter | banderas_fighter | fighters/banderas.fighter
-fighter | rainbird_fighter | fighters/rainbird.fighter
-fighter | adler_fighter | fighters/adler.fighter
+# Движение
+walk_speed | 2.5 | 0..8 step 0.5 | Скорость на земле
+jump_speed | 8.5 | 0..16 step 0.5 | Начальная скорость прыжка
 ```
-<!-- /snippet -->
 
-| Запись | Поля | Что пропекает |
-|---|---|---|
-| `texture` | имя, `pixel` или `hd`, путь к PNG | одну текстуру. `pixel` — RGBA8 с nearest-выборкой и без мипмапов. `hd` требует `basisu`, а SDK его не поставляет |
-| `level` | имя, `tiled`, путь к `.tmj`, необязательно `viewport` | карту Tiled: см. [Уровни в Tiled](tiled-levels.md) |
-| `clips` | имя, `aseprite` или `sheet`, путь | клипы анимации: см. [Анимации в Aseprite](aseprite-animations.md) |
-| `font` | имя, `bitmask`, путь к `.json` | растровый шрифт и его атлас: см. [Шрифты и титры](fonts-and-credits.md) |
-| `credits` | имя, путь к `.txt` | таблицу титров: см. [Лицензии ассетов](asset-licenses.md) |
-| `fighter` | имя, путь к `.fighter` | таблицу бойца: скорости, прыжок, глубину, hp и удары по клипам бойца |
+Ключ начинается со строчной ASCII-буквы и может содержать цифры и подчёркивания.
+Каждый обязательный ключ встречается один раз. Описание идёт до конца строки,
+символы `|` и `#` в нём запрещены. Значение, границы и шаг — десятичные числа
+Q16.16. Шаг положительный, значение попадает в диапазон и на сетку с началом
+в минимуме. На тему допускается до 4096 ключей и 1 МиБ исходного текста.
 
-Бейк отказывает строке, а не угадывает, что имелось в виду:
+Зарегистрируйте вид `.tune` в десктопном пекаре игры. Вызовите
+`asset::manifest::bake_tune` из `assetc_tune.hpp` со схемой для логического
+имени ассета. При запуске передайте ту же схему в `framework::tune::open`
+из `tune.hpp`, чтобы проверить и прочитать версионированную секцию.
 
-- Имя — `[A-Za-z0-9_.-]`, уникальное в манифесте. `tilemap`, `visual`, `objects`, `clips` и
-  `fonts` зарезервированы: эти имена бейк даёт своим таблицам.
-- Путь относителен манифесту и пишется через `/`. `..`, `\`, `:`, ведущий `/` и пустой или `.`
-  сегмент отбиваются. Каждый сегмент обязан совпадать с листингом каталога **по регистру**, на
-  любой ОС. `Tiles/`, написанный вместо `tiles/`, работал бы на macOS и падал бы у игрока на Linux.
-- Текстуре нужен кодек. Пропущенный кодек — отказ, а не молчаливое `hd`.
-- Сторона текстуры — не больше 2048 px: безопасный предел wgpu на мобильных GPU.
-- `#` начинает комментарий в любом месте строки, а UTF-8 BOM отбивается.
+Для живого тюнинга запустите `framework::tune::Reload` из `tune_reload.hpp`
+и вызывайте `poll_at_tick` на границе тика. При перезагрузке проверяются все
+настроенные файлы. Ошибка оставляет последний применённый набор значений.
+В обычном режиме загружайте запечённые значения. В режиме тюнинга игра
+отключает сеть и запись реплея.
 
-Каждый отказ называет `<манифест>:<строка>` и останавливает сборку игры на этой строке.
-
-## Хеш бандла
-
-Бейк детерминирован: один и тот же вход даёт одни и те же байты на любой ОС. `assetc` печатает
-`[assetc] bundle_hash = 0x…`, когда пропекает, и Neon Rumble коммитит ожидаемое значение в
-`games/neon-rumble/bundle.hash`. `check_sdk_game.sh` сравнивает их в Release и Debug. Другой хеш на
-одной машине — находка, а не повод переписать файл. Файл меняется только в коммите, который меняет
-содержимое или пекаря.
-
-## Запуск игры
-
-`--headless --frames 240` отображает бандл, открывает каждую таблицу и печатает сводку прочитанного.
-Этот прогон и проверяет CI. Без `--headless` игра открывает окно 960×540, размер которого можно
-менять, на меню: **↑** и **↓** выбирают `level`, `wave` или `credits`, **Enter** входит, **Esc**
-возвращает из уровня в меню. `--level <имя>` задаёт уровень меню, `--wave` выделяет пункт wave, а
-прогон headless входит в выбранный пункт без меню
-(см. [Сцены и уровни](scenes-and-levels.md)). Banderas — игрок 1: WASD водят его, Space или K — прыжок, J — jab, U — cross, L —
-kick, J в прыжке — jump_kick. Rainbird — игрок 2, он выходит на улицу по любой кнопке свободного
-пада или по клавише своей раскладки: стрелка, нампад 0–6 или минус нампада. Backspace снимает игрока 1 с клавиатуры,
-минус нампада — игрока 2, Back на паде — его игрока. **F3** переключает отладочный оверлей бойцов, **F1** открывает экран титров и
-листает его страницы, нажатие после последней закрывает его. `--frames <n>` закрывает
-окно через `n` кадров с кодом выхода 0. `--headless` требует `--frames` с `n` больше 0, поэтому
-безоконный прогон всегда заканчивается.
+Редактор может вызывать `save_value`, когда он единственный писатель файла.
+Функция проверяет новое значение и атомарно заменяет файл, сохраняя байты
+вокруг значения.

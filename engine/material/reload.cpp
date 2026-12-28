@@ -33,13 +33,15 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
         diag = ShaderDiag{file, 0, 0, "hot-reload asked of a cache that never started"};
         return false;
     }
+    const detail::EffectModule composed =
+        detail::compose_effects(wgsl, detail::effect_entries(*table_), srgb());
     detail::error_scope_begin(device_);
-    WGPUShaderModule module = detail::make_module(device_, wgsl);
+    WGPUShaderModule module = detail::make_module(device_, composed.wgsl.c_str());
     const std::string module_err = detail::error_scope_end(device_);
     // Указатель тут ничего не значит: битый модуль приезжает НЕНУЛЕВЫМ, и правду говорит только
     // область ошибки — та же улика, на которой стоит валидатор бейка.
     if (!module_err.empty()) {
-        diag = parse_wgpu_error(file, module_err);
+        diag = detail::locate(parse_wgpu_error(file, module_err), composed);
         if (module) wgpuShaderModuleRelease(module);
         return false;
     }
@@ -60,11 +62,12 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
             break;
         }
         detail::error_scope_begin(device_);
-        WGPURenderPipeline p = detail::make_pipeline(device_, layout_, module, entry, row.blend,
-                                                     target_);
+        WGPURenderPipeline p =
+            detail::make_pipeline(device_, layout_, module, detail::wrapped_entry(entry).c_str(),
+                                  row.blend, target_);
         const std::string err = detail::error_scope_end(device_);
         if (!err.empty()) {
-            diag = parse_wgpu_error(file, err);
+            diag = detail::locate(parse_wgpu_error(file, err), composed);
             if (p) wgpuRenderPipelineRelease(p);
             ok = false;
             break;
@@ -84,11 +87,7 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
     for (const Staged& s : staged) entries_.push_back(Entry{s.key, s.pipe});
     if (module_) wgpuShaderModuleRelease(module_);
     module_ = module;
-    // Текст берётся В СОБСТВЕННОСТЬ: прежний `wgsl_` указывал в mmap-регион бандла, а новый пришёл
-    // из буфера того, кто читал файл, и переживать вызов он не обязан. `has_entry` смотрит в него
-    // на каждом промахе кэша, поэтому висячий указатель здесь читался бы как «нет точки входа».
-    owned_wgsl_ = wgsl;
-    wgsl_ = owned_wgsl_.c_str();
+    wgsl_ = wgsl;
     created_ += static_cast<uint32_t>(staged.size());
     ++reloads_;
     return true;
