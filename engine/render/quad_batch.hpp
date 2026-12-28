@@ -41,6 +41,9 @@ public:
     // на альфу: бандл хранит его таким, свои пиксели умножает `asset::premultiply_rgba8`.
     bool add_texture(const uint8_t* rgba, uint32_t w, uint32_t h);
     uint32_t texture_count() const { return static_cast<uint32_t>(textures_.size()); }
+    WGPUBindGroup texture_group(uint32_t texture) const {
+        return texture < textures_.size() ? textures_[texture].group : nullptr;
+    }
     bool add_materials(const MaterialSource& source, MaterialSet& out);
     bool add_materials(const asset::BundleView& own, MaterialSet& out,
                        const asset::BundleView* library = nullptr);

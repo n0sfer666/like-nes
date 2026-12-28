@@ -69,7 +69,9 @@ fn aux_at(s: Sprite) -> vec4<f32> {
     let t = vec2<u32>(s.texel - s.cell.xy) % textureDimensions(quad_aux);
     return textureLoad(quad_aux, vec2<i32>(t), 0);
 }
+)";
 
+inline constexpr const char* EFFECT_RESULT_WGSL = R"(
 fn quad_result(c: vec4<f32>) -> vec4<f32> {
     let a = clamp(c.a, 0.0, 1.0);
     if (a == 0.0) { return vec4<f32>(0.0); }

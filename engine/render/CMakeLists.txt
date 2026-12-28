@@ -12,7 +12,8 @@ add_library(render_core STATIC
   gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
-  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp)
+  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp
+  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_pipeline.cpp field_batch.cpp draw_runs.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
 target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
@@ -99,6 +100,13 @@ target_link_libraries(material_hot_reload PRIVATE render_core material_hot mater
   platform_core webgpu)
 target_copy_webgpu_binaries(material_hot_reload)
 reproducible_rpath(material_hot_reload)
+
+foreach(list draw field)
+  add_executable(render_${list}_list_test ${list}_list_test.cpp)
+  target_link_libraries(render_${list}_list_test PRIVATE render_core)
+  target_copy_webgpu_binaries(render_${list}_list_test)
+  reproducible_rpath(render_${list}_list_test)
+endforeach()
 
 # Проход освещения по ТАБЛИЦЕ (гейт 7 спеки #18, вертикаль 3). Библиотекой, а не частью
 # `render_core`: тот держит PoC-тракт с `array<vec4f, 6>`, где число источников — свойство типа в

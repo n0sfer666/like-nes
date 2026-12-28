@@ -36,3 +36,8 @@ add_executable(probe_window_test probe_window_test.cpp)
 target_link_libraries(probe_window_test PRIVATE like-nes::engine like-nes::window like-nes::local_lobby)
 like_nes_add_game(probe_window_test)
 add_test(NAME probe_window COMMAND probe_window_test)
+
+add_executable(probe_field_test probe_field_test.cpp)
+target_link_libraries(probe_field_test PRIVATE like-nes::engine)
+like_nes_add_game(probe_field_test)
+add_test(NAME probe_field COMMAND probe_field_test)

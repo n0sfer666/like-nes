@@ -69,7 +69,7 @@ bool has_entry(const char* wgsl, const char* entry) {
 
 std::string effect_prologue(bool srgb) {
     return std::string(render::QUAD_PLACE_WGSL) + render::QUAD_SOURCE_WGSL + EFFECT_VERTEX_WGSL +
-           (srgb ? EFFECT_SRGB_WGSL : EFFECT_UNORM_WGSL) + EFFECT_SPRITE_WGSL;
+           (srgb ? EFFECT_SRGB_WGSL : EFFECT_UNORM_WGSL) + EFFECT_SPRITE_WGSL + EFFECT_RESULT_WGSL;
 }
 
 std::string wrapped_entry(const char* entry) {

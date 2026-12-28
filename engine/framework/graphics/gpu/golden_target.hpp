@@ -2,6 +2,7 @@
 #include <webgpu/webgpu.h>
 
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <vector>
 
@@ -12,6 +13,12 @@
 // заливкой `clear` и обратное чтение RGBA8; на sRGB-цели заливка переводится в линейный свет,
 // чтобы байты цели совпали с байтами unorm-цели.
 namespace golden_target {
+
+using Paint = std::function<void(WGPURenderPassEncoder)>;
+
+std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uint32_t h,
+                            const uint8_t clear[4],
+                            WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);
 
 std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
                             std::span<const render::QuadRun> runs, uint32_t w, uint32_t h,

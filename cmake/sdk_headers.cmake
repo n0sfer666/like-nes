@@ -27,6 +27,8 @@ set(LIKE_NES_SDK_HEADERS
   input/input_spsc.hpp input/input_types.hpp input/player_assign.hpp input/source.hpp
   render/arena.hpp render/gpu.hpp render/render_capture.hpp render/render_sprite.hpp
   render/surface_frame.hpp render/quad_batch.hpp render/quad_types.hpp render/material_set.hpp
+  render/draw_list.hpp render/draw_runs.hpp render/field_batch.hpp render/field_list.hpp
+  render/field_make.hpp render/field_types.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp
   framework/core/stage.hpp framework/core/text_fields.hpp framework/core/utf8_decode.hpp
   framework/core/credits_format.hpp framework/core/credits_read.hpp framework/core/credits_bake.hpp
@@ -68,6 +70,7 @@ set(LIKE_NES_SDK_HEADERS
   framework/graphics/particles.hpp framework/graphics/player.hpp
   framework/graphics/tile_draw.hpp framework/graphics/viewport.hpp framework/graphics/viewport_fit.hpp framework/graphics/viewport_settings.hpp
   framework/graphics/layer_draw.hpp framework/graphics/gpu/layer_quads.hpp
+  framework/graphics/gpu/shape_place.hpp framework/graphics/gpu/sprite_draws.hpp
   framework/graphics/sprite_flip.hpp framework/graphics/clip_format.hpp
   framework/graphics/clip_read.hpp framework/graphics/clip_bake.hpp
   framework/graphics/clip_debug.hpp framework/graphics/gpu/cel_quads.hpp

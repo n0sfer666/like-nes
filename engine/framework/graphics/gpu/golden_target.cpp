@@ -17,8 +17,7 @@ double clear_channel(uint8_t c, bool srgb) {
 
 } // namespace
 
-std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
-                            std::span<const render::QuadRun> runs, uint32_t w, uint32_t h,
+std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uint32_t h,
                             const uint8_t clear[4], WGPUTextureFormat format) {
     const bool srgb = format == WGPUTextureFormat_RGBA8UnormSrgb;
     WGPUTextureDescriptor td = {};
@@ -42,7 +41,7 @@ std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
     pd.colorAttachmentCount = 1;
     pd.colorAttachments = &att;
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &pd);
-    qr.draw(pass, runs);
+    paint(pass);
     wgpuRenderPassEncoderEnd(pass);
     WGPUCommandBufferDescriptor cd = {};
     WGPUCommandBuffer cmd = wgpuCommandEncoderFinish(enc, &cd);
@@ -54,6 +53,12 @@ std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
     wgpuTextureViewRelease(view);
     wgpuTextureRelease(tex);
     return px;
+}
+
+std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
+                            std::span<const render::QuadRun> runs, uint32_t w, uint32_t h,
+                            const uint8_t clear[4], WGPUTextureFormat format) {
+    return render(gpu, [&](WGPURenderPassEncoder pass) { qr.draw(pass, runs); }, w, h, clear, format);
 }
 
 uint32_t mismatched(const std::vector<uint8_t>& a, const std::vector<uint8_t>& b) {

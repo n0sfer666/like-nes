@@ -18,6 +18,7 @@ EXTRA = (
     "framework_alpha_golden",
     "framework_clip_golden",
     "framework_effect_golden",
+    "framework_field_golden",
     "framework_layer_golden",
     "framework_rotation_golden",
     "hotreload_host",
@@ -71,6 +72,9 @@ CASES = {
         "PASS", "camera-path hash = 0x15028037bdca9f22", "camera-view hash = 0xd6c2f15de2ab50f8",
     )),),
     "framework_layer_golden": (Case(want=("layer-golden: PASS", "srgb: 0 pixel(s) differ")),),
+    "framework_field_golden": (Case(want=(
+        "field-golden: PASS", "field-golden: unorm: 0 mismatched", "field-golden: srgb: 0 mismatched",
+        "field-golden: long ellipses: 0 mismatched")),),
     "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
     "hotreload_host": (
         Case(("{mod:game_a}", "{mod:game_b}", "{mod:game_crash}"), ("hot-reload PoC: PASS",), NO_SEGV_HOOK),
