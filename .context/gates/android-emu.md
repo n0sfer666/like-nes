@@ -1,5 +1,9 @@
 # Android: два пальца, landscape и вырез (#26 В2д)
 
+> **Больше не нужно (2026-12-28).** Гейт гонял Neon Rumble; `scripts/android_emu_gate.sh` и
+> `scripts/android_gate_run_selftest.py` удалены вместе с игрой. Самопроверки протокола и AVD
+> живы. Ниже — история.
+
 ```
 bash scripts/android_emu_gate.sh
 bash scripts/android_emu_gate.sh --required --image 'system-images;android-35;google_apis;x86_64'

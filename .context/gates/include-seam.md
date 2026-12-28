@@ -86,8 +86,8 @@ python3 scripts/check_include_seam.py --selftest  # правила провер�
 PUBLIC, `audio_core`/`input_core` → `asset_hash` вместо сырого `-I engine/asset`. Мобильные
 оболочки (`platform/android`, `platform/ios`) с 2026-09-28 — подкаталоги корня (`LIKE_NES_MOBILE`):
 `-I` приходят теми же целями, что на десктопе, через `game_core_target` из
-`example_ugly_game/game_sources.cmake`. CI их не собирает — сборку и линковку держит
-`scripts/xcompile_verify.sh` на macOS-хосте.
+`example_ugly_game/game_sources.cmake`. CI их не собирает; `scripts/xcompile_verify.sh`,
+который держал сборку и линковку на macOS, удалён вместе со старыми играми.
 
 Проверка совместимости 2026-11-02: многострочная вложенная f-строка в охраннике SDK не
 разбиралась системным Python 3.9 (и требовала синтаксис Python 3.12, хотя дерево требует 3.11).

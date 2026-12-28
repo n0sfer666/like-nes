@@ -4,7 +4,7 @@ English · [Русский](../../ru/guide/asset-licenses.md)
 
 The SDK can bake credits from a text file. Each game chooses how it records the origin and
 licenses of its content. The repository's inventory convention below applies to games kept
-under `games/` in the engine checkout, including the planned Pilot project.
+under `games/` in the engine checkout.
 
 ## LICENSES.toml
 

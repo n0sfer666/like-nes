@@ -22,7 +22,7 @@ EXT="--include=*.c --include=*.cc --include=*.cxx --include=*.cpp --include=*.h
 # Ровно list-drift из ci_lint.py, только список тут не файлов, а поддеревьев. Половин две, потому
 # что platform САМ и есть шов: искать в нём нарушение шва нечего.
 ROOTS_CODE="engine tools docs/examples tests games"
-# До Pilot игровой каталог может отсутствовать в свежем checkout.
+# Каталога игр в дереве может не быть.
 [ -d games ] || ROOTS_CODE=${ROOTS_CODE% games}
 ROOTS="$ROOTS_CODE platform"
 

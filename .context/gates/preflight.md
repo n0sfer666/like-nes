@@ -20,14 +20,13 @@ workflow, инварианты `scripts/tree_invariants.sh` — тот же ск
 `library.bundle` ведёт `scripts/check_library_bundle.sh`; голден физики в Debug, восемь голденов
 ядра, сверка `game.bundle` с исходниками — этап `bundle` несёт ТРИ утверждения; четвёртым идёт
 фаззинг читателей секций `./build-full/fuzz_readers`, гейт 9 аудита #21. Три этапа требуют готовых
-`build-ci`/`build-full`, а голден Debug конфигурирует и собирает свой `build-debug` сам; так же
-свои `build-sdk-release`/`build-sdk-debug` у этапа SDK `scripts/check_sdk_game.sh`, спека #24 В1,
-[sdk-game](sdk-game.md)) → примеры документации
+`build-ci`/`build-full`, а голден Debug конфигурирует и собирает свой `build-debug` сам; оба
+потребителя SDK — [sdk-materials](sdk-materials.md) и [sdk-probe](sdk-probe.md) — ставят префикс из
+`build-full`) → примеры документации
 (`scripts/check_docs_examples.sh build-full` со своей самопроверкой перед ним: цели `doc_example_*`
 живут в полном каталоге) → релизный пакет
 (`scripts/check_release.sh`, собирается из уже собранного `build-full`) → образ macOS
-(`scripts/check_release_dmg.sh`) → AppImage (`scripts/check_release_appimage.sh`) → iOS-симулятор
-(`scripts/ios_sim_gate.sh`) → сборка gcc, если он установлен. Установщик Windows (`scripts/check_release_msi.sh`) и гейт CRT (`scripts/check_release_crt.sh`)
+(`scripts/check_release_dmg.sh`) → AppImage (`scripts/check_release_appimage.sh`) → сборка gcc, если он установлен. Установщик Windows (`scripts/check_release_msi.sh`) и гейт CRT (`scripts/check_release_crt.sh`)
 стоят НЕ здесь, а в группе `preflight_release_rules.sh` вместе с правилами: сборки им не нужно —
 стейдж установщик делает себе сам, а CRT читает таблицы импортов. Этапы не
 останавливают друг друга: один прогон обязан выдать все находки разом.

@@ -57,7 +57,6 @@ owner_gates_sections() {
       next
     }
     have && index($0, "> **Historical (SDK 0.1).**") == 1 { scope = "historical" }
-    have && index($0, "> **Deferred to Pilot (#29).**") == 1 { scope = "pilot" }
     have && status == "?" && /^<!-- gate:/ {
       if ($0 ~ /^<!-- gate: open -->$/) { status = "open" }
       else if ($0 ~ /^<!-- gate: open \| .+ -->$/) {

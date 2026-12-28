@@ -166,7 +166,7 @@
   Классов два, потому что аннотации контейнеров libc++/MSVC STL дают `container-overflow` там, где
   голый буфер дал бы `heap-buffer-overflow`.
 - **Число целей закреплено в `scripts/preflight_build_rules.sh`** (`targets=22`, а под
-  `-DIDE_POC=OFF` остаётся `targets=21` без сцены). В3 Pilot добавляет `tune-section` и
+  `-DIDE_POC=OFF` остаётся `targets=21` без сцены). Тюнинг добавляет `tune-section` и
   `tune-text` в конец списка. Первая цель использует секцию LNTU от штатного пекаря,
   вторая мутирует исходный текст. Обе обходят значения, диапазоны, шаги и строки.
 - **Цели спеки #24 (`json`, дальше `visual`, `objects`, `clips`, `fonts`, `credits`) дописываются ПОСЛЕ сцены** — группа

@@ -50,7 +50,7 @@ activity. Surface detach and attach can be repeated during one game instance.
 
 ## Physical verification
 
-The device check moves to Pilot. On the same build and layout, hold the stick and try each button
+Check the layout of your game on a real device. On the same build and layout, hold the stick and try each button
 with the other thumb in both landscape orientations. Check that system cancellation, backgrounding
 and rotation release held inputs. Record the device, OS and resolution, missed presses and
 accidental presses, and the same scene before and after returning from the background.

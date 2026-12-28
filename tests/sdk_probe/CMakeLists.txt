@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.21)
+project(like_nes_sdk_probe LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+if(MSVC)
+  add_compile_options(/W4 /WX)
+else()
+  add_compile_options(-Wall -Wextra -Wpedantic -Werror)
+endif()
+
+find_package(like-nes 0.2 CONFIG REQUIRED COMPONENTS local_lobby)
+
+add_library(probe_core STATIC probe_data.cpp probe_tuning.cpp sim/probe_world.cpp)
+target_include_directories(probe_core PUBLIC . sim)
+target_link_libraries(probe_core PUBLIC like-nes::engine)
+
+add_executable(probe_assetc probe_assetc.cpp)
+target_link_libraries(probe_assetc PRIVATE probe_core like-nes::assetc_core)
+like_nes_add_game(probe_assetc)
+
+add_executable(sdk_probe probe_main.cpp probe_session.cpp)
+target_link_libraries(sdk_probe PRIVATE probe_core like-nes::local_lobby)
+like_nes_add_game(sdk_probe)
+like_nes_bake(sdk_probe MANIFEST probe.manifest OUT probe.bundle TOOL probe_assetc)
+
+include(CTest)
+add_executable(probe_clip_test probe_clip_test.cpp)
+target_link_libraries(probe_clip_test PRIVATE probe_core)
+like_nes_add_game(probe_clip_test)
+add_dependencies(probe_clip_test sdk_probe)
+add_test(NAME probe_clip COMMAND probe_clip_test)
+
+add_executable(probe_window_test probe_window_test.cpp)
+target_link_libraries(probe_window_test PRIVATE like-nes::engine like-nes::window like-nes::local_lobby)
+like_nes_add_game(probe_window_test)
+add_test(NAME probe_window COMMAND probe_window_test)

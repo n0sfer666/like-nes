@@ -2,6 +2,10 @@
 
 [Спецификация](../specs/2026-11-06-network-coop.md) и [план](../notes/27-network-plan.md).
 
+> **Игровая половина больше не нужна (2026-12-28).** Разделы про Neon Rumble и скрипты `check_network_coop.py`,
+> `check_network_relay.py`, `compare_network_dumps.py` — история: они удалены. Действуют `net_lobby_test`,
+> `net_session_wire_test` и тесты релея.
+
 ## Лобби
 
 Цель SDK `like-nes::net_core` поставляет `net_lobby.hpp` и `net_session_wire.hpp`.

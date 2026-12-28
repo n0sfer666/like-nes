@@ -1,5 +1,8 @@
 # Бенч ресима на бюджете зонтика — `rumble_resim_bench`
 
+> **Больше не нужно (2026-12-28).** Бенч и `mobile_bench.sh` ушли вместе с игрой. Откат на телефоне проверяется на первой
+> настоящей игре. Ниже — история.
+
 ```
 ./build/rumble_resim_bench [--against <файл crossplay>]   # руками: игра уехала из дерева, в CI бенча нет
 bash scripts/mobile_bench.sh ios-sim|ios-device|android  # телефон, ручной гейт §34 владельца

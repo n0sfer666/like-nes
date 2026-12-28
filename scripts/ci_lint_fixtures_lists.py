@@ -84,7 +84,7 @@ def _group(*assignments):
 
 SWEEP_CASES = [
     ("list-drift", "ручной список без маркера отличается от прямого запуска CMake",
-     {"a.yml": NO_MARKER}, {"a.yml": _flow("cmake --build out --target pilot", "# CMake target")}),
+     {"a.yml": NO_MARKER}, {"a.yml": _flow("cmake --build out --target tool", "# CMake target")}),
     ("list-drift", "одна копия списка швов разъехалась с остальными",
      _group(SEAM, SEAM_SHORT), _group(SEAM, SEAM_TWIN)),
     ("list-drift", "у группы осталась единственная копия: сверять не с чем",

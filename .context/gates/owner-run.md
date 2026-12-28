@@ -1,5 +1,7 @@
 # Оконная половина гейтов Neon Rumble — `make owner`
 
+> **Больше не нужно (2026-12-28).** Прогон вёл окно Neon Rumble; игра и `scripts/owner_run.sh` удалены. Ниже — история.
+
 ```
 make owner                                  # = bash scripts/owner_run.sh; Windows: scripts\win-dev.bat owner
 bash scripts/owner_run.sh [--no-build] [--no-push] [--no-gpu] [сценарий.keys ...]
