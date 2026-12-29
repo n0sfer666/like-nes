@@ -31,6 +31,7 @@ detach_after() {
 # Судит возврат после attach #n: attach #n+1 обязан нести мир detach, снятой после #n, и тик позже,
 # чем у #n. Успех — RESUME_SAID с уликой и RESUME_DETACHED=`tick=T world=H`, отказ — код 1 и причина
 # в RESUME_SAID.
+# shellcheck disable=SC2034
 resume_judged() {
   local log=$1 n=$2 t1 a2 t2
   t1=$(attach_at "$log" "$n")
