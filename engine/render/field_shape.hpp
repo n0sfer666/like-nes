@@ -5,7 +5,6 @@
 
 namespace render {
 
-bool unit_dir(Point dir);
 bool field_valid(const Field& field);
 FieldCell field_cell(const Field& field, float pixel);
 

@@ -1,0 +1,52 @@
+#pragma once
+#include <webgpu/webgpu.h>
+
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include "mesh_list.hpp"
+#include "shape_frame.hpp"
+
+namespace render {
+
+class MeshRenderer {
+public:
+    MeshRenderer() = default;
+    MeshRenderer(const MeshRenderer&) = delete;
+    MeshRenderer& operator=(const MeshRenderer&) = delete;
+    ~MeshRenderer();
+
+    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity);
+    bool load(std::span<const MeshVertex> vertices, std::span<const uint16_t> indices,
+              std::span<const MeshPart> parts);
+    bool upload(const MeshList& meshes, const DrawList& draws, const QuadRenderer& textures, uint32_t screen_w,
+                uint32_t screen_h);
+    uint32_t draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const;
+    uint32_t mesh_count() const { return static_cast<uint32_t>(parts_.size()); }
+    uint32_t pipelines_created() const { return pipelines_; }
+    uint32_t untextured() const { return untextured_; }
+    uint32_t missing() const { return missing_; }
+    void shutdown();
+
+private:
+    void unload();
+
+    WGPUDevice device_ = nullptr;
+    WGPUQueue queue_ = nullptr;
+    ShapeFrame frame_;
+    WGPUBindGroupLayout layout_ = nullptr;
+    WGPUBindGroup group_ = nullptr;
+    WGPURenderPipeline pipeline_ = nullptr;
+    WGPUBuffer vertices_ = nullptr;
+    WGPUBuffer indices_ = nullptr;
+    WGPUBuffer instances_ = nullptr;
+    std::vector<MeshPart> parts_;
+    std::vector<MeshInstance> ordered_;
+    uint32_t uploaded_ = 0;
+    uint32_t untextured_ = 0;
+    uint32_t missing_ = 0;
+    uint32_t pipelines_ = 0;
+};
+
+} // namespace render

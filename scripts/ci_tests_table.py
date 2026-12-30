@@ -20,6 +20,7 @@ EXTRA = (
     "framework_effect_golden",
     "framework_field_golden",
     "framework_layer_golden",
+    "framework_mesh_golden",
     "framework_rotation_golden",
     "hotreload_host",
     "ide_ipc_selftest",
@@ -68,7 +69,7 @@ CASES = {
     )),),
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
-    "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 46402 bytes, hash = 0x897ce4afc34c250f")),),
+    "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 58935 bytes, hash = 0x5ce0a732bf5bbd98")),),
     "framework_graphics_path_test": (Case(want=(
         "PASS", "camera-path hash = 0x15028037bdca9f22", "camera-view hash = 0xd6c2f15de2ab50f8",
     )),),
@@ -76,6 +77,8 @@ CASES = {
     "framework_field_golden": (Case(want=(
         "field-golden: PASS", "field-golden: unorm: 0 mismatched", "field-golden: srgb: 0 mismatched",
         "field-golden: long ellipses: 0 mismatched")),),
+    "framework_mesh_golden": (Case(want=(
+        "mesh-golden: PASS", "mesh-golden: unorm: 0 mismatched", "mesh-golden: srgb: 0 mismatched")),),
     "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
     "hotreload_host": (
         Case(("{mod:game_a}", "{mod:game_b}", "{mod:game_crash}"), ("hot-reload PoC: PASS",), NO_SEGV_HOOK),

@@ -69,6 +69,11 @@ struct Mesh {
         return out;
     }
 
+    bool fits() const {
+        const double half = std::min(src.max_x - src.min_x, src.max_y - src.min_y) / 2;
+        return std::ranges::all_of(src.vertices, [&](const ShapeVertex& v) { return v.thick <= half * 1.02 + 0.01; });
+    }
+
     int covers(Spot p) const {
         int hits = 0;
         for (std::size_t t = 0; t < src.indices.size(); t += 3) {

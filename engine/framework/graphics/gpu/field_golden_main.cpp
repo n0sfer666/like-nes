@@ -67,7 +67,7 @@ std::vector<uint8_t> frame(GpuContext& gpu, const std::vector<Shape>& shapes, WG
     check(renderer.upload(list, draws, quads, W, H), "shapes uploaded");
     uint32_t drawn = 0;
     const std::vector<uint8_t> px = golden_target::render(
-        gpu, [&](WGPURenderPassEncoder pass) { drawn = render::draw_runs(pass, quads, renderer, {runs, count}); },
+        gpu, [&](WGPURenderPassEncoder pass) { drawn = render::draw_runs(pass, quads, renderer, render::MeshRenderer{}, {runs, count}); },
         W, H, CLEAR, format);
     check(drawn == 1, "the sheet is one draw call");
     return px;

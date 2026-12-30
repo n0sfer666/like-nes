@@ -63,13 +63,15 @@ uint32_t DrawList::build(std::span<DrawRun> out) {
     std::fill(std::begin(breaks_), std::end(breaks_), 0u);
     undrawn_ = 0;
     built_ = true;
-    uint32_t runs = 0, fields = 0;
+    uint32_t runs = 0;
+    uint32_t ordered[DRAW_KINDS] = {};
     for (uint32_t i = 0; i < count_; ++i) {
         const DrawItem& item = drawn(i);
         QuadRun next = item.range;
-        if (item.kind == DrawKind::Fields) {
-            next.first = fields;
-            fields += next.count;
+        if (item.kind != DrawKind::Quads) {
+            uint32_t& placed = ordered[static_cast<uint32_t>(item.kind)];
+            next.first = placed;
+            placed += next.count;
         }
         const DrawBreak cause = runs == 0 ? DrawBreak::First : between(out[runs - 1], item, next);
         if (runs != 0 && cause == DrawBreak::First) {

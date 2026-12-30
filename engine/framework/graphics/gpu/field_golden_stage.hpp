@@ -22,6 +22,7 @@ struct Stage {
     render::FieldList fields;
     render::QuadRenderer quads;
     render::FieldRenderer renderer;
+    render::MeshRenderer meshes;
     uint32_t built = 0;
 
     bool init(const GpuContext& gpu) {
@@ -42,7 +43,7 @@ struct Stage {
         return upload(w, h);
     }
     uint32_t draw(WGPURenderPassEncoder pass) const {
-        return render::draw_runs(pass, quads, renderer, std::span(runs).first(built));
+        return render::draw_runs(pass, quads, renderer, meshes, std::span(runs).first(built));
     }
 };
 

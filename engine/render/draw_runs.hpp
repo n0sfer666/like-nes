@@ -6,11 +6,12 @@
 
 #include "draw_list.hpp"
 #include "field_batch.hpp"
+#include "mesh_batch.hpp"
 #include "quad_batch.hpp"
 
 namespace render {
 
 uint32_t draw_runs(WGPURenderPassEncoder pass, const QuadRenderer& quads, const FieldRenderer& fields,
-                   std::span<const DrawRun> runs);
+                   const MeshRenderer& meshes, std::span<const DrawRun> runs);
 
 } // namespace render

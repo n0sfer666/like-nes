@@ -3,10 +3,10 @@
 #include <algorithm>
 #include <cmath>
 
+#include "shape_check.hpp"
+
 namespace render {
 namespace {
-
-constexpr float UNIT_SLACK = 4e-3f;
 
 bool positive(float v) { return v > 0; }
 
@@ -90,8 +90,6 @@ float merge_reach(std::size_t count, float merge) {
 }
 
 } // namespace
-
-bool unit_dir(Point dir) { return std::abs(dir.x * dir.x + dir.y * dir.y - 1) <= UNIT_SLACK; }
 
 bool field_valid(const Field& f) {
     const float* s = f.size;

@@ -81,11 +81,13 @@ ShapeView ShapeTable::shape(uint32_t index) const {
             first_vertex, first_index};
 }
 
-ShapeView ShapeTable::find(const char* wanted) const {
-    if (wanted == nullptr) return {};
+uint32_t ShapeTable::index_of(const char* wanted) const {
+    if (wanted == nullptr) return NO_SHAPE;
     for (uint32_t i = 0; i < count(); ++i)
-        if (std::strcmp(name(i), wanted) == 0) return shape(i);
-    return {};
+        if (std::strcmp(name(i), wanted) == 0) return i;
+    return NO_SHAPE;
 }
+
+ShapeView ShapeTable::find(const char* wanted) const { return shape(index_of(wanted)); }
 
 } // namespace framework::graphics

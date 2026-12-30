@@ -1,38 +1,16 @@
 #include "field_list.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 #include "field_shape.hpp"
+#include "shape_check.hpp"
 
 namespace render {
 namespace {
 
-bool finite(std::span<const float> values) {
-    return std::all_of(values.begin(), values.end(), [](float v) { return std::isfinite(v); });
-}
-
-bool place_valid(const ShapePlace& p) {
-    const float values[] = {p.at.x, p.at.y, p.dir.x, p.dir.y, p.scale};
-    return finite(values) && p.scale > 0 && unit_dir(p.dir);
-}
-
-bool paint_valid(const ShapePaint& p) {
-    switch (p.kind) {
-        case PaintKind::None:
-        case PaintKind::Solid: return true;
-        case PaintKind::Gradient:
-            return finite(p.axis) && (p.axis[0] != p.axis[2] || p.axis[1] != p.axis[3]);
-        case PaintKind::Texture:
-            return finite(p.axis) && finite(p.texels) && p.axis[2] > 0 && p.axis[3] > 0 && p.texels[0] >= 0 &&
-                   p.texels[1] >= 0 && p.texels[2] >= 1 && p.texels[3] >= 1 && p.texture != ANY_TEXTURE;
-    }
-    return false;
-}
-
 bool style_valid(const ShapeStyle& s) {
     const float values[] = {s.stroke, s.merge};
-    return finite(values) && s.stroke >= 0 && s.merge >= 0 && paint_valid(s.fill) &&
+    return all_finite(values) && s.stroke >= 0 && s.merge >= 0 && paint_valid(s.fill) &&
            (s.fill.kind != PaintKind::None || s.stroke > 0);
 }
 
@@ -81,7 +59,7 @@ bool FieldList::push(DrawList& draws, int16_t layer, std::span<const Field> fiel
     std::transform(fields.begin(), fields.end(), cells.begin(),
                    [&](const Field& f) { return field_cell(f, 1 / place.scale); });
     const ShapeInstance shape = instance_of(cells, cell_count_, place, style);
-    if (!finite(shape.bounds)) {
+    if (!all_finite(shape.bounds)) {
         ++rejected_;
         return false;
     }

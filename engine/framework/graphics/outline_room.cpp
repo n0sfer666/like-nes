@@ -99,12 +99,17 @@ bool shrink(const std::vector<Side>& sides) {
 
 } // namespace
 
-void settle_rooms(Rim& rim, int64_t wanted) {
+int64_t widest_room(const Corner& c, int64_t wanted) {
+    const int64_t room = std::min(wanted, std::min(c.before, c.after) * 15 / 16);
+    return room < SMALLEST_ROOM ? 0 : room;
+}
+
+void open_rooms(Rim& rim, int64_t wanted) {
     for (std::vector<Corner>& loop : rim)
-        for (Corner& c : loop) {
-            c.room = std::min(wanted, c.thick * 3 / 4);
-            if (c.room < SMALLEST_ROOM) c.room = 0;
-        }
+        for (Corner& c : loop) c.room = widest_room(c, wanted);
+}
+
+void settle_rooms(Rim& rim) {
     for (int32_t round = 0; round < MAX_ROUNDS; ++round) {
         std::vector<Side> sides = sides_of(rim);
         mark(sides);

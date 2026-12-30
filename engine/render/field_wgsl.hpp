@@ -65,9 +65,6 @@ fn cell_distance(c: Cell, local: vec2<f32>) -> f32 {
 )";
 
 inline constexpr const char* FIELD_SHAPE_WGSL = R"(
-struct Screen { size: vec2<f32>, pad: vec2<f32> };
-@group(0) @binding(1) var atlas: texture_2d<f32>;
-@group(1) @binding(0) var<uniform> screen: Screen;
 @group(1) @binding(1) var<storage, read> cells: array<Cell>;
 
 struct ShapeIn {
@@ -93,10 +90,7 @@ struct ShapeOut {
 @vertex fn shape_vertex(in: ShapeIn) -> ShapeOut {
     var o: ShapeOut;
     o.local = mix(in.bounds.xy, in.bounds.zw, quad_corner(in.vi));
-    let arm = o.local * in.style.x;
-    let dir = in.place.zw;
-    let p = in.place.xy + vec2<f32>(dir.x * arm.x - dir.y * arm.y, dir.y * arm.x + dir.x * arm.y);
-    o.pos = vec4<f32>(p.x / screen.size.x * 2.0 - 1.0, 1.0 - p.y / screen.size.y * 2.0, 0.0, 1.0);
+    o.pos = shape_position(in.place, in.style.x, o.local);
     o.style = in.style;
     o.range = in.range;
     o.rgba = in.rgba;
@@ -117,69 +111,19 @@ fn merged(local: vec2<f32>, first: u32, count: u32, merge: f32) -> vec2<f32> {
     return all;
 }
 
-fn coverage(d: f32, soft: bool) -> f32 {
-    return select(select(0.0, 1.0, d < 0.0), clamp(0.5 - d, 0.0, 1.0), soft);
-}
-
-fn straight_paint(rgba: u32) -> vec4<f32> {
-    let c = quad_tint(rgba);
-    return vec4<f32>(to_linear(c.rgb) * c.a, c.a);
-}
-
-fn texture_paint(in: ShapeOut) -> vec4<f32> {
-    let at = in.texels.xy + (in.local - in.axis.xy) / in.axis.zw * in.texels.zw;
-    let last = vec2<i32>(textureDimensions(atlas)) - vec2<i32>(1, 1);
-    let texel = min(vec2<i32>(quad_cell_texel(in.texels, at)), last);
-    let c = textureLoad(atlas, texel, 0);
-    let tint = quad_tint(in.rgba.x);
-    return vec4<f32>(quad_decode(c.rgb) * to_linear(tint.rgb), c.a) * tint.a;
-}
-
-fn fill_paint(in: ShapeOut) -> vec4<f32> {
-    switch (in.range.z & 3u) {
-        case 1u: { return straight_paint(in.rgba.x); }
-        case 2u: {
-            let along = in.axis.zw - in.axis.xy;
-            let t = clamp(dot(in.local - in.axis.xy, along) / dot(along, along), 0.0, 1.0);
-            return mix(straight_paint(in.rgba.x), straight_paint(in.rgba.y), t);
-        }
-        case 3u: { return texture_paint(in); }
-        default: { return vec4<f32>(0.0); }
-    }
-}
-
-fn grain(at: vec2<f32>) -> f32 {
-    let p = vec2<u32>(at);
-    let x = p.x ^ p.y;
-    var order = 0u;
-    for (var bit = 0u; bit < 3u; bit++) {
-        order = order * 4u + ((x >> bit) & 1u) * 2u + ((p.y >> bit) & 1u);
-    }
-    return (f32(order) + 0.5) / 64.0 - 0.5;
-}
-
 @fragment fn shape_fragment(in: ShapeOut) -> @location(0) vec4<f32> {
     let field = merged(in.local, in.range.x, in.range.y, in.style.y);
     let d = field.x * in.style.x;
-    let soft = (in.range.z & 4u) != 0u;
+    let soft = shape_soft(in.range.z);
     let whole = coverage(d, soft);
     var edge = 0.0;
     if (in.style.z > 0.0) {
         edge = (whole - coverage(d + in.style.z * in.style.x, soft)) * in.style.w;
     }
     let line = straight_paint(in.range.w);
-    let c = (line * edge + fill_paint(in) * (whole - edge * line.a)) * field.y;
-    if ((in.range.z & 3u) != 2u) { return quad_result(c); }
-    return shape_grain(c, grain(in.pos.xy) / 255.0);
-}
-)";
-
-inline constexpr const char* FIELD_GRAIN_WGSL = R"(
-fn shape_grain(c: vec4<f32>, noise: f32) -> vec4<f32> {
-    if (c.a <= 0.0) { return vec4<f32>(0.0); }
-    let straight = to_srgb(clamp(c.rgb / c.a, vec3<f32>(0.0), vec3<f32>(1.0)));
-    let moved = to_linear(clamp(straight + noise, vec3<f32>(0.0), vec3<f32>(1.0)));
-    return quad_result(vec4<f32>(moved * c.a, c.a));
+    let fill = fill_paint(Paint(in.range.z, in.rgba, in.axis, in.texels), in.local);
+    let c = (line * edge + fill * (whole - edge * line.a)) * field.y;
+    return shape_result(c, in.range.z, in.pos.xy);
 }
 )";
 

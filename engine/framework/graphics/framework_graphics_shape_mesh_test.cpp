@@ -49,12 +49,12 @@ void judge_depth(const Mesh& m, const std::string& name, Totals& sum) {
         double real = 1e9;
         for (const Side& s : m.border) real = std::min(real, away(s, Mesh::spot(v)));
         ++sum.rims;
-        shallow = shallow && v.depth < v.thick;
+        shallow = shallow && v.depth <= v.thick;
         const double error = std::abs(real - double{v.depth});
         sum.worst = std::max(sum.worst, error);
         if (error > 0.05) ++sum.off;
     }
-    check(shallow, name + ": the rim stays above the middle of the shape");
+    check(shallow, name + ": the rim is no deeper than the shape is thick");
     if (sum.rims == before) ++sum.flat;
 }
 
@@ -84,6 +84,7 @@ void judge(const Sketch& s, const Plan& plan, Lcg& rng, const std::string& name,
     check(bake_shapes({&out, 1}, section, error) && table.open(section.data(), section.size()),
           name + ": the reader takes the baked shape " + error);
     const Mesh m(out);
+    check(m.fits(), name + ": no circle inside is wider than the shape");
     check(m.upright, name + ": every solid triangle faces the same way");
     std::vector<Side> border = m.border;
     std::ranges::sort(border);

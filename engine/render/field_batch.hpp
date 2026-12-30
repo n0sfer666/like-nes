@@ -5,10 +5,9 @@
 #include <vector>
 
 #include "field_list.hpp"
+#include "shape_frame.hpp"
 
 namespace render {
-
-class QuadRenderer;
 
 class FieldRenderer {
 public:
@@ -28,16 +27,12 @@ public:
 
 private:
     WGPUQueue queue_ = nullptr;
-    WGPUBindGroupLayout texture_layout_ = nullptr;
+    ShapeFrame frame_;
     WGPUBindGroupLayout field_layout_ = nullptr;
     WGPURenderPipeline pipeline_ = nullptr;
-    WGPUBuffer screen_ = nullptr;
     WGPUBuffer cells_ = nullptr;
     WGPUBuffer shapes_ = nullptr;
     WGPUBindGroup group_ = nullptr;
-    WGPUTexture blank_ = nullptr;
-    WGPUTextureView blank_view_ = nullptr;
-    WGPUBindGroup blank_group_ = nullptr;
     std::vector<ShapeInstance> ordered_;
     uint32_t field_capacity_ = 0;
     uint32_t uploaded_ = 0;

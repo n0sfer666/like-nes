@@ -13,7 +13,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0x897ce4afc34c250f;
+constexpr uint64_t GOLDEN = 0x5ce0a732bf5bbd98;
 
 int failures = 0;
 int cases = 0;
@@ -35,7 +35,9 @@ std::string book() {
            "path|M50,25C63.807,25,75,36.193,75,50C75,63.807,63.807,75,50,75C36.193,75,25,63.807,25,50"
            "C25,36.193,36.193,25,50,25Z\n"
            "shape|star|nonzero\n"
-           "path|M 50 -5e1 L 79.4 40.5 2.4 -15.5 97.6 -15.5 20.6 40.5 Z M 200 0 Q 260 -.5 +260 60 Q 200 60 200 0 Z\n";
+           "path|M 50 -5e1 L 79.4 40.5 2.4 -15.5 97.6 -15.5 20.6 40.5 Z M 200 0 Q 260 -.5 +260 60 Q 200 60 200 0 Z\n"
+           "shape|worn|nonzero\n"
+           "path|M0.1 0H29.9L30 .1V19.9L29.9 20H.1L0 19.9V.1Z M40 0L70 -11V11.3L40 .3Z M0 30H39.98L40 30.02V31.6H0Z\n";
 }
 
 bool bake(const std::string& text, std::vector<ShapeSrc>& out, std::string& error) {
@@ -98,7 +100,7 @@ void baked() {
     std::vector<ShapeSrc> shapes;
     std::string error;
     check(bake(book(), shapes, error), "the book bakes: " + error);
-    if (shapes.size() != 3) return check(false, "three shapes");
+    if (shapes.size() != 4) return check(false, "four shapes");
     square(shapes[0]);
     curves(shapes[1]);
     std::vector<uint8_t> bytes, again;
@@ -106,13 +108,16 @@ void baked() {
     std::vector<ShapeSrc> second;
     check(bake(book(), second, error) && bake_shapes(second, again, error) && bytes == again, "a second bake is equal");
     ShapeTable t;
-    check(t.open(bytes.data(), bytes.size()) && t.count() == 3, "the section opens with three shapes");
+    check(t.open(bytes.data(), bytes.size()) && t.count() == 4, "the section opens with four shapes");
     const ShapeView v = t.find("ring");
     check(v.row != nullptr && v.vertices.size() == shapes[1].vertices.size() &&
               v.first_vertex == shapes[0].vertices.size() && v.first_index == shapes[0].indices.size(),
           "ring is found after the square in the shared arrays");
     check(v.row != nullptr && std::ranges::equal(v.indices, shapes[1].indices), "ring indices survive the bake");
-    check(t.find("nobody").row == nullptr && t.find(nullptr).row == nullptr && t.shape(3).row == nullptr,
+    check(t.index_of("ring") < t.count() && t.shape(t.index_of("ring")).row == v.row &&
+              t.index_of("nobody") == NO_SHAPE && t.index_of(nullptr) == NO_SHAPE,
+          "a name gives the number of its shape");
+    check(t.find("nobody").row == nullptr && t.find(nullptr).row == nullptr && t.shape(4).row == nullptr,
           "an unknown shape is an empty view");
     uint64_t hash = framework::physics::FNV_OFFSET;
     framework::physics::mix_bytes(hash, bytes.data(), bytes.size());

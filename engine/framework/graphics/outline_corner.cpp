@@ -45,7 +45,7 @@ Corner corner(Pt before, Pt at, Pt after) {
     const Pt tip = miter(in, out, convex);
     Corner c;
     c.at = at;
-    c.axis = Pt{} - halfway(in, out, convex);
+    c.convex = convex;
     c.outward = {tip};
     c.inward = {tip};
     if (dot(in, out) < GENTLE) (convex ? c.outward : c.inward) = arc(in, out, convex);
@@ -78,6 +78,11 @@ std::vector<Pt> Corner::inset() const {
         if (out.empty() || out.back() != p) out.push_back(p);
     }
     return out;
+}
+
+Corner straight(Pt at, Pt normal, int64_t thick) {
+    const Pt way{divide(normal.x * SHAPE_OUT_ONE, UNIT), divide(normal.y * SHAPE_OUT_ONE, UNIT)};
+    return {at, {way}, {Pt{} - way}, true, thick, thick, 0};
 }
 
 Rim make_corners(const std::vector<Loop>& loops) {

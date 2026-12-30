@@ -121,7 +121,9 @@ bool fill(const std::vector<Ring>& rings, std::vector<uint32_t>& out, Pt& stuck)
             if (!join(i.outer, i.holes, h)) return false;
         }
         stuck = i.outer.front().at;
+        const std::size_t first = out.size();
         if (!clip_ears(i.outer, out)) return false;
+        shorten_diagonals(i.outer, std::span(out).subspan(first));
     }
     return !out.empty();
 }

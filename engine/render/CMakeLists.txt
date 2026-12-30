@@ -13,7 +13,8 @@ add_library(render_core STATIC
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
   quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp
-  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_pipeline.cpp field_batch.cpp draw_runs.cpp)
+  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_pipeline.cpp field_batch.cpp draw_runs.cpp
+  shape_check.cpp shape_frame.cpp shape_pipeline.cpp mesh_list.cpp mesh_pipeline.cpp mesh_batch.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
 target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
@@ -101,7 +102,7 @@ target_link_libraries(material_hot_reload PRIVATE render_core material_hot mater
 target_copy_webgpu_binaries(material_hot_reload)
 reproducible_rpath(material_hot_reload)
 
-foreach(list draw field)
+foreach(list draw field mesh)
   add_executable(render_${list}_list_test ${list}_list_test.cpp)
   target_link_libraries(render_${list}_list_test PRIVATE render_core)
   target_copy_webgpu_binaries(render_${list}_list_test)

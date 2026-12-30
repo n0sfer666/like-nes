@@ -4,49 +4,12 @@
 #include <string>
 #include <vector>
 
-#include "shape_import.hpp"
-#include "shape_mesh_probe.hpp"
+#include "shape_draw_probe.hpp"
 
 using namespace framework::graphics;
 using namespace shape_probe;
 
 namespace {
-
-int failures = 0;
-int cases = 0;
-
-void check(bool ok, const std::string& what) {
-    ++cases;
-    if (ok) return;
-    std::printf("  FAIL: %s\n", what.c_str());
-    ++failures;
-}
-
-ShapeSrc drawn(const std::string& name, const std::string& rule, const std::string& path, double area,
-               const std::string& scale = "0.5|4") {
-    std::vector<ShapeSrc> out;
-    std::string error;
-    const std::string text = "scale|" + scale + "\nshape|" + name + "|" + rule + "\npath|" + path + "\n";
-    if (!import_shapes("a.shape", text, out, error) || out.size() != 1) {
-        check(false, name + ": " + error);
-        return {};
-    }
-    const Mesh m(out[0]);
-    double sum = 0;
-    for (std::size_t t = 0; t < out[0].indices.size(); t += 3)
-        sum += turn(Mesh::spot(m.at(t)), Mesh::spot(m.at(t + 1)), Mesh::spot(m.at(t + 2))) / 2;
-    std::vector<Side> border = m.border;
-    std::ranges::sort(border);
-    check(m.upright && border == m.strips(), name + ": the triangles meet edge to edge");
-    check(std::abs(sum - area) < 0.01, name + ": area " + std::to_string(sum) + ", wanted " + std::to_string(area));
-    return out[0];
-}
-
-bool inner(const ShapeSrc& s, float x, float y) {
-    return std::ranges::any_of(s.vertices, [&](const ShapeVertex& v) {
-        return v.depth > 0 && std::abs(v.x - x) < 0.01f && std::abs(v.y - y) < 0.01f;
-    });
-}
 
 void holes() {
     drawn("behind", "evenodd", "M0 0H200V200H52L49 90 46 200H0Z M40 50H50V60H40Z M20 65H49.875V85H20Z",
@@ -75,6 +38,20 @@ void pens() {
     check(again.min_x == 5 && again.max_y == 30, "after Z the pen stands at the start of the contour");
 }
 
+void crowds() {
+    std::string path;
+    for (int i = 0; i < 900; ++i) {
+        const int c = i % 30, r = i / 30;
+        const auto x = [&](int whole, const char* rest) { return std::to_string(c * 26 + whole) + rest + " "; };
+        const auto y = [&](int whole, const char* rest) { return std::to_string(r * 26 + whole) + rest + " "; };
+        path += "M" + x(0, ".125") + y(0, "") + "L" + x(19, ".875") + y(0, "") + x(20, "") + y(0, ".125") + x(20, "") +
+                y(19, ".875") + x(19, ".875") + y(20, "") + x(0, ".125") + y(20, "") + x(0, "") + y(19, ".875") + x(0, "") +
+                y(0, ".125") + "Z ";
+    }
+    const ShapeSrc crowd = drawn("crowd", "nonzero", path, 900 * 399.96875, "1|2");
+    check(crowd.vertices.size() == 43200, "corners added for the rim do not push a shape over the limit");
+}
+
 } // namespace
 
 int main() {
@@ -82,6 +59,7 @@ int main() {
     slivers();
     rims();
     pens();
+    crowds();
     std::printf("graphics-shape-outline: %s - %d cases\n", failures == 0 ? "PASS" : "FAIL", cases);
     return failures == 0 ? 0 : 1;
 }

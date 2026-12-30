@@ -2,6 +2,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -97,6 +98,7 @@ void keep_border(std::vector<Edge>& edges, Rule rule);
 std::vector<Loop> trace(const std::vector<Edge>& border);
 int64_t twice_area(const Loop& loop);
 bool clip_ears(const Ring& ring, std::vector<uint32_t>& out);
+void shorten_diagonals(const Ring& ring, std::span<uint32_t> order);
 bool fill(const std::vector<Ring>& rings, std::vector<uint32_t>& out, Pt& stuck);
 bool build_mesh(const std::vector<Loop>& loops, const Grid& grid, ShapeSrc& out, Fault& fault);
 bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault& fault);

@@ -76,6 +76,20 @@ void test_breaks() {
     check(f.list.build(f.runs) == 7 && f.list.breaks(DrawBreak::Kind) == 2, "a second build gives the same counts");
 }
 
+void test_kinds() {
+    Frame f;
+    f.list.push(DrawKind::Meshes, 1, shape(0));
+    f.list.push(DrawKind::Fields, 0, shape(0));
+    f.list.push(DrawKind::Meshes, 0, shape(1));
+    f.list.push(DrawKind::Meshes, 1, shape(2, 4));
+    f.list.push(DrawKind::Fields, 2, shape(1));
+    const uint32_t runs = f.list.build(f.runs);
+    check(runs == 3 && f.list.breaks(DrawBreak::Kind) == 2, "meshes and fields never share a run");
+    check(f.runs[1].kind == DrawKind::Meshes && ranged(f.runs[1], 0, 3) && f.runs[1].range.texture == 4,
+          "meshes of two layers join");
+    check(ranged(f.runs[0], 0, 1) && ranged(f.runs[2], 1, 1), "each kind keeps its own numbering");
+}
+
 void test_limits() {
     DrawItem items[3];
     uint64_t keys[3];
@@ -114,6 +128,7 @@ int main() {
     std::printf("draw list: order, runs and the causes of breaks\n");
     test_order();
     test_breaks();
+    test_kinds();
     test_limits();
     test_names();
     std::printf("render-draw-list: %s\n", fails == 0 ? "PASS" : "FAIL");

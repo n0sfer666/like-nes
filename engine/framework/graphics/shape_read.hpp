@@ -8,6 +8,8 @@
 
 namespace framework::graphics {
 
+inline constexpr uint32_t NO_SHAPE = 0xffffffffu;
+
 struct ShapeView {
     const ShapeRow* row = nullptr;
     std::span<const ShapeVertex> vertices;
@@ -23,6 +25,7 @@ public:
     uint32_t count() const { return valid() ? view_.header->count : 0; }
     const char* name(uint32_t index) const;
     ShapeView shape(uint32_t index) const;
+    uint32_t index_of(const char* name) const;
     ShapeView find(const char* name) const;
     std::span<const ShapeVertex> vertices() const { return vertices_; }
     std::span<const uint16_t> indices() const { return indices_; }

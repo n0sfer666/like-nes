@@ -71,6 +71,7 @@ void draw_field(const GpuContext& gpu) {
     render::FieldList fields(cells, shapes);
     render::QuadRenderer quads;
     render::FieldRenderer renderer;
+    render::MeshRenderer meshes;
     if (!quads.init(gpu.device, gpu.queue, WGPUTextureFormat_RGBA8Unorm, 1) ||
         !renderer.init(gpu.device, gpu.queue, WGPUTextureFormat_RGBA8Unorm, 2, 4)) {
         check(false, "the renderers start");
@@ -88,7 +89,7 @@ void draw_field(const GpuContext& gpu) {
     check(count == 1 && renderer.upload(fields, draws, quads, SIDE, SIDE), "one run is uploaded");
     uint32_t drawn = 0;
     const std::vector<uint8_t> px = offscreen(gpu, [&](WGPURenderPassEncoder pass) {
-        drawn = render::draw_runs(pass, quads, renderer, std::span(runs).first(count));
+        drawn = render::draw_runs(pass, quads, renderer, meshes, std::span(runs).first(count));
     });
     check(drawn == 1, "one draw call");
     check(is(px, 32, 32, 0x20, 0xc0, 0x60), "the box is painted");
