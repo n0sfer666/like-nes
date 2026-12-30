@@ -11,6 +11,7 @@
 #include "manifest_texture.hpp"
 #include "manifest_strings.hpp"
 #include "manifest_music.hpp"
+#include "manifest_outlines.hpp"
 #include "manifest_viewport.hpp"
 #include "platform_fs.hpp"
 
@@ -100,6 +101,7 @@ struct Gathered {
     std::vector<TextRecord> games;
     std::vector<StringsRecord> strings;
     std::vector<framework::music::MusicSrc> music;
+    Outlines outlines;
     uint32_t last_level = 0, last_clips = 0, last_font = 0;
     uint32_t last_music = 0;
 };
@@ -107,6 +109,7 @@ struct Gathered {
 bool second_pass(Bake& b, const Record& r, const std::string& file, LevelSource& src, Gathered& g) {
     if (r.kind == "strings") { g.strings.push_back({r, file}); return true; }
     if (r.kind == "music") { g.last_music = r.line; return gather_music(b, r, file, g.music); }
+    if (r.kind == "shapes") return gather_outlines(b, r, file, g.outlines);
     if (r.kind == "credits" || r.kind == "touch" || find_kind(b.kinds, r.kind) != nullptr) {
         std::vector<uint8_t> bytes;
         if (!platform::read_bytes_capped(file, bytes, MAX_MANIFEST_BYTES))
@@ -170,7 +173,7 @@ bool bake(Bake& b) {
         if (!bake_strings(b, f, g.fonts)) return false;
     for (const TextRecord& f : g.games)
         if (!bake_kind(b, f, g.clips)) return false;
-    return finish_music(b, g.music, g.last_music) && bake_viewport(b);
+    return finish_music(b, g.music, g.last_music) && finish_outlines(b, g.outlines) && bake_viewport(b);
 }
 
 } // namespace asset::manifest

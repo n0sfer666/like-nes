@@ -73,6 +73,7 @@ set(LIKE_NES_SDK_HEADERS
   framework/graphics/gpu/shape_place.hpp framework/graphics/gpu/sprite_draws.hpp
   framework/graphics/sprite_flip.hpp framework/graphics/clip_format.hpp
   framework/graphics/clip_read.hpp framework/graphics/clip_bake.hpp
+  framework/graphics/shape_format.hpp framework/graphics/shape_read.hpp framework/graphics/shape_bake.hpp
   framework/graphics/clip_debug.hpp framework/graphics/gpu/cel_quads.hpp
   framework/graphics/font_format.hpp framework/graphics/font_read.hpp framework/graphics/font_bake.hpp
   framework/graphics/text_layout.hpp framework/graphics/gpu/text_quads.hpp

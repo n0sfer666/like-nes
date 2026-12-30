@@ -13,7 +13,8 @@ add_executable(fuzz_readers
   fuzz_targets_json.cpp
   fuzz_targets_level.cpp
   fuzz_targets_plugin.cpp
-  fuzz_targets_save.cpp fuzz_targets_strings.cpp fuzz_targets_music.cpp fuzz_targets_tune.cpp)
+  fuzz_targets_save.cpp fuzz_targets_strings.cpp fuzz_targets_music.cpp fuzz_targets_tune.cpp
+  fuzz_targets_shape.cpp)
 
 target_include_directories(fuzz_readers PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -28,6 +29,7 @@ target_include_directories(fuzz_readers PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 # только после возврата читателя, а не вернувшийся читатель прерывается вторым потоком.
 # `find_package(Threads REQUIRED)` уже сделан в корневом CMakeLists.
 set(FUZZ_LIBS
+  framework_graphics_import framework_tiled
   framework_save
   framework_ui
   framework_music

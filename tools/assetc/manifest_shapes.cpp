@@ -81,8 +81,15 @@ bool strings(const std::vector<std::string>& f, uint32_t line, Error& err) {
     return true;
 }
 
+bool shapes(const std::vector<std::string>& f, uint32_t line, Error& err) {
+    if (f.size() != 3) return fail(err, line, "shapes record expected as shapes|<name>|<path>.shape");
+    if (!f[2].ends_with(".shape")) return fail(err, line, "shapes path '" + f[2] + "' must end in .shape");
+    return true;
+}
+
 constexpr RecordShape BUILTIN[] = {{"texture", texture}, {"level", level}, {"clips", clips},
-                               {"font", font},       {"credits", credits}, {"touch", touch}, {"strings", strings}, {"music", music_shape}};
+                               {"font", font},       {"credits", credits}, {"touch", touch}, {"strings", strings}, {"music", music_shape},
+                               {"shapes", shapes}};
 
 }
 std::span<const RecordShape> builtin_shapes() { return BUILTIN; }
