@@ -1,0 +1,106 @@
+#include "ribbon_test_frame.hpp"
+
+namespace {
+
+using namespace render;
+using namespace render::ribbon_test;
+
+constexpr RibbonStop HUGE_STOPS[] = {{0, 9}};
+
+template <typename Change>
+void refuse(Frame& f, Change change, const char* what) {
+    RibbonStyle s = wide();
+    change(s);
+    const uint32_t before = f.list.rejected();
+    check(!f.push(CORNER, s) && f.list.rejected() == before + 1, what);
+}
+
+void test_refusals() {
+    Frame f;
+    const ShapePlace places[] = {{{NONE, 0}}, {{}, {1, 1}}, {{}, {1, 0}, 0}};
+    for (const ShapePlace& p : places) check(!f.push(CORNER, wide(), p), "a broken place is refused");
+    const Point broken[] = {{0, 0}, {ENDLESS, 0}};
+    check(!f.push(broken), "a broken point is refused");
+    const Point far[] = {{-3e38f, 0}, {3e38f, 0}};
+    check(!f.push(far), "a path longer than a float is refused");
+    check(!f.list.push(f.draws, 0, CORNER, {}, wide(), {1}), "a game effect is refused");
+    refuse(f, [](RibbonStyle& s) { s.fill = paint_none(); }, "no paint is refused");
+    refuse(f, [](RibbonStyle& s) { s.fill = paint_gradient({NONE, 0}, 1, {9, 0}, 2); }, "a broken paint is refused");
+    refuse(f, [](RibbonStyle& s) { s.width = 3e38f, s.profile = HUGE_STOPS; }, "a width past a float is refused");
+    for (const float width : {-1.0f, NONE, ENDLESS})
+        refuse(f, [&](RibbonStyle& s) { s.width = width; }, "a broken width is refused");
+    for (const float miter : {0.5f, NONE, ENDLESS})
+        refuse(f, [&](RibbonStyle& s) { s.miter = miter; }, "a broken miter limit is refused");
+    const float ranges[][2] = {{-0.1f, 1}, {0, 1.1f}, {0.6f, 0.4f}, {NONE, 1}, {0, NONE}};
+    for (const auto& r : ranges)
+        refuse(f, [&](RibbonStyle& s) { s.from = r[0], s.to = r[1]; }, "a broken range is refused");
+    const RibbonStop many[5] = {}, back[] = {{0.5f}, {0.4f}}, out[] = {{1.5f}}, thin[] = {{0, -1}}, lost[] = {{NONE}},
+                     blur[] = {{0, 1}, {1, NONE}};
+    for (const std::span<const RibbonStop> stops :
+         {std::span<const RibbonStop>(many), std::span<const RibbonStop>(back), std::span<const RibbonStop>(out),
+          std::span<const RibbonStop>(thin), std::span<const RibbonStop>(lost), std::span<const RibbonStop>(blur)})
+        refuse(f, [&](RibbonStyle& s) { s.profile = stops; }, "a broken profile is refused");
+    check(f.untouched() && f.list.rejected() == 26 && f.list.dropped() == 0, "a refusal leaves no trace");
+}
+
+void test_nothing() {
+    Frame f;
+    const Point dot[] = {{5, 5}, {5, 5}, {5, 5}};
+    check(f.push({}) && f.push(dot) && f.list.coincident() == 2, "a path without length is not an error");
+    RibbonStyle s = wide(0);
+    check(f.push(CORNER, s), "zero width draws nothing");
+    s = wide();
+    s.from = s.to = 0.5f;
+    check(f.push(CORNER, s), "an empty range draws nothing");
+    s.along = RibbonProfile::Whole;
+    check(f.push(CORNER, s), "whatever the profile is bound to");
+    check(f.untouched() && f.list.rejected() == 0 && f.list.dropped() == 0, "and nothing is stored");
+}
+
+void test_order() {
+    Frame f;
+    for (const int16_t layer : {int16_t{2}, int16_t{1}}) f.list.push(f.draws, layer, CORNER, {}, wide());
+    DrawRun runs[2];
+    check(f.draws.build(runs) == 1 && runs[0].range.first == 0 && runs[0].range.count == 2,
+          "layers renumber the ribbons into one run");
+    check(f.draws.drawn(0).layer == 1, "the lower layer goes first");
+}
+
+void test_room() {
+    Frame points(5);
+    check(points.push(CORNER) && !points.push(CORNER) && points.list.dropped() == 1, "full points count what is lost");
+    check(points.list.points().size() == 3 && points.draws.count() == 1, "and keep no part of it");
+    Frame ribbons(16, 1);
+    check(ribbons.push(CORNER) && !ribbons.push(CORNER) && ribbons.list.dropped() == 1, "so does a full list");
+    Frame draws(16, 4, 1);
+    check(draws.push(CORNER) && !draws.push(CORNER), "a full draw list refuses the ribbon");
+    check(draws.list.shapes().size() == 1 && draws.list.points().size() == 3 && draws.draws.dropped() == 1,
+          "and no orphan is left");
+    draws.list.clear();
+    draws.draws.clear();
+    check(draws.untouched() && draws.push(CORNER), "clear starts over");
+    Frame tight(3);
+    RibbonStyle ring = wide();
+    ring.closed = true;
+    const Point again[] = {{0, 0}, {30, 0}, {30, 40}, {30, 0}}, home[] = {{0, 0}, {30, 0}, {30, 40}, {0, 0}, {0, 0}};
+    const Point away[] = {{0, 0}, {30, 0}, {30, 40}, {0, 0}, {30, 40}};
+    check(!tight.push(again, ring) && !tight.push(away, ring) && tight.list.dropped() == 2, "a ring needs its room");
+    check(tight.push(again, wide(0)) && tight.list.dropped() == 2, "an invisible ribbon needs none");
+    Frame full(2);
+    const Point line[] = {{0, 0}, {9, 0}}, dot[] = {{3, 3}, {3, 3}};
+    check(full.push(line) && full.push(std::span(dot).first(1)) && full.push(dot) && full.list.dropped() == 0,
+          "a path without length needs none either");
+    check(tight.push(home, ring) && tight.list.points().size() == 3 && tight.list.coincident() == 2,
+          "nor does the way home");
+}
+
+} // namespace
+
+int main() {
+    std::printf("ribbon list: refusals, order and room\n");
+    test_refusals();
+    test_nothing();
+    test_order();
+    test_room();
+    return verdict("render-ribbon-list");
+}

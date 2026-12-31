@@ -1,0 +1,95 @@
+#include "ribbon_batch.hpp"
+
+#include <span>
+
+#include "quad_batch.hpp"
+#include "ribbon_pipeline.hpp"
+#include "shape_gpu.hpp"
+
+namespace render {
+
+RibbonRenderer::~RibbonRenderer() { shutdown(); }
+
+bool RibbonRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t ribbon_capacity,
+                          uint32_t point_capacity) {
+    shutdown();
+    if (device == nullptr || queue == nullptr || ribbon_capacity == 0 || point_capacity == 0) return false;
+    queue_ = queue;
+    ordered_.resize(ribbon_capacity);
+    path_.resize(point_capacity);
+    const uint64_t point_bytes = uint64_t{point_capacity} * sizeof(RibbonPoint);
+    const uint64_t shape_bytes = uint64_t{ribbon_capacity} * sizeof(RibbonShape);
+    layout_ = make_ribbon_layout(device);
+    points_ = make_buffer(device, WGPUBufferUsage_Storage, point_bytes);
+    shapes_ = make_buffer(device, WGPUBufferUsage_Storage, shape_bytes);
+    if (!frame_.init(device, queue) || !layout_ || !points_ || !shapes_) return false;
+    const WGPUBindGroupEntry own[] = {buffer_entry(0, frame_.screen(), SCREEN_BYTES),
+                                      buffer_entry(1, points_, point_bytes), buffer_entry(2, shapes_, shape_bytes)};
+    group_ = make_group(device, layout_, own);
+    pipeline_ = make_plain_ribbon_pipeline(device, target, frame_.texture_layout(), layout_);
+    ++pipelines_;
+    return group_ && pipeline_;
+}
+
+bool RibbonRenderer::order_points(const RibbonList& ribbons, uint32_t taken, uint32_t& placed) {
+    const std::span<const RibbonPoint> from = ribbons.points();
+    placed = 0;
+    for (uint32_t i = 0; i < taken; ++i) {
+        RibbonShape& r = ordered_[i];
+        if (r.first > from.size() || r.count > from.size() - r.first || r.count > path_.size() - placed) return false;
+        for (uint32_t k = 0; k < r.count; ++k) {
+            path_[placed + k] = from[r.first + k];
+            path_[placed + k].ribbon = i;
+        }
+        r.first = placed;
+        placed += r.count;
+    }
+    return true;
+}
+
+bool RibbonRenderer::upload(const RibbonList& ribbons, const DrawList& draws, const QuadRenderer& textures,
+                            uint32_t screen_w, uint32_t screen_h) {
+    uploaded_ = untextured_ = 0;
+    if (pipeline_ == nullptr || !draws.built() || screen_w == 0 || screen_h == 0) return false;
+    uint32_t taken = 0, placed = 0;
+    if (!in_draw_order(draws, DrawKind::Ribbons, ribbons.shapes(), std::span(ordered_), taken)) return false;
+    if (!order_points(ribbons, taken, placed)) return false;
+    untextured_ = frame_.untextured(draws, DrawKind::Ribbons, textures);
+    if (taken == 0) return true;
+    frame_.resize(screen_w, screen_h);
+    wgpuQueueWriteBuffer(queue_, points_, 0, path_.data(), std::size_t{placed} * sizeof(RibbonPoint));
+    wgpuQueueWriteBuffer(queue_, shapes_, 0, ordered_.data(), std::size_t{taken} * sizeof(RibbonShape));
+    uploaded_ = taken;
+    return true;
+}
+
+uint32_t RibbonRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const {
+    if (run.count == 0 || run.first > uploaded_ || run.count > uploaded_ - run.first) return 0;
+    if (run.material != NO_MATERIAL) return 0;
+    const RibbonShape& first = ordered_[run.first];
+    const RibbonShape& last = ordered_[run.first + run.count - 1];
+    wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+    wgpuRenderPassEncoderSetBindGroup(pass, 0, frame_.texture_group(textures, run.texture), 0, nullptr);
+    wgpuRenderPassEncoderSetBindGroup(pass, 1, group_, 0, nullptr);
+    wgpuRenderPassEncoderDraw(pass, 6, last.first + last.count - first.first, 0, first.first);
+    return 1;
+}
+
+void RibbonRenderer::shutdown() {
+    if (group_) wgpuBindGroupRelease(group_);
+    for (WGPUBuffer buffer : {points_, shapes_})
+        if (buffer) wgpuBufferRelease(buffer);
+    if (pipeline_) wgpuRenderPipelineRelease(pipeline_);
+    if (layout_) wgpuBindGroupLayoutRelease(layout_);
+    frame_.shutdown();
+    group_ = nullptr;
+    points_ = shapes_ = nullptr;
+    pipeline_ = nullptr;
+    layout_ = nullptr;
+    queue_ = nullptr;
+    ordered_.clear();
+    path_.clear();
+    uploaded_ = untextured_ = pipelines_ = 0;
+}
+
+} // namespace render

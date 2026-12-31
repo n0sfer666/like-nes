@@ -59,28 +59,40 @@ private:
 
 } // namespace
 
-uint32_t draw_runs(WGPURenderPassEncoder pass, const QuadRenderer& quads, const FieldRenderer& fields,
-                   const MeshRenderer& meshes, std::span<const DrawRun> runs, const DrawArea& area,
-                   uint32_t* skipped_passes) {
-    uint32_t skipped = 0;
-    Depths depths(pass, meshes, area);
-    uint32_t draws = depths.open(runs);
-    for (const DrawRun& run : runs) {
+uint32_t draw_runs(WGPURenderPassEncoder pass, const FrameDraws& draws, const DrawArea& area, RunsSkipped* skipped) {
+    RunsSkipped lost;
+    Depths depths(pass, draws.meshes, area);
+    uint32_t count = depths.open(draws.runs);
+    for (const DrawRun& run : draws.runs) {
         if (run.kind == DrawKind::Passes) {
-            skipped += run.range.count;
+            lost.passes += run.range.count;
+            continue;
+        }
+        if (run.kind == DrawKind::Ribbons && draws.ribbons == nullptr) {
+            lost.ribbons += run.range.count;
             continue;
         }
         depths.enter(run);
         switch (run.kind) {
-            case DrawKind::Quads: draws += quads.draw(pass, std::span(&run.range, 1)); break;
-            case DrawKind::Fields: draws += fields.draw(pass, quads, run.range); break;
-            case DrawKind::Meshes: draws += meshes.draw(pass, quads, run.range); break;
+            case DrawKind::Quads: count += draws.quads.draw(pass, std::span(&run.range, 1)); break;
+            case DrawKind::Fields: count += draws.fields.draw(pass, draws.quads, run.range); break;
+            case DrawKind::Meshes: count += draws.meshes.draw(pass, draws.quads, run.range); break;
+            case DrawKind::Ribbons: count += draws.ribbons->draw(pass, draws.quads, run.range); break;
             case DrawKind::Passes: break;
         }
     }
     depths.close();
-    if (skipped_passes) *skipped_passes = skipped;
-    return draws;
+    if (skipped) *skipped = lost;
+    return count;
+}
+
+uint32_t draw_runs(WGPURenderPassEncoder pass, const QuadRenderer& quads, const FieldRenderer& fields,
+                   const MeshRenderer& meshes, std::span<const DrawRun> runs, const DrawArea& area,
+                   uint32_t* skipped_passes) {
+    RunsSkipped skipped;
+    const uint32_t count = draw_runs(pass, {quads, fields, meshes, runs}, area, &skipped);
+    if (skipped_passes) *skipped_passes = skipped.passes;
+    return count;
 }
 
 } // namespace render

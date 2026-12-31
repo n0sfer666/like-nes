@@ -7,8 +7,8 @@ namespace {
 
 bool of_game(const DrawRun& run) { return run.kind == DrawKind::Passes; }
 
-uint32_t draw_part(WGPUCommandEncoder encoder, const FrameTarget& target, WGPULoadOp load, const FrameDraws& draws,
-                   std::span<const DrawRun> part, PassTimer* timer) {
+void draw_part(WGPUCommandEncoder encoder, const FrameTarget& target, WGPULoadOp load, const FrameDraws& draws,
+               std::span<const DrawRun> part, PassTimer* timer, FrameCount& count) {
     WGPURenderPassColorAttachment color = {};
     color.view = target.color;
     color.loadOp = load;
@@ -24,10 +24,14 @@ uint32_t draw_part(WGPUCommandEncoder encoder, const FrameTarget& target, WGPULo
     desc.colorAttachments = &color;
     desc.depthStencilAttachment = target.depth ? &depth : nullptr;
     WGPURenderPassEncoder pass = begin_timed_pass(encoder, desc, timer, DRAW_PASS);
-    const uint32_t count = part.empty() ? 0 : draw_runs(pass, draws.quads, draws.fields, draws.meshes, part, target.area);
+    if (!part.empty()) {
+        RunsSkipped skipped;
+        count.draws += draw_runs(pass, {draws.quads, draws.fields, draws.meshes, part, draws.ribbons}, target.area,
+                                 &skipped);
+        count.ribbons_skipped += skipped.ribbons;
+    }
     wgpuRenderPassEncoderEnd(pass);
     wgpuRenderPassEncoderRelease(pass);
-    return count;
 }
 
 bool call(WGPUCommandEncoder encoder, const FrameTarget& target, const GamePass& pass, FrameCopy& copy,
@@ -61,7 +65,7 @@ FrameCount draw_frame(WGPUCommandEncoder encoder, const FrameTarget& target, con
         const auto stop = std::ranges::find_if(rest, of_game);
         const auto part = rest.first(static_cast<std::size_t>(stop - rest.begin()));
         if (!part.empty() || load == WGPULoadOp_Clear)
-            count.draws += draw_part(encoder, target, load, draws, part, timer);
+            draw_part(encoder, target, load, draws, part, timer, count);
         load = WGPULoadOp_Load;
         rest = rest.subspan(part.size());
         if (rest.empty()) break;
