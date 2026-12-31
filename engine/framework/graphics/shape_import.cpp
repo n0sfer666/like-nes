@@ -61,7 +61,11 @@ struct Parser {
             if (s.outline.name == f[1])
                 return fail(line, "shape '" + f[1] + "' is already declared on line " + std::to_string(s.outline.line));
         const outline::Rule rule = f[2] == "evenodd" ? outline::Rule::EvenOdd : outline::Rule::NonZero;
-        shapes.push_back({{f[1], rule, line, {}}, f.size() == 4 ? f[3] : std::string()});
+        Drawn& drawn = shapes.emplace_back();
+        drawn.outline.name = f[1];
+        drawn.outline.rule = rule;
+        drawn.outline.line = line;
+        if (f.size() == 4) drawn.recipe = f[3];
         in_recipe = false;
         return true;
     }
