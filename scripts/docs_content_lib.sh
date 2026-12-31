@@ -36,11 +36,16 @@ docs_all_files() {
     } )
 }
 
+docs_prose_of() {
+  awk '/^[ \t]*```/ { fence = !fence; next } !fence' "$1"
+}
+
 # Относительные ссылки документа: внешние (http, mailto) и внутренние якоря отброшены — про первые
 # гейт без сети ничего не скажет, вторые к файловой системе отношения не имеют. Якорь у пути
 # срезается: `guide/input.md#rebinding` есть ссылка на файл `guide/input.md`.
 docs_links_of() {
-  grep -o '](\([^)]*\))' "$1" \
+  docs_prose_of "$1" \
+    | grep -o '](\([^)]*\))' \
     | sed 's/^](//; s/)$//' \
     | grep -v '^[a-z][a-z0-9+.-]*:' \
     | grep -v '^#' \
@@ -52,12 +57,13 @@ docs_links_of() {
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/docs_slug_lib.sh"
 
 # Ссылки с ЯКОРЕМ, обеими формами: `page.md#anchor` и `#anchor` в том же документе. Печатается пара
-# «файл-цель<TAB>якорь», где пустой файл значит «этот же документ».
+# «файл-цель|якорь», где пустой файл значит «этот же документ».
 docs_anchor_links_of() {
-  grep -o '](\([^)]*#[^)]*\))' "$1" \
+  docs_prose_of "$1" \
+    | grep -o '](\([^)]*#[^)]*\))' \
     | sed 's/^](//; s/)$//' \
     | grep -v '^[a-z][a-z0-9+.-]*:' \
-    | sed 's/#/\t/'
+    | sed 's/#/|/'
 }
 
 # Якорь ведёт в существующий заголовок. Без этого утверждения гейт 4 спеки закрыт наполовину:
@@ -69,7 +75,7 @@ assert_docs_anchors_live() {
   while read -r f; do
     [ -n "$f" ] || continue
     dir=$(dirname "$f")
-    while IFS=$(printf '\t') read -r file anchor; do
+    while IFS='|' read -r file anchor; do
       [ -n "$anchor" ] || continue
       if [ -z "$file" ]; then
         target=$f
