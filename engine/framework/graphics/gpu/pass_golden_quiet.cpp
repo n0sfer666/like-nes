@@ -1,8 +1,6 @@
 #include <algorithm>
-#include <chrono>
 #include <span>
 #include <string_view>
-#include <thread>
 
 #include "pass_golden_film.hpp"
 #include "tick_slot.hpp"
@@ -39,7 +37,7 @@ bool wait_for(render::PassTimer& timer, Film& film, std::span<const render::Draw
         });
         timer.end_frame();
         if (timed(timer, "glow") == wanted) return true;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        film.canvas.read();
     }
     return false;
 }

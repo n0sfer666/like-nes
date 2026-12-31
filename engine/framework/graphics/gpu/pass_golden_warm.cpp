@@ -35,11 +35,11 @@ int check_warm(GpuContext& gpu, const mesh_golden::Baked& baked) {
         film.canvas.submit([&](WGPUCommandEncoder encoder) {
             ours = allocations([&] { film.record(encoder, nullptr); });
         });
-        if (frame == 0) drawn = film.canvas.read();
+        drawn = film.canvas.read();
         film.canvas.submit([&](WGPUCommandEncoder encoder) {
             theirs = allocations([&] { film.record_by_hand(encoder); });
         });
-        if (frame == 0) wanted = film.canvas.read();
+        wanted = film.canvas.read();
         if (frame < WARM) continue;
         engine = std::min(engine, ours);
         by_hand = std::min(by_hand, theirs);

@@ -28,7 +28,7 @@ struct GamePass {
     const char* name = "";
     bool reads_frame = false;
     bool writes_frame = false;
-    std::function<void(const PassContext&)> draw;
+    std::function<void(const PassContext&)> draw{};
 };
 
 bool push_pass(DrawList& draws, int16_t layer, uint32_t pass);

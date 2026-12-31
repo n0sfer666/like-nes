@@ -1,7 +1,5 @@
-#include <chrono>
 #include <cstdio>
 #include <string>
-#include <thread>
 
 #include "pass_golden_film.hpp"
 
@@ -13,7 +11,7 @@ constexpr uint32_t WARM = 16, WAIT_FRAMES = 2000, ROOM = 16;
 bool wait_times(Film& film, render::PassTimer& timer) {
     for (uint32_t frame = 0; frame < WAIT_FRAMES && timer.times().empty(); ++frame) {
         film.shoot(&timer);
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        film.canvas.read();
     }
     return !timer.times().empty();
 }
