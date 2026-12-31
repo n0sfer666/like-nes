@@ -13,6 +13,7 @@ inline constexpr uint32_t SIDE = 256;
 inline constexpr uint32_t ITEMS = 160;
 inline constexpr uint32_t QUADS = 16;
 inline constexpr uint32_t FIELDS = 48;
+inline constexpr float ENDLESS = 1e9f;
 
 struct Scene {
     mesh_golden::Stage stage{ITEMS, FIELDS};
@@ -22,6 +23,8 @@ struct Scene {
 using Frame = std::vector<uint8_t>;
 
 bool expect(bool ok, const char* what);
+uint32_t strays(const Frame& a, const Frame& b, int levels);
+bool alike(const Frame& flat, const Frame& deep);
 std::unique_ptr<Scene> open(const GpuContext& gpu, const mesh_golden::Baked& baked, const render::PassFormat& target,
                             float least_middle = 0);
 bool fill(Scene& scene, const mesh_golden::Baked& baked, uint32_t seed);

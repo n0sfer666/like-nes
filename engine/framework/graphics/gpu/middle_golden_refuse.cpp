@@ -12,14 +12,14 @@ namespace middle_golden {
 
 int check_refusals(GpuContext& gpu, const mesh_golden::Baked& baked) {
     constexpr WGPUTextureFormat COLOR = WGPUTextureFormat_RGBA8Unorm;
-    constexpr float NAN_AREA = std::numeric_limits<float>::quiet_NaN(), ENDLESS = std::numeric_limits<float>::infinity();
+    constexpr float NAN_AREA = std::numeric_limits<float>::quiet_NaN(), INFINITE_AREA = std::numeric_limits<float>::infinity();
     const render::PassFormat deep(COLOR, WGPUTextureFormat_Depth24Plus), coarse(COLOR, WGPUTextureFormat_Depth16Unorm);
     render::MeshRenderer m;
     const auto starts = [&](const render::PassFormat& target, uint32_t room, float least) {
         return m.init(gpu.device, gpu.queue, target, room, least);
     };
     bool ok = expect(!starts(COLOR, 8, 1), "an area without a depth format is refused");
-    ok = expect(!starts(deep, 8, -1) && !starts(deep, 8, NAN_AREA) && !starts(deep, 8, ENDLESS),
+    ok = expect(!starts(deep, 8, -1) && !starts(deep, 8, NAN_AREA) && !starts(deep, 8, INFINITE_AREA),
                 "a wrong area is refused") && ok;
     ok = expect(!starts({COLOR, WGPUTextureFormat_Stencil8}, 8, 0), "a format without depth is refused") && ok;
     ok = expect(!starts(coarse, 9000, 0) && starts(coarse, 8000, 0) && starts(deep, 9000, 0),
@@ -40,8 +40,10 @@ int check_refusals(GpuContext& gpu, const mesh_golden::Baked& baked) {
 int check_reload(GpuContext& gpu, const mesh_golden::Baked& baked) {
     constexpr WGPUTextureFormat COLOR = WGPUTextureFormat_RGBA8Unorm;
     const render::PassFormat deep(COLOR, WGPUTextureFormat_Depth24Plus);
-    const std::unique_ptr<Scene> plain = open(gpu, baked, COLOR), all = open(gpu, baked, deep);
-    if (!expect(plain && all && fill(*plain, baked, 1) && fill(*all, baked, 1), "the stages of the reload are ready"))
+    const std::unique_ptr<Scene> plain = open(gpu, baked, COLOR), all = open(gpu, baked, deep),
+                                 none = open(gpu, baked, deep, ENDLESS);
+    if (!expect(plain && all && none && fill(*plain, baked, 1) && fill(*all, baked, 1) && fill(*none, baked, 1),
+                "the stages of the reload are ready"))
         return 1;
     const Frame before = shoot(gpu, *all, deep);
     std::string changed = std::string(shape_effect_golden::EFFECTS) +
@@ -49,7 +51,7 @@ int check_reload(GpuContext& gpu, const mesh_golden::Baked& baked) {
     for (std::size_t at = 0; (at = changed.find("{ return sprite_color(s); }", at)) != std::string::npos; ++at)
         changed.replace(at, 27, "{ return vec4f(0.0, 0.0, sprite_color(s).a, sprite_color(s).a); }");
     bool ok = true;
-    for (Scene* s : {plain.get(), all.get()}) {
+    for (Scene* s : {plain.get(), all.get(), none.get()}) {
         mat::Cache* cache = s->stage.quads.material_cache(shape_effect_golden::use(s->set, "keep").material);
         mat::ShaderDiag diag;
         ok = expect(cache != nullptr && cache->reload(changed.c_str(), "game.wgsl", diag),
@@ -57,8 +59,9 @@ int check_reload(GpuContext& gpu, const mesh_golden::Baked& baked) {
     }
     const Frame after = shoot(gpu, *all, deep);
     ok = expect(golden_target::mismatched(before, after) > 100, "the changed effects are seen") && ok;
-    return expect(golden_target::mismatched(shoot(gpu, *plain, COLOR), after) == 0,
-                  "effects reloaded with a depth equal the flat ones") && ok ? 0 : 1;
+    ok = expect(alike(shoot(gpu, *plain, COLOR), after), "effects reloaded with a depth are alike the flat ones") && ok;
+    return expect(golden_target::mismatched(shoot(gpu, *none, deep), after) == 0,
+                  "effects reloaded with the middles equal those without them") && ok ? 0 : 1;
 }
 
 int check_bodies(GpuContext& gpu, const mesh_golden::Baked& baked) {

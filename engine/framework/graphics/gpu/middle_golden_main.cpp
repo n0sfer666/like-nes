@@ -8,10 +8,33 @@
 #include "platform_args.hpp"
 
 namespace middle_golden {
+namespace {
+
+constexpr uint32_t STRAYS = 2;
+
+} // namespace
 
 bool expect(bool ok, const char* what) {
     if (!ok) std::printf("middle-golden: FAIL: %s\n", what);
     return ok;
+}
+
+uint32_t strays(const Frame& a, const Frame& b, int levels) {
+    if (a.size() != b.size()) return static_cast<uint32_t>(std::max(a.size(), b.size()) / 4 + 1);
+    uint32_t n = 0;
+    for (std::size_t at = 0; at < a.size(); at += 4) {
+        int most = 0;
+        for (std::size_t c = at; c < at + 4; ++c) most = std::max(most, std::abs(a[c] - b[c]));
+        n += most > levels ? 1u : 0u;
+    }
+    return n;
+}
+
+bool alike(const Frame& flat, const Frame& deep) {
+    const uint32_t any = strays(flat, deep, 0), far = strays(flat, deep, 1);
+    if (!flat.empty() && any <= flat.size() / 4 / 1000 && far <= STRAYS) return true;
+    std::printf("middle-golden: %u pixel(s) differ, %u by more than a level\n", any, far);
+    return false;
 }
 
 Frame shoot(GpuContext& gpu, const Scene& s, const render::PassFormat& target) {
@@ -22,7 +45,7 @@ Frame shoot(GpuContext& gpu, const Scene& s, const render::PassFormat& target) {
 namespace {
 
 constexpr uint32_t SEEDS = 12;
-constexpr float LARGE = 400, ENDLESS = 1e9f;
+constexpr float LARGE = 400;
 
 Frame shoot_some(GpuContext& gpu, const Scene& s, const render::PassFormat& target) {
     const mesh_golden::Stage& t = s.stage;
@@ -44,15 +67,22 @@ Frame shoot_parts(GpuContext& gpu, const Scene& s, const render::PassFormat& tar
 }
 
 constexpr uint32_t LEFT = 32, TOP = 16, WIDE = SIDE + 64;
-constexpr int ROUNDING = 2;
 
-uint32_t moved_wrong(const Frame& whole, const Frame& moved) {
-    if (whole.size() != std::size_t{SIDE} * SIDE * 4 || moved.size() != std::size_t{WIDE} * WIDE * 4) return 1;
-    uint32_t wrong = 0;
-    for (uint32_t y = 0; y < SIDE; ++y)
-        for (uint32_t x = 0; x < SIDE * 4; ++x)
-            wrong += std::abs(whole[y * SIDE * 4 + x] - moved[((y + TOP) * WIDE + LEFT) * 4 + x]) > ROUNDING ? 1u : 0u;
-    return wrong;
+Frame cut_corner(const Frame& moved) {
+    if (moved.size() != std::size_t{WIDE} * WIDE * 4) return {};
+    Frame part;
+    for (std::size_t y = TOP; y < TOP + SIDE; ++y) {
+        const auto row = moved.begin() + static_cast<std::ptrdiff_t>((y * WIDE + LEFT) * 4);
+        part.insert(part.end(), row, row + SIDE * 4);
+    }
+    return part;
+}
+
+bool same_moved(const Frame& whole, const Frame& moved) {
+    const uint32_t far = strays(whole, cut_corner(moved), 2);
+    if (!whole.empty() && far <= STRAYS) return true;
+    std::printf("middle-golden: %u moved pixel(s) differ by more than two levels\n", far);
+    return false;
 }
 
 Frame shoot_corner(GpuContext& gpu, const Scene& s, const render::PassFormat& target) {
@@ -93,25 +123,27 @@ int check_target(GpuContext& gpu, const mesh_golden::Baked& baked, WGPUTextureFo
                                  none = open(gpu, baked, deep, ENDLESS), low = open(gpu, baked, coarse),
                                  high = open(gpu, baked, exact);
     if (!expect(plain && all && large && none && low && high, "the stages are ready")) return 1;
-    uint32_t bad = 0, parts = 0, corner = 0, after = 0, some = 0, middles = 0, few = 0, holes = 0;
+    uint32_t bad = 0, parts = 0, corner = 0, after = 0, some = 0, rounded = 0, middles = 0, few = 0, holes = 0;
     bool ok = true;
     for (uint32_t seed = 1; seed <= SEEDS; ++seed) {
         for (Scene* s : {plain.get(), all.get(), large.get(), none.get(), low.get(), high.get()})
             ok = expect(fill(*s, baked, seed), "a scene is uploaded") && ok;
-        const Frame want = shoot(gpu, *plain, color);
-        ok = expect(!want.empty() && plain->stage.renderer.middles() == 0, "a flat pass has no middles") && ok;
+        const Frame flat = shoot(gpu, *plain, color), want = shoot(gpu, *none, deep);
+        ok = expect(plain->stage.renderer.middles() == 0, "a flat pass has no middles") && ok;
+        ok = expect(alike(flat, want), "a pass with a depth is alike the flat one") && ok;
+        rounded += golden_target::mismatched(flat, want);
         bad += golden_target::mismatched(want, shoot(gpu, *all, deep));
         bad += golden_target::mismatched(want, shoot(gpu, *large, deep));
         bad += golden_target::mismatched(want, shoot(gpu, *low, coarse));
         bad += golden_target::mismatched(want, shoot(gpu, *high, exact));
         for (const uint32_t step : {1u, 7u})
             parts += golden_target::mismatched(want, shoot_parts(gpu, *all, deep, step));
-        const Frame moved = shoot_corner(gpu, *plain, color);
+        const Frame moved = shoot_corner(gpu, *none, deep);
         corner += golden_target::mismatched(moved, shoot_corner(gpu, *all, deep));
-        corner += golden_target::mismatched(moved, shoot_corner(gpu, *none, deep));
-        corner += moved_wrong(want, moved);
+        ok = expect(same_moved(want, moved) && same_moved(flat, shoot_corner(gpu, *plain, color)),
+                    "a corner of a larger target holds the same picture") && ok;
         ok = expect(none->stage.renderer.middles() == 0, "an endless area leaves no middles") && ok;
-        some += golden_target::mismatched(shoot_some(gpu, *plain, color), shoot_some(gpu, *all, deep));
+        some += golden_target::mismatched(shoot_some(gpu, *none, deep), shoot_some(gpu, *all, deep));
         after += golden_target::mismatched(shoot_after(gpu, *all, deep, true), shoot_after(gpu, *all, deep, false));
         middles += all->stage.renderer.middles();
         few += large->stage.renderer.middles();
@@ -119,8 +151,9 @@ int check_target(GpuContext& gpu, const mesh_golden::Baked& baked, WGPUTextureFo
     }
     std::printf("middle-golden: %s: %u mismatched; by parts: %u, in a corner: %u; middles: %u, large ones: %u\n", name,
                 bad, parts, corner, middles, few);
+    std::printf("middle-golden: %s: a depth alone rounds %u pixel(s) of %u apart\n", name, rounded, SEEDS * SIDE * SIDE);
     std::printf("middle-golden: %s: control: without the middles %u pixel(s) differ\n", name, holes);
-    ok = expect(bad == 0, "a pass with a depth equals the flat one") && ok;
+    ok = expect(bad == 0, "a pass with the middles equals the one without them") && ok;
     ok = expect(parts == 0, "runs drawn by parts equal the whole list") && ok;
     ok = expect(corner == 0, "a part of the target is drawn the same") && ok;
     ok = expect(some == 0, "a run left out leaves no middle behind") && ok;

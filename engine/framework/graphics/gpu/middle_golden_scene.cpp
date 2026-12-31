@@ -44,8 +44,8 @@ std::unique_ptr<Scene> open(const GpuContext& gpu, const mesh_golden::Baked& bak
     whole.texture[0] = 0;
     whole.cell[2] = whole.cell[3] = field_golden::TEX;
     for (uint32_t i = 0; i < std::size(whole.points); ++i) {
-        whole.points[i][0] = i % 2 == 0 ? 0 : field_golden::TEX;
-        whole.points[i][1] = i < 2 ? 0 : field_golden::TEX;
+        whole.points[i][0] = i % 2 == 0 ? 0.0f : static_cast<float>(field_golden::TEX);
+        whole.points[i][1] = i < 2 ? 0.0f : static_cast<float>(field_golden::TEX);
     }
     if (!shape_effect_golden::open(scene->stage, gpu, baked, scene->set, target, least_middle) ||
         !scene->stage.quads.load_trims({&whole, 1}))
