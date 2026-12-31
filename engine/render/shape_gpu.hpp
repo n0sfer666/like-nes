@@ -19,6 +19,17 @@ inline WGPUBuffer make_buffer(WGPUDevice device, WGPUBufferUsageFlags usage, uin
     return wgpuDeviceCreateBuffer(device, &d);
 }
 
+inline bool vertices_fit(WGPUDevice device, uint64_t bytes) {
+    WGPUSupportedLimits limits = {};
+    return wgpuDeviceGetLimits(device, &limits) && bytes <= limits.limits.maxBufferSize;
+}
+
+inline bool storage_fits(WGPUDevice device, uint64_t bytes) {
+    WGPUSupportedLimits limits = {};
+    return wgpuDeviceGetLimits(device, &limits) && bytes <= limits.limits.maxBufferSize &&
+           bytes <= limits.limits.maxStorageBufferBindingSize;
+}
+
 inline WGPUBindGroup make_group(WGPUDevice device, WGPUBindGroupLayout layout,
                                 std::span<const WGPUBindGroupEntry> entries) {
     WGPUBindGroupDescriptor d = {};

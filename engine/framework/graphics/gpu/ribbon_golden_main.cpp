@@ -53,14 +53,16 @@ Difference compare(const std::vector<uint8_t>& px, const Reference& ref, const s
     return out;
 }
 
-std::vector<uint8_t> frame(GpuContext& gpu, const std::vector<Ribbon>& ribbons, WGPUTextureFormat format) {
+std::vector<uint8_t> frame(GpuContext& gpu, const std::vector<Ribbon>& ribbons, WGPUTextureFormat format,
+                           render::RibbonBuild build) {
     render::QuadRenderer quads;
     render::RibbonRenderer renderer;
     const std::vector<uint8_t> image = field_golden::texels();
     if (!quads.init(gpu.device, gpu.queue, format, 1) ||
         !quads.add_texture(image.data(), field_golden::TEX, field_golden::TEX) ||
-        !renderer.init(gpu.device, gpu.queue, format, ROOM, 1024))
+        !renderer.init(gpu.device, gpu.queue, format, ROOM, 1024, build))
         return {};
+    check(renderer.built_on_cpu() == (build == render::RibbonBuild::Cpu), "the ribbons are built where asked");
     std::vector<render::DrawItem> items(ROOM + 1);
     std::vector<uint64_t> keys(ROOM + 1);
     std::vector<render::RibbonPoint> points(1024);
@@ -91,10 +93,11 @@ std::vector<uint8_t> frame(GpuContext& gpu, const std::vector<Ribbon>& ribbons, 
     return px;
 }
 
-void target(GpuContext& gpu, const std::vector<Ribbon>& ribbons, bool srgb) {
-    const char* name = srgb ? "srgb" : "unorm";
+void target(GpuContext& gpu, const std::vector<Ribbon>& ribbons, bool srgb, render::RibbonBuild build) {
+    const bool cpu = build == render::RibbonBuild::Cpu;
+    const char* name = srgb ? (cpu ? "srgb on cpu" : "srgb") : (cpu ? "unorm on cpu" : "unorm");
     const std::vector<uint8_t> px =
-        frame(gpu, ribbons, srgb ? WGPUTextureFormat_RGBA8UnormSrgb : WGPUTextureFormat_RGBA8Unorm);
+        frame(gpu, ribbons, srgb ? WGPUTextureFormat_RGBA8UnormSrgb : WGPUTextureFormat_RGBA8Unorm, build);
     const Reference right = reference(ribbons, Rule::Right, srgb);
     const Difference d = compare(px, right, right.certain);
     const auto unsure = static_cast<uint32_t>(std::count(right.certain.begin(), right.certain.end(), uint8_t{0}));
@@ -134,9 +137,13 @@ int main(int argc, char** argv) {
     const std::vector<Ribbon> ribbons = sheet();
     check(ribbons.size() == ROOM, "the sheet is full");
     if (ribbons.size() == ROOM) {
-        target(gpu, ribbons, false);
-        target(gpu, ribbons, true);
+        for (const render::RibbonBuild build : {render::RibbonBuild::Auto, render::RibbonBuild::Cpu}) {
+            target(gpu, ribbons, false, build);
+            target(gpu, ribbons, true, build);
+            fails += check_load(gpu, build);
+        }
     }
+    fails += check_limits(gpu);
     gpu.shutdown();
     if (fails != 0) return 1;
     std::printf("ribbon-golden: PASS\n");

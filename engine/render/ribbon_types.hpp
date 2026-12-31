@@ -10,6 +10,7 @@ inline constexpr uint32_t MAX_RIBBON_STOPS = 4;
 
 enum class RibbonJoin : uint32_t { Miter, Bevel, Round };
 enum class RibbonCap : uint32_t { Butt, Square, Round };
+enum class RibbonBuild : uint32_t { Auto, Cpu };
 enum class RibbonProfile : uint32_t { Visible, Whole };
 
 struct RibbonStop {

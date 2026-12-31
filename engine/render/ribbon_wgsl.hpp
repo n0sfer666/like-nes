@@ -45,7 +45,7 @@ fn ribbon_mitered(id: u32, half_turn: f32) -> bool {
 }
 )";
 
-inline constexpr const char* RIBBON_PLACE_WGSL = R"(
+inline constexpr const char* RIBBON_OUT_WGSL = R"(
 struct RibbonOut {
     @builtin(position) pos: vec4<f32>,
     @location(0) screen: vec2<f32>,
@@ -59,7 +59,9 @@ struct RibbonOut {
     @location(8) @interpolate(flat) inner: vec3<f32>,
     @location(9) @interpolate(flat) id: vec2<u32>,
 };
+)";
 
+inline constexpr const char* RIBBON_PLACE_WGSL = R"(
 fn ribbon_ends(id: u32, start: f32, end: f32) -> vec3<f32> {
     let scale = ribbon_shapes[id].size.x;
     let span = ribbon_shapes[id].span;
