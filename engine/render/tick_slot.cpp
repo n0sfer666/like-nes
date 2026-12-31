@@ -3,6 +3,9 @@
 #include <webgpu/wgpu.h>
 
 #include <cstring>
+#include <utility>
+
+#include "gpu_wait.hpp"
 
 namespace render {
 namespace {
@@ -34,10 +37,18 @@ bool TickSlot::init(WGPUDevice device, WGPUQueue queue, uint32_t passes) {
     return set_ && resolved_ && mapped_;
 }
 
-void TickSlot::open() {
-    used_ = 0;
-    state_ = State::Open;
+void TickSlot::answer(void* cell, State state) {
+    const std::shared_ptr<Cell> alive = std::move(static_cast<Cell*>(cell)->self);
+    alive->state = state;
 }
+
+void TickSlot::reset(State state) {
+    if (in_flight()) cell_ = std::make_shared<Cell>();
+    used_ = 0;
+    cell_->state = state;
+}
+
+void TickSlot::open() { reset(State::Open); }
 
 const WGPURenderPassTimestampWrites* TickSlot::stamp() {
     if (!recording() || used_ == writes_.size()) return nullptr;
@@ -50,14 +61,14 @@ void TickSlot::sent() {
         close();
         return;
     }
-    state_ = State::Sent;
+    cell_->state = State::Sent;
+    cell_->self = cell_;
     wgpuQueueOnSubmittedWorkDone(
         queue_,
         [](WGPUQueueWorkDoneStatus status, void* ud) {
-            static_cast<TickSlot*>(ud)->state_ =
-                status == WGPUQueueWorkDoneStatus_Success ? State::Done : State::Failed;
+            answer(ud, status == WGPUQueueWorkDoneStatus_Success ? State::Done : State::Failed);
         },
-        this);
+        cell_.get());
 }
 
 void TickSlot::resolve() {
@@ -68,44 +79,40 @@ void TickSlot::resolve() {
     wgpuQueueSubmit(queue_, 1, &cmd);
     wgpuCommandBufferRelease(cmd);
     wgpuCommandEncoderRelease(enc);
-    state_ = State::Mapping;
+    cell_->state = State::Mapping;
+    cell_->self = cell_;
     wgpuBufferMapAsync(
         mapped_, WGPUMapMode_Read, 0, bytes(),
         [](WGPUBufferMapAsyncStatus status, void* ud) {
-            static_cast<TickSlot*>(ud)->state_ =
-                status == WGPUBufferMapAsyncStatus_Success ? State::Mapped : State::Failed;
+            answer(ud, status == WGPUBufferMapAsyncStatus_Success ? State::Mapped : State::Failed);
         },
-        this);
+        cell_.get());
 }
 
 void TickSlot::take() {
     std::memcpy(ticks_.data(), wgpuBufferGetConstMappedRange(mapped_, 0, bytes()), bytes());
     wgpuBufferUnmap(mapped_);
-    state_ = State::Ready;
+    cell_->state = State::Ready;
 }
 
 void TickSlot::step() {
-    if (state_ == State::Done) resolve();
-    else if (state_ == State::Mapped) take();
-    else if (state_ == State::Failed) close();
+    if (state() == State::Done) resolve();
+    else if (state() == State::Mapped) take();
+    else if (state() == State::Failed) close();
 }
 
 bool TickSlot::wait() {
     sent();
     while (!ready() && !free()) {
-        wgpuDevicePoll(device_, true, nullptr);
+        if (!wait_idle(device_)) return false;
         step();
     }
     return ready();
 }
 
-void TickSlot::close() {
-    used_ = 0;
-    state_ = State::Free;
-}
+void TickSlot::close() { reset(State::Free); }
 
 void TickSlot::shutdown() {
-    if (!recording()) wait();
     if (mapped_) wgpuBufferRelease(mapped_);
     if (resolved_) wgpuBufferRelease(resolved_);
     if (set_) wgpuQuerySetRelease(set_);

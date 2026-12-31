@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cstdio>
 
+#include "gpu_wait.hpp"
+
 namespace {
 
 WGPUInstanceBackendFlags backend_flag(WGPUBackendType t) {
@@ -132,9 +134,13 @@ bool GpuContext::init(WGPUSurface surface) {
 }
 
 void GpuContext::shutdown() {
-    if (queue) wgpuQueueRelease(queue);
-    if (device) wgpuDeviceRelease(device);
-    if (adapter) wgpuAdapterRelease(adapter);
-    if (instance) wgpuInstanceRelease(instance);
+    if (!device || render::wait_idle(device)) {
+        if (queue) wgpuQueueRelease(queue);
+        if (device) wgpuDeviceRelease(device);
+        if (adapter) wgpuAdapterRelease(adapter);
+        if (instance) wgpuInstanceRelease(instance);
+    } else {
+        std::fprintf(stderr, "[gpu] the device is left unreleased: the GPU still uses it\n");
+    }
     queue = nullptr; device = nullptr; adapter = nullptr; instance = nullptr;
 }

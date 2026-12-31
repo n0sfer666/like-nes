@@ -11,7 +11,7 @@ add_library(render_shape_gpu STATIC gpu_util.cpp shape_pipeline.cpp field_pipeli
 target_link_libraries(render_shape_gpu PUBLIC render_types webgpu PRIVATE material_core)
 
 add_library(render_core STATIC
-  gpu.cpp arena.cpp scene.cpp sprite.cpp
+  gpu.cpp gpu_wait.cpp arena.cpp scene.cpp sprite.cpp
   shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
@@ -47,6 +47,14 @@ add_executable(render_surface_frame_test surface_frame_test.cpp)
 target_link_libraries(render_surface_frame_test PRIVATE render_surface)
 target_copy_webgpu_binaries(render_surface_frame_test)
 reproducible_rpath(render_surface_frame_test)
+
+foreach(name wait release)
+  add_executable(render_gpu_${name}_test gpu_${name}_test.cpp gpu_${name}_fake.cpp)
+  target_include_directories(render_gpu_${name}_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:webgpu,INTERFACE_INCLUDE_DIRECTORIES>)
+endforeach()
+target_sources(render_gpu_wait_test PRIVATE gpu_wait.cpp)
+target_sources(render_gpu_release_test PRIVATE gpu.cpp tick_slot.cpp)
 
 add_executable(render_material_bundle_test material_bundle_test.cpp)
 target_link_libraries(render_material_bundle_test PRIVATE render_core material_bake asset_core)

@@ -67,7 +67,8 @@ endif()
 # Live UI-shell: Dear ImGui (docking) + GLFW + WebGPU (wgpu-native, как render #2 — OpenGL deprecated
 # на macOS). Докируемые панели из манифестов. Owner-HW (macOS live). OFF в headless CI (нужен дисплей).
 if(PLUGIN_UI)
-  add_executable(plugin_ui_shell ui_shell_main.cpp ${CMAKE_SOURCE_DIR}/engine/render/gpu.cpp)
+  add_executable(plugin_ui_shell ui_shell_main.cpp
+    ${CMAKE_SOURCE_DIR}/engine/render/gpu.cpp ${CMAKE_SOURCE_DIR}/engine/render/gpu_wait.cpp)
   target_link_libraries(plugin_ui_shell PRIVATE plugin_core imgui glfw3webgpu webgpu)
   target_copy_webgpu_binaries(plugin_ui_shell)
   reproducible_rpath(plugin_ui_shell)

@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -25,15 +26,25 @@ public:
     bool wait();
     void close();
 
-    bool free() const { return state_ == State::Free; }
-    bool recording() const { return state_ == State::Open; }
-    bool ready() const { return state_ == State::Ready; }
+    bool free() const { return state() == State::Free; }
+    bool recording() const { return state() == State::Open; }
+    bool ready() const { return state() == State::Ready; }
     uint32_t used() const { return used_; }
     std::span<const uint64_t> ticks() const { return std::span(ticks_).first(ready() ? used_ * 2 : 0); }
 
 private:
     enum class State : uint8_t { Free, Open, Sent, Done, Mapping, Mapped, Ready, Failed };
 
+    struct Cell {
+        std::atomic<State> state{State::Free};
+        std::shared_ptr<Cell> self;
+    };
+
+    static void answer(void* cell, State state);
+    State state() const { return cell_->state; }
+    bool in_flight() const { return state() == State::Sent || state() == State::Mapping; }
+
+    void reset(State state);
     void resolve();
     void take();
     uint64_t bytes() const { return uint64_t{used_} * 2 * sizeof(uint64_t); }
@@ -46,7 +57,7 @@ private:
     std::vector<WGPURenderPassTimestampWrites> writes_;
     std::vector<uint64_t> ticks_;
     uint32_t used_ = 0;
-    std::atomic<State> state_{State::Free};
+    std::shared_ptr<Cell> cell_ = std::make_shared<Cell>();
 };
 
 } // namespace render
