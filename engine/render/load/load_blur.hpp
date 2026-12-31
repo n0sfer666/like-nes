@@ -1,8 +1,10 @@
 #pragma once
 #include "load_fullscreen.hpp"
-#include "load_timer.hpp"
+#include "pass_timer.hpp"
 
 namespace renderload {
+
+using render::PassTimer;
 
 class Blur {
 public:

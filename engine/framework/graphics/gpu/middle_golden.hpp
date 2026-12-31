@@ -13,10 +13,11 @@ inline constexpr uint32_t SIDE = 256;
 inline constexpr uint32_t ITEMS = 160;
 inline constexpr uint32_t QUADS = 16;
 inline constexpr uint32_t FIELDS = 48;
+inline constexpr uint32_t PASSES = 8;
 inline constexpr float ENDLESS = 1e9f;
 
 struct Scene {
-    mesh_golden::Stage stage{ITEMS, FIELDS};
+    mesh_golden::Stage stage{ITEMS + PASSES, FIELDS};
     render::MaterialSet set;
 };
 

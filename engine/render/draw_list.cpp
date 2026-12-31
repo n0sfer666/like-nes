@@ -68,7 +68,7 @@ uint32_t DrawList::build(std::span<DrawRun> out) {
     for (uint32_t i = 0; i < count_; ++i) {
         const DrawItem& item = drawn(i);
         QuadRun next = item.range;
-        if (item.kind != DrawKind::Quads) {
+        if (item.kind == DrawKind::Fields || item.kind == DrawKind::Meshes) {
             uint32_t& placed = ordered[static_cast<uint32_t>(item.kind)];
             next.first = next.params = placed;
             placed += next.count;

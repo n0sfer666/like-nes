@@ -93,6 +93,19 @@ target_include_directories(framework_middle_golden PRIVATE
 target_copy_webgpu_binaries(framework_middle_golden)
 reproducible_rpath(framework_middle_golden)
 
+add_executable(framework_pass_golden
+  pass_golden_main.cpp pass_golden_canvas.cpp pass_golden_order.cpp pass_golden_context.cpp pass_golden_warm.cpp
+  pass_golden_film.cpp pass_golden_timer.cpp pass_golden_quiet.cpp
+  middle_golden_scene.cpp shape_effect_golden_library.cpp mesh_golden_bake.cpp mesh_golden_scene.cpp
+  field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
+target_link_libraries(framework_pass_golden PRIVATE
+  framework_graphics_gpu framework_graphics_import material_bake framework_alloc_probe_control webgpu)
+target_include_directories(framework_pass_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_pass_golden)
+reproducible_rpath(framework_pass_golden)
+target_compile_definitions(framework_pass_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
+
 add_executable(framework_shape_feed_test framework_shape_feed_test.cpp)
 target_link_libraries(framework_shape_feed_test PRIVATE framework_graphics_gpu)
 target_copy_webgpu_binaries(framework_shape_feed_test)

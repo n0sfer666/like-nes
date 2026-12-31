@@ -22,6 +22,7 @@ EXTRA = (
     "framework_layer_golden",
     "framework_mesh_golden",
     "framework_middle_golden",
+    "framework_pass_golden",
     "framework_shape_effect_golden",
     "framework_rotation_golden",
     "framework_trim_golden",
@@ -87,6 +88,10 @@ CASES = {
     "framework_middle_golden": (Case(want=(
         "middle-golden: PASS", "unorm: 0 mismatched; by parts: 0, in a corner: 0",
         "srgb: 0 mismatched; by parts: 0, in a corner: 0")),),
+    "framework_pass_golden": (Case(want=(
+        "pass-golden: PASS", "unorm: 0 mismatched; around empty passes: 0", "srgb: 0 mismatched; around empty passes: 0",
+        "unorm with depth: 0 mismatched; around empty passes: 0",
+        "srgb with depth: 0 mismatched; around empty passes: 0")),),
     "framework_shape_effect_golden": (Case(want=(
         "shape-effect-golden: PASS", "unorm: keep: 0 mismatched", "srgb: keep: 0 mismatched",
         "unorm: dye: 0 mismatched", "srgb: dye: 0 mismatched")),),

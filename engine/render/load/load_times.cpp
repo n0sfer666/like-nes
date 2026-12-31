@@ -3,37 +3,18 @@
 #include <algorithm>
 #include <cmath>
 
+#include "pass_times.hpp"
+
 namespace renderload {
-namespace {
-
-constexpr double RATIO_TOLERANCE = 0.05;
-
-} // namespace
 
 std::optional<FrameTimes> frame_times(std::span<const uint64_t> ticks, double ns_per_tick,
                                       uint64_t not_before) {
-    if (ticks.empty() || ticks.size() % 2 != 0 || !(ns_per_tick > 0)) return std::nullopt;
-    if (ticks[0] < not_before) return std::nullopt;
-    const double ms_per_tick = ns_per_tick / 1e6;
     FrameTimes out;
-    uint64_t busy_until = ticks[0];
-    for (size_t i = 0; i < ticks.size(); i += 2) {
-        const uint64_t begin = ticks[i], end = ticks[i + 1];
-        if (begin == 0 || end < begin || begin < ticks[0]) return std::nullopt;
-        const uint64_t from = std::max(begin, busy_until);
-        out.passes_ms.push_back(end > from ? static_cast<double>(end - from) * ms_per_tick : 0.0);
-        busy_until = std::max(busy_until, end);
-    }
-    out.frame_ms = static_cast<double>(busy_until - ticks[0]) * ms_per_tick;
-    if (!(out.frame_ms > 0)) return std::nullopt;
+    out.passes_ms.resize(ticks.size() / 2);
+    const auto frame_ms = render::pass_times(ticks, {ns_per_tick, not_before}, out.passes_ms);
+    if (!frame_ms) return std::nullopt;
+    out.frame_ms = *frame_ms;
     return out;
-}
-
-std::optional<double> steady_ratio(double first, double second) {
-    if (!(first > 0) || !(second > 0)) return std::nullopt;
-    const double mean = (first + second) / 2;
-    if (std::abs(first - second) > mean * RATIO_TOLERANCE) return std::nullopt;
-    return mean;
 }
 
 double Samples::percentile(uint32_t percent) const {

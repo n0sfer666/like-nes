@@ -90,6 +90,21 @@ void test_kinds() {
     check(ranged(f.runs[0], 0, 1) && ranged(f.runs[2], 1, 1), "each kind keeps its own numbering");
 }
 
+void test_passes() {
+    Frame f;
+    f.list.push(DrawKind::Meshes, 0, shape(0));
+    f.list.push(DrawKind::Passes, 1, {.first = 4, .count = 1});
+    f.list.push(DrawKind::Meshes, 1, shape(1));
+    f.list.push(DrawKind::Passes, 2, {.first = 1, .count = 1});
+    f.list.push(DrawKind::Passes, 2, {.first = 2, .count = 1});
+    f.list.push(DrawKind::Passes, 2, {.first = 0, .count = 1});
+    const uint32_t runs = f.list.build(f.runs);
+    check(runs == 5 && f.runs[1].kind == DrawKind::Passes, "a pass cuts the shapes around it");
+    check(ranged(f.runs[0], 0, 1) && ranged(f.runs[2], 1, 1), "shapes keep their numbering across a pass");
+    check(ranged(f.runs[1], 4, 1) && ranged(f.runs[3], 1, 2) && ranged(f.runs[4], 0, 1),
+          "a pass keeps the number the game gave it");
+}
+
 void test_limits() {
     DrawItem items[3];
     uint64_t keys[3];
@@ -129,6 +144,7 @@ int main() {
     test_order();
     test_breaks();
     test_kinds();
+    test_passes();
     test_limits();
     test_names();
     std::printf("render-draw-list: %s\n", fails == 0 ? "PASS" : "FAIL");

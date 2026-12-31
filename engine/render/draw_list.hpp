@@ -8,8 +8,8 @@ namespace render {
 
 inline constexpr uint32_t ANY_TEXTURE = 0xffffffffu;
 
-enum class DrawKind : uint8_t { Quads, Fields, Meshes };
-inline constexpr uint32_t DRAW_KINDS = 3;
+enum class DrawKind : uint8_t { Quads, Fields, Meshes, Passes };
+inline constexpr uint32_t DRAW_KINDS = 4;
 enum class DrawBreak : uint8_t { First, Kind, Texture, Material, Range };
 inline constexpr uint32_t DRAW_BREAKS = 5;
 

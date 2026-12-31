@@ -48,27 +48,25 @@ bool report_times(const Device& device, Scene& scene) {
     }
     const GpuContext& gpu = device.gpu;
     PassTimer timer;
-    if (!timer.init(gpu.device, gpu.queue, static_cast<uint32_t>(Scene::PASSES.size()))) return false;
+    if (!timer.init(gpu.device, gpu.queue, PRICE_PASSES, PAUSE_MS)) {
+        std::fprintf(stderr, "[load] the GPU clock is not steady, pass times cannot be trusted\n");
+        return false;
+    }
     uint32_t tick = 0;
     bool complete = true;
     const DrawFrame draw = [&](PassTimer& t) {
         submit(gpu, [&](WGPUCommandEncoder enc) { complete &= scene.draw(enc, t, tick++); });
     };
-    PriceRequest request{W, H, PRICE_FRAMES, PRICE_ROUNDS, 0};
-    if (!calibrate(timer, draw, PAUSE_MS, request.ns_per_tick)) {
-        std::fprintf(stderr, "[load] the GPU clock is not steady, pass times cannot be trusted\n");
-        return false;
-    }
-    std::printf("[load] GPU clock: %.5f ns per tick against the CPU clock\n", request.ns_per_tick);
+    std::printf("[load] GPU clock: %.5f ns per tick against the CPU clock\n", timer.ns_per_tick());
     std::vector<Measured> measured;
-    if (!measure_in_turn(timer, {&draw, 1}, request.ns_per_tick, SCENE_FRAMES, measured) ||
+    if (!measure_in_turn(timer, {&draw, 1}, timer.ns_per_tick(), SCENE_FRAMES, measured) ||
         !complete) {
         std::fprintf(stderr, "[load] the scene frames could not be measured\n");
         return false;
     }
     std::fputs(passes_text(Scene::PASSES, measured[0]).c_str(), stdout);
     std::vector<Price> prices;
-    if (!measure_prices(gpu, request, prices)) {
+    if (!measure_prices(gpu, {W, H, PRICE_FRAMES, PRICE_ROUNDS, timer}, prices)) {
         std::fprintf(stderr, "[load] the price list could not be measured\n");
         return false;
     }

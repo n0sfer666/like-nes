@@ -27,6 +27,8 @@ set(LIKE_NES_SDK_HEADERS
   input/input_spsc.hpp input/input_types.hpp input/player_assign.hpp input/source.hpp
   render/arena.hpp render/gpu.hpp render/render_capture.hpp render/render_sprite.hpp
   render/surface_frame.hpp render/quad_batch.hpp render/quad_types.hpp render/material_set.hpp
+  render/draw_area.hpp render/draw_frame.hpp render/frame_copy.hpp render/game_pass.hpp
+  render/pass_timer.hpp render/tick_slot.hpp
   render/draw_list.hpp render/draw_runs.hpp render/field_batch.hpp render/field_list.hpp
   render/field_make.hpp render/field_shape.hpp render/field_types.hpp render/mesh_batch.hpp render/mesh_list.hpp
   render/pass_format.hpp render/mesh_middles.hpp

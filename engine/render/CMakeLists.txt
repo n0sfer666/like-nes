@@ -17,7 +17,8 @@ add_library(render_core STATIC
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
   quad_batch.cpp quad_pipeline.cpp quad_materials.cpp quad_trims.cpp material_set.cpp material_bundle.cpp
   field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_batch.cpp draw_runs.cpp
-  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_middles.cpp mesh_batch.cpp)
+  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_middles.cpp mesh_batch.cpp
+  pass_times.cpp tick_slot.cpp tick_scale.cpp pass_timer.cpp frame_copy.cpp game_pass.cpp draw_frame.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
 target_link_libraries(render_core PUBLIC render_types render_shape_gpu material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
@@ -131,7 +132,7 @@ target_copy_webgpu_binaries(light_golden)
 reproducible_rpath(light_golden)
 
 add_library(render_load_core STATIC
-  load/load_adapter.cpp load/load_device.cpp load/load_times.cpp load/load_timer.cpp
+  load/load_adapter.cpp load/load_device.cpp load/load_times.cpp
   load/load_measure.cpp load/load_gpu.cpp load/load_fullscreen.cpp load/load_blur.cpp
   load/load_quads.cpp load/load_overdraw.cpp load/load_scene.cpp load/load_mesh.cpp
   load/load_prices.cpp load/load_report.cpp)

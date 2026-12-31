@@ -4,7 +4,6 @@
 #include <array>
 #include <functional>
 
-#include "load_blur.hpp"
 #include "load_measure.hpp"
 #include "load_mesh.hpp"
 #include "load_quads.hpp"
@@ -12,7 +11,6 @@
 namespace renderload {
 namespace {
 
-constexpr uint32_t BLURS_MAX = 12;
 constexpr uint32_t INSTANCES_MAX = 80000;
 using Counts = std::array<uint32_t, 3>;
 using DrawCount = std::function<void(WGPUCommandEncoder, PassTimer&, uint32_t)>;
@@ -26,15 +24,13 @@ struct Workload {
 
 bool price(const GpuContext& gpu, const PriceRequest& request, const Workload& work,
            std::vector<Price>& out) {
-    PassTimer timer;
-    if (!timer.init(gpu.device, gpu.queue, BLURS_MAX * Blur::PASSES)) return false;
     std::array<DrawFrame, 3> draws;
     for (size_t i = 0; i < draws.size(); ++i)
         draws[i] = [&gpu, &work, count = work.counts[i]](PassTimer& t) {
             submit(gpu, [&](WGPUCommandEncoder enc) { work.draw(enc, t, count); });
         };
     std::vector<Measured> measured;
-    if (!measure_in_turn(timer, draws, request.ns_per_tick, request.frames, measured)) return false;
+    if (!measure_in_turn(request.timer, draws, request.timer.ns_per_tick(), request.frames, measured)) return false;
     std::array<LoadPoint, 3> points;
     for (size_t i = 0; i < points.size(); ++i)
         points[i] = LoadPoint{work.counts[i] * work.units_per_count, measured[i].frame.percentile(50)};

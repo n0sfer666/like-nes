@@ -60,18 +60,26 @@ private:
 } // namespace
 
 uint32_t draw_runs(WGPURenderPassEncoder pass, const QuadRenderer& quads, const FieldRenderer& fields,
-                   const MeshRenderer& meshes, std::span<const DrawRun> runs, const DrawArea& area) {
+                   const MeshRenderer& meshes, std::span<const DrawRun> runs, const DrawArea& area,
+                   uint32_t* skipped_passes) {
+    uint32_t skipped = 0;
     Depths depths(pass, meshes, area);
     uint32_t draws = depths.open(runs);
     for (const DrawRun& run : runs) {
+        if (run.kind == DrawKind::Passes) {
+            skipped += run.range.count;
+            continue;
+        }
         depths.enter(run);
         switch (run.kind) {
             case DrawKind::Quads: draws += quads.draw(pass, std::span(&run.range, 1)); break;
             case DrawKind::Fields: draws += fields.draw(pass, quads, run.range); break;
             case DrawKind::Meshes: draws += meshes.draw(pass, quads, run.range); break;
+            case DrawKind::Passes: break;
         }
     }
     depths.close();
+    if (skipped_passes) *skipped_passes = skipped;
     return draws;
 }
 
