@@ -1,6 +1,7 @@
 #include "framework_alloc_probe_control.hpp"
 
 #include <cstdint>
+#include <new>
 #include <vector>
 
 namespace framework::probe::control {
@@ -29,6 +30,20 @@ struct alignas(64) Wide {
 // поэтому разыменование обязано пойти в настоящую память, а блок под ним — существовать.
 void* volatile g_escape = nullptr;
 
+template <class T>
+bool nothrow_pair() {
+    g_escape = new (std::nothrow) T();
+    auto* one = static_cast<T*>(g_escape);
+    const bool first = one != nullptr && reinterpret_cast<std::uintptr_t>(one) % alignof(T) == 0;
+    delete one;
+    g_escape = new (std::nothrow) T[3]();
+    auto* many = static_cast<T*>(g_escape);
+    const bool second = many != nullptr && reinterpret_cast<std::uintptr_t>(many) % alignof(T) == 0;
+    delete[] many;
+    g_escape = nullptr;
+    return first && second;
+}
+
 } // namespace
 
 bool plain_allocation() {
@@ -50,6 +65,11 @@ bool aligned_allocation() {
     delete w;
     g_escape = nullptr;
     return aligned;
+}
+
+bool nothrow_allocation() {
+    const bool plain = nothrow_pair<std::uint64_t>();
+    return nothrow_pair<Wide>() && plain;
 }
 
 } // namespace framework::probe::control

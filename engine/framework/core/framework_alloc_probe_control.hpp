@@ -44,4 +44,7 @@ bool plain_allocation();
 // неверный `free` роняет прогон, и это ровно тот сигнал, который нужен.
 bool aligned_allocation();
 
+constexpr long NOTHROW_FORMS = 4;
+bool nothrow_allocation();
+
 } // namespace framework::probe::control

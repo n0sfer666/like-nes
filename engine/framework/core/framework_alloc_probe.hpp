@@ -64,30 +64,52 @@ inline void aligned_free(void* p) {
     std::free(static_cast<void**>(p)[-1]);
 }
 
+inline void* take(std::size_t n) {
+    if (in_hot) ++allocs;
+    return std::malloc(n ? n : 1);
+}
+
+inline void* take(std::size_t n, std::align_val_t align) {
+    if (in_hot) ++allocs;
+    return aligned_raw(n ? n : 1, static_cast<std::size_t>(align));
+}
+
 } // namespace framework::probe
 
 // Запрет инлайна обязателен, а не косметика — почему, см. platform_noinline.hpp.
 
 PLATFORM_NOINLINE void* operator new(std::size_t n) {
-    if (framework::probe::in_hot) ++framework::probe::allocs;
-    void* p = std::malloc(n ? n : 1);
+    void* p = framework::probe::take(n);
     if (p == nullptr) throw std::bad_alloc();
     return p;
 }
 PLATFORM_NOINLINE void* operator new[](std::size_t n) { return operator new(n); }
+PLATFORM_NOINLINE void* operator new(std::size_t n, const std::nothrow_t&) noexcept {
+    return framework::probe::take(n);
+}
+PLATFORM_NOINLINE void* operator new[](std::size_t n, const std::nothrow_t&) noexcept {
+    return framework::probe::take(n);
+}
 PLATFORM_NOINLINE void operator delete(void* p) noexcept { std::free(p); }
 PLATFORM_NOINLINE void operator delete[](void* p) noexcept { std::free(p); }
 PLATFORM_NOINLINE void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 PLATFORM_NOINLINE void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
+PLATFORM_NOINLINE void operator delete(void* p, const std::nothrow_t&) noexcept { std::free(p); }
+PLATFORM_NOINLINE void operator delete[](void* p, const std::nothrow_t&) noexcept { std::free(p); }
 
 PLATFORM_NOINLINE void* operator new(std::size_t n, std::align_val_t a) {
-    if (framework::probe::in_hot) ++framework::probe::allocs;
-    void* p = framework::probe::aligned_raw(n ? n : 1, static_cast<std::size_t>(a));
+    void* p = framework::probe::take(n, a);
     if (p == nullptr) throw std::bad_alloc();
     return p;
 }
 PLATFORM_NOINLINE void* operator new[](std::size_t n, std::align_val_t a) {
     return operator new(n, a);
+}
+PLATFORM_NOINLINE void* operator new(std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
+    return framework::probe::take(n, a);
+}
+PLATFORM_NOINLINE void* operator new[](std::size_t n, std::align_val_t a, const std::nothrow_t&) noexcept {
+    return framework::probe::take(n, a);
 }
 PLATFORM_NOINLINE void operator delete(void* p, std::align_val_t) noexcept {
     framework::probe::aligned_free(p);
@@ -99,5 +121,11 @@ PLATFORM_NOINLINE void operator delete(void* p, std::size_t, std::align_val_t) n
     framework::probe::aligned_free(p);
 }
 PLATFORM_NOINLINE void operator delete[](void* p, std::size_t, std::align_val_t) noexcept {
+    framework::probe::aligned_free(p);
+}
+PLATFORM_NOINLINE void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept {
+    framework::probe::aligned_free(p);
+}
+PLATFORM_NOINLINE void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept {
     framework::probe::aligned_free(p);
 }
