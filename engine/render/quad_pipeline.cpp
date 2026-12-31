@@ -5,14 +5,15 @@
 
 #include "gpu_util.hpp"
 #include "quad_batch.hpp"
+#include "quad_trim_wgsl.hpp"
 #include "quad_wgsl.hpp"
 
 namespace render {
 namespace {
 
 // Флип — порядок Tiled (D, затем H, затем V) в обратную сторону: от угла выхода к углу
-// источника. Тексель интерполируется в координатах текстуры и берётся `floor`: центр пикселя при
-// целом масштабе попадает внутрь текселя на любом растеризаторе.
+// источника. Тексель считается от центра пикселя, а не интерполяцией: на границе двух текселей
+// округление интерполяции своё у каждого треугольника, и лента обрезки расходилась бы с квадом.
 const char* kWgsl = R"(
 struct Screen { size: vec2<f32>, pad: vec2<f32> };
 @group(0) @binding(0) var<uniform> screen: Screen;
@@ -31,20 +32,26 @@ struct VOut {
     @location(0) texel: vec2<f32>,
     @location(1) @interpolate(flat) src: vec4<f32>,
     @location(2) @interpolate(flat) tint: vec4<f32>,
+    @location(3) @interpolate(flat) axes: vec4<f32>,
+    @location(4) @interpolate(flat) middle: vec4<f32>,
 };
 
 @vertex fn vs(in: VIn) -> VOut {
-    let c = quad_corner(in.vi);
+    let c = place_corner(in.vi, in.src, in.flip);
     var o: VOut;
     o.pos = quad_position(in.rect, in.dir, c, screen.size);
     o.texel = quad_texel(in.src, in.flip, c);
     o.src = in.src;
     o.tint = quad_tint(in.rgba);
+    let map = quad_map(in.rect, in.src, in.flip, in.dir);
+    o.axes = map.axes;
+    o.middle = map.middle;
     return o;
 }
 
 fn sample_quad(in: VOut) -> vec4<f32> {
-    return textureLoad(tex, vec2<i32>(quad_cell_texel(in.src, in.texel)), 0);
+    let texel = quad_pixel_texel(in.pos.xy, in.axes, in.middle, in.texel);
+    return textureLoad(tex, vec2<i32>(quad_cell_texel(in.src, texel)), 0);
 }
 
 @fragment fn fs_srgb(in: VOut) -> @location(0) vec4<f32> {
@@ -72,11 +79,14 @@ bool quad_target_srgb(WGPUTextureFormat target) {
 }
 
 WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat target,
-                                      WGPUBindGroupLayout layout) {
+                                      WGPUBindGroupLayout layout, WGPUBindGroupLayout trims) {
     WGPUPipelineLayoutDescriptor pld = {};
-    pld.bindGroupLayoutCount = 1; pld.bindGroupLayouts = &layout;
+    const WGPUBindGroupLayout groups[2] = {layout, trims};
+    pld.bindGroupLayoutCount = trims != nullptr ? 2 : 1; pld.bindGroupLayouts = groups;
     WGPUPipelineLayout pl = wgpuDeviceCreatePipelineLayout(device, &pld);
-    WGPUShaderModule sm = make_shader(device, (std::string(QUAD_PLACE_WGSL) + QUAD_SOURCE_WGSL + kWgsl).c_str());
+    const char* corner = trims != nullptr ? QUAD_TRIM_WGSL : QUAD_WHOLE_WGSL;
+    WGPUShaderModule sm =
+        make_shader(device, (std::string(QUAD_PLACE_WGSL) + QUAD_SOURCE_WGSL + corner + kWgsl).c_str());
 
     const std::array<WGPUVertexAttribute, 5> attributes = quad_attributes();
     WGPUVertexBufferLayout vbl = {};

@@ -69,9 +69,34 @@ event|idle|1|step
 Coordinates are whole pixels from the cell's pivot at bottom centre. Supply `image` and
 `grid` before the first clip. `.sheet` areas apply to the selected clip frame.
 
+## Trimming empty pixels
+
+A frame is drawn as a rectangle, and its transparent corners cost as much as the picture. Mark the sheet
+with `trim` in the last field, and the bake builds a mesh of up to 16 vertices around the visible part of
+every frame.
+
+```text
+texture | monk_sheet | pixel | art/monk.png | trim
+```
+
+The bake reports the share of empty pixels before and after. The meshes go to the `trims` section. Open it with
+`TrimTable::open` and pass the table to `load_trims(renderer, table, guids)` once, where `guids` lists the GUID
+of every texture in the order of `add_texture`. Clip frames already carry the number of their mesh. For a sprite
+that shows a whole picture, put `table.whole(guid, w, h)` into `TextureSize::trim`. When no mesh saves enough,
+the bundle has no `trims` section and there is nothing to load.
+
+A renderer holds one table, and the next `load_trims` replaces it. A mesh of another texture is ignored, and the
+whole run is drawn as full rectangles. The picture stays the same with or without meshes, as long as the size given to
+`upload` equals the size of the target or differs by a power of two. At any other stretch, and for a
+sprite turned by an arbitrary angle, single pixels may differ.
+
+Only fully transparent pixels are removed. A sprite with an effect is drawn as a full rectangle, since
+the effect may paint outside the picture. Tiles are not trimmed, and a texture baked with `hd` or marked
+`data` cannot be.
+
 ## Looking at the result
 
 Build `clip_dump` from the engine checkout and run it on the baked bundle to inspect names
-and events. The reader asks you to rebuild when a bundle contains a v1 clip section. The engine
+and events. The reader asks you to rebuild when a bundle contains an older clip section. The engine
 tests use small PNG, JSON and `.sheet` inputs. An export from a live Aseprite has not been run on the
 current clip format: compare the dump of your first export with the source file.

@@ -27,6 +27,24 @@ fn quad_texel(src: vec4<f32>, flip: u32, corner: vec2<f32>) -> vec2<f32> {
     return src.xy + q * src.zw;
 }
 
+struct QuadMap { axes: vec4<f32>, middle: vec4<f32> };
+
+fn quad_map(rect: vec4<f32>, src: vec4<f32>, flip: u32, dir: vec2<f32>) -> QuadMap {
+    let at = quad_texel(src, flip, vec2<f32>(0.5, 0.5));
+    let across = (quad_texel(src, flip, vec2<f32>(1.5, 0.5)) - at) / rect.z;
+    let down = (quad_texel(src, flip, vec2<f32>(0.5, 1.5)) - at) / rect.w;
+    let d = dir / dot(dir, dir);
+    return QuadMap(vec4<f32>(across * d.x - down * d.y, across * d.y + down * d.x),
+        vec4<f32>(rect.xy + rect.zw * 0.5, at));
+}
+
+fn quad_pixel_texel(pixel: vec2<f32>, axes: vec4<f32>, middle: vec4<f32>, near: vec2<f32>) -> vec2<f32> {
+    let d = pixel - middle.xy + vec2<f32>(0.00390625, 0.00390625);
+    let own = middle.zw + axes.xy * d.x + axes.zw * d.y;
+    let slack = (abs(axes.xy) + abs(axes.zw)) * 0.125;
+    return select(near + (axes.xy + axes.zw) * 0.00390625, own, all(abs(own - near) <= slack));
+}
+
 fn quad_cell_texel(src: vec4<f32>, texel: vec2<f32>) -> vec2<f32> {
     return clamp(floor(texel), src.xy, src.xy + src.zw - vec2<f32>(1.0, 1.0));
 }

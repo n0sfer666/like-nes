@@ -25,6 +25,8 @@ struct QuadOut {
     @location(2) @interpolate(flat) tint: vec4<f32>,
     @location(3) @interpolate(flat) p0: vec4<f32>,
     @location(4) @interpolate(flat) p1: vec4<f32>,
+    @location(5) @interpolate(flat) axes: vec4<f32>,
+    @location(6) @interpolate(flat) middle: vec4<f32>,
 };
 
 @vertex fn quad_vertex(in: QuadIn) -> QuadOut {
@@ -36,6 +38,9 @@ struct QuadOut {
     o.tint = quad_tint(in.rgba);
     o.p0 = in.p0;
     o.p1 = in.p1;
+    let map = quad_map(in.rect, in.src, in.flip, in.dir);
+    o.axes = map.axes;
+    o.middle = map.middle;
     return o;
 }
 )";
@@ -50,7 +55,8 @@ struct Sprite {
 };
 
 fn quad_sprite(in: QuadOut) -> Sprite {
-    return Sprite(quad_cell_texel(in.cell, in.texel), in.cell, in.tint, in.p0, in.p1);
+    let texel = quad_pixel_texel(in.pos.xy, in.axes, in.middle, in.texel);
+    return Sprite(quad_cell_texel(in.cell, texel), in.cell, in.tint, in.p0, in.p1);
 }
 
 fn sprite_at(s: Sprite, offset: vec2<f32>) -> vec4<f32> {

@@ -11,7 +11,7 @@ constexpr size_t MAX_PNG_BYTES = 64u << 20;
 
 } // namespace
 
-bool bake_texture(Bake& b, const Record& r, const std::string& file, Textures& textures) {
+bool bake_texture(Bake& b, const Record& r, const std::string& file, Textures& textures, Trims& trims) {
     std::vector<uint8_t> png;
     if (!platform::read_bytes_capped(file, png, MAX_PNG_BYTES))
         return bake_fail(b, r.line, "cannot read " + file + " (missing, unreadable or over 64 MiB)");
@@ -22,6 +22,7 @@ bool bake_texture(Bake& b, const Record& r, const std::string& file, Textures& t
     if (r.codec == "pixel") {
         const auto use = r.data ? bakers::TextureUse::Data : bakers::TextureUse::Colour;
         if (!bakers::pixel(png, r.name.c_str(), b.assets, why, use)) return bake_fail(b, r.line, file + ": " + why);
+        if (r.trim) gather_trim(r, b.assets.back(), trims);
         return true;
     }
     if (!bakers::texture(b.tools, file, r.name.c_str(), b.tmp, b.assets))

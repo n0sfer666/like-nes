@@ -87,7 +87,7 @@ bool test_cel_rotations() {
     constexpr uint8_t turns[] = {0, static_cast<uint8_t>(SPRITE_FLIP_D | SPRITE_FLIP_H),
                                  static_cast<uint8_t>(SPRITE_FLIP_H | SPRITE_FLIP_V),
                                  static_cast<uint8_t>(SPRITE_FLIP_D | SPRITE_FLIP_V)};
-    ClipCel cel{0, 0, 3, 2, 1, 1, 0, 0, CLIP_CEL_ROTATED};
+    ClipCel cel{0, 0, 3, 2, 1, 1, 0, 0, CLIP_CEL_ROTATED, 0};
     render::Quad q;
     for (uint32_t packed = 0; packed < 2; ++packed) {
         cel.flags = packed ? CLIP_CEL_ROTATED : 0;

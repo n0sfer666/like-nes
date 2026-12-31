@@ -20,6 +20,7 @@ struct ClipFrameSrc {
     std::string event;
     std::vector<ClipBoxSrc> boxes;
     bool rotated = false;
+    uint16_t trim = 0;
 };
 
 struct ClipSrc {

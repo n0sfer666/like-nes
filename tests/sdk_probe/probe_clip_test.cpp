@@ -59,6 +59,17 @@ void areas(const ClipView& walk, const ClipView& swing) {
     check(!find_box(swing, 2, "hand", box) && frame_boxes(swing, 2).size() == 1, "a 0x0 area is off");
 }
 
+void meshes(const TrimTable& trims, const ClipView& walk, const ClipView& swing) {
+    for (const ClipView* clip : {&walk, &swing})
+        for (const ClipCel& cel : clip->cels) {
+            check(cel.trim != NO_TRIM && cel.trim <= trims.rows().size(), "a cel of a trimmed sheet has a mesh");
+            if (cel.trim == NO_TRIM || cel.trim > trims.rows().size()) continue;
+            const TrimRow& row = trims.rows()[cel.trim - 1];
+            check(row.x == cel.x && row.y == cel.y && row.w == cel.w && row.h == cel.h, "the mesh is of the same cell");
+            check(trim_double_area(row) < uint64_t{2} * TRIM_TEXEL * TRIM_TEXEL * row.w * row.h, "the mesh is smaller");
+        }
+}
+
 void event_at(const ClipView& view, const char* name, uint32_t first, uint32_t second) {
     AnimPlayer player;
     AnimEvent event = ANIM_EVENT_NONE;
@@ -86,6 +97,7 @@ int main(int argc, char** argv) {
     if (failures == 0) {
         placement(swing);
         areas(walk, swing);
+        meshes(data.trims(), walk, swing);
         event_at(walk, "step", 6, 18);
         event_at(swing, "hit", 4, 4);
     }

@@ -12,6 +12,7 @@
 #include "manifest_strings.hpp"
 #include "manifest_music.hpp"
 #include "manifest_outlines.hpp"
+#include "manifest_trims.hpp"
 #include "manifest_viewport.hpp"
 #include "platform_fs.hpp"
 
@@ -154,6 +155,7 @@ bool bake(Bake& b) {
     if (!parse(text, records, err, b.kinds, &b.viewport)) return bake_fail(b, err.line, err.message);
     const std::string base = dir_of(b.manifest);
     Textures textures;
+    Trims trims;
     LevelSource src(base, textures, b.deps);
     Gathered g;
     for (const bool textures_pass : {true, false}) {
@@ -162,11 +164,12 @@ bool bake(Bake& b) {
             std::string file, why;
             if (!resolve(base, r.path, file, why)) return bake_fail(b, r.line, why);
             b.deps.push_back(file);
-            if (textures_pass ? !bake_texture(b, r, file, textures) : !second_pass(b, r, file, src, g)) return false;
+            if (textures_pass ? !bake_texture(b, r, file, textures, trims) : !second_pass(b, r, file, src, g)) return false;
         }
     }
     std::string why;
     if (!g.levels.empty() && !bakers::levels(g.levels, b.assets, why)) return bake_fail(b, g.last_level, why);
+    if (!finish_trims(b, trims, g.clips)) return false;
     if (!g.clips.empty() && !bakers::clips(g.clips, b.assets, why)) return bake_fail(b, g.last_clips, why);
     if (!g.fonts.empty() && !bakers::fonts(g.fonts, b.assets, why)) return bake_fail(b, g.last_font, why);
     for (const StringsRecord& f : g.strings)

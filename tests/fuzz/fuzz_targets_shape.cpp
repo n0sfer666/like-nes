@@ -7,6 +7,8 @@
 #include "recipe_read.hpp"
 #include "shape_import.hpp"
 #include "shape_read.hpp"
+#include "trim_bake.hpp"
+#include "trim_read.hpp"
 
 namespace fuzz {
 namespace {
@@ -79,6 +81,35 @@ bool read_recipes(const uint8_t* data, std::size_t size) {
     return true;
 }
 
+std::vector<uint8_t> seed_trims() {
+    constexpr uint32_t W = 40, H = 24;
+    std::vector<uint8_t> px(W * H * 4, 0), out;
+    for (uint32_t y = 0; y < H; ++y)
+        for (uint32_t x = y; x < W - y; ++x) px[(y * W + x) * 4 + 3] = 255;
+    std::vector<gr::TrimRow> rows;
+    for (const gr::TrimCell& cell : {gr::TrimCell{0, 0, W, H}, gr::TrimCell{0, 0, 16, H}, gr::TrimCell{24, 0, 16, H}}) {
+        gr::TrimRow row;
+        gr::TrimCount count;
+        if (!gr::trim_cell({px, W, H}, cell, row, count)) return {};
+        row.texture_guid = 7;
+        rows.push_back(row);
+    }
+    std::string error;
+    gr::bake_trims(rows, out, error);
+    return out;
+}
+
+bool read_trims(const uint8_t* data, std::size_t size) {
+    gr::TrimTable t;
+    if (!t.open(data, size)) return false;
+    for (const gr::TrimRow& row : t.rows()) {
+        consume(gr::trim_double_area(row) <= uint64_t{2} * gr::TRIM_TEXEL * gr::TRIM_TEXEL * row.w * row.h);
+        consume(t.find(row.texture_guid, row.x, row.y, row.w, row.h) != gr::NO_TRIM);
+        for (const gr::TrimPoint& p : row.points) consume(p.x <= row.w * gr::TRIM_TEXEL && p.y <= row.h * gr::TRIM_TEXEL);
+    }
+    return true;
+}
+
 bool read_text(const uint8_t* data, std::size_t size) {
     Imported out;
     if (!import({reinterpret_cast<const char*>(data), size}, out)) return false;
@@ -88,7 +119,8 @@ bool read_text(const uint8_t* data, std::size_t size) {
 
 const Target TARGETS[] = {{"shape-section", seed_section, read_section},
                           {"recipe-section", seed_recipes, read_recipes},
-                          {"shape-text", seed_text, read_text}};
+                          {"shape-text", seed_text, read_text},
+                          {"trim-section", seed_trims, read_trims}};
 
 } // namespace
 

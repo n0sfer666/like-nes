@@ -10,9 +10,12 @@
 #include "quad_gpu.hpp"
 #include "quad_materials.hpp"
 #include "quad_pipeline.hpp"
+#include "quad_trims.hpp"
 
 namespace render {
 namespace {
+
+enum class Bound { Nothing, Whole, Trimmed, Material };
 
 WGPUBuffer make_buffer(WGPUDevice device, WGPUBufferUsageFlags usage, uint64_t size) {
     WGPUBufferDescriptor bd = {};
@@ -62,6 +65,16 @@ bool QuadRenderer::add_texture(const uint8_t* rgba, uint32_t w, uint32_t h) {
         return false;
     }
     textures_.push_back(t);
+    return true;
+}
+
+bool QuadRenderer::load_trims(std::span<const QuadTrim> trims) {
+    trims_.reset();
+    uploaded_ = 0;
+    if (device_ == nullptr || trims.empty() || trims.size() > UINT16_MAX) return false;
+    auto loaded = std::make_unique<QuadTrims>();
+    if (!loaded->init(device_, queue_, target_, layout_, capacity_, trims)) return false;
+    trims_ = std::move(loaded);
     return true;
 }
 
@@ -115,32 +128,33 @@ bool QuadRenderer::upload(std::span<const Quad> quads, uint32_t screen_w, uint32
     wgpuQueueWriteBuffer(queue_, screen_, 0, screen, sizeof(screen));
     if (!quads.empty())
         wgpuQueueWriteBuffer(queue_, instances_, 0, quads.data(), quads.size_bytes());
+    if (trims_) trims_->upload(quads);
     uploaded_ = static_cast<uint32_t>(quads.size());
     return true;
 }
 
 uint32_t QuadRenderer::draw(WGPURenderPassEncoder pass, std::span<const QuadRun> runs) const {
     if (pipeline_ == nullptr || uploaded_ == 0) return 0;
-    wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
-    wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, 0, uint64_t{uploaded_} * sizeof(Quad));
     uint32_t draws = 0;
-    bool plain = true;
+    Bound bound = Bound::Nothing;
     for (const QuadRun& r : runs) {
         if (r.count == 0 || r.texture >= textures_.size()) continue;
         if (r.first > uploaded_ || r.count > uploaded_ - r.first) continue;
         if (r.material != NO_MATERIAL) {
             if (!materials_ || !materials_->bind(pass, r)) continue;
-            plain = false;
+            bound = Bound::Material;
             wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, uint64_t{r.first} * sizeof(Quad),
                                                  uint64_t{r.count} * sizeof(Quad));
-        } else if (!plain) {
-            plain = true;
-            wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
-            wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, 0,
-                                                 uint64_t{uploaded_} * sizeof(Quad));
+        } else if (const Bound want = trims_ && trims_->covers(r) ? Bound::Trimmed : Bound::Whole; want != bound) {
+            if (want == Bound::Trimmed) trims_->bind(pass);
+            else wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+            if (bound == Bound::Nothing || bound == Bound::Material)
+                wgpuRenderPassEncoderSetVertexBuffer(pass, 0, instances_, 0, uint64_t{uploaded_} * sizeof(Quad));
+            bound = want;
         }
         wgpuRenderPassEncoderSetBindGroup(pass, 0, textures_[r.texture].group, 0, nullptr);
-        wgpuRenderPassEncoderDraw(pass, 6, r.count, 0, plain ? r.first : 0);
+        wgpuRenderPassEncoderDraw(pass, bound == Bound::Trimmed ? QUAD_TRIM_VERTICES : 6, r.count, 0,
+                                  bound == Bound::Material ? 0 : r.first);
         ++draws;
     }
     return draws;
@@ -148,6 +162,7 @@ uint32_t QuadRenderer::draw(WGPURenderPassEncoder pass, std::span<const QuadRun>
 
 void QuadRenderer::shutdown() {
     materials_.reset();
+    trims_.reset();
     for (Texture& t : textures_) {
         if (t.group) wgpuBindGroupRelease(t.group);
         if (t.view) wgpuTextureViewRelease(t.view);

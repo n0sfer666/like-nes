@@ -130,7 +130,7 @@ int main() {
     if (bytes.size() >= sizeof(framework::core::SectionHeader)) {
         framework::core::SectionHeader header{};
         std::memcpy(&header, bytes.data(), sizeof(header));
-        check(header.version == 2, "writer emits clip section v2");
+        check(header.version == 3, "writer emits clip section v3");
     }
     test_round_trip(bytes);
     std::vector<uint8_t> repeated;

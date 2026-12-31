@@ -24,6 +24,7 @@ namespace render {
 
 class MaterialSet;
 class QuadMaterials;
+class QuadTrims;
 struct MaterialSource;
 
 // Квады на этой цели кодируются в sRGB при записи: цвет очистки той же цели обязан прийти линейным,
@@ -45,6 +46,7 @@ public:
     WGPUBindGroup texture_group(uint32_t texture) const {
         return texture < textures_.size() ? textures_[texture].group : nullptr;
     }
+    bool load_trims(std::span<const QuadTrim> trims);
     bool add_materials(const MaterialSource& source, MaterialSet& out);
     bool add_materials(const asset::BundleView& own, MaterialSet& out,
                        const asset::BundleView* library = nullptr);
@@ -77,6 +79,7 @@ private:
     WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
     std::vector<Texture> textures_;
     std::unique_ptr<QuadMaterials> materials_;
+    std::unique_ptr<QuadTrims> trims_;
 };
 
 } // namespace render
