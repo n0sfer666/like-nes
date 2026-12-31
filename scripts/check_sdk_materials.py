@@ -15,6 +15,7 @@ from sdk_consumer_lib import EXE, ROOT, SYSTEM, attempt, capture, check_inventor
 
 EXAMPLE = ROOT / "docs/examples/sdk"
 CHECKS = ("plain sprite", "scanlines", "melt", "half of the sprite is left", "library dissolve")
+SHAPES = ("circle", "merged drops", "badge", "wave", "line above the wave")
 BUILD_TIMEOUT = 300
 
 
@@ -22,15 +23,33 @@ def build(out, accepted=0):
     return capture("cmake", "--build", out, accepted=accepted, timeout=BUILD_TIMEOUT)
 
 
-def wrong_pixels(out):
-    code, output = attempt(out / f"materials/sdk_materials{EXE}")
-    found = dict(re.findall(r"^sdk-materials: (.+): (\d+) wrong pixel\(s\)$", output, re.MULTILINE))
-    if tuple(found) != CHECKS or (code == 0) != ("sdk-materials: PASS" in output):
+def judge(binary, report, checks):
+    code, output = attempt(binary)
+    found = dict(re.findall(rf"^{report}: (.+): (\d+) wrong pixel\(s\)$", output, re.MULTILINE))
+    if tuple(found) != checks or (code == 0) != (f"{report}: PASS" in output):
         raise RuntimeError(f"unexpected report, exit {code}\n{output}")
     wrong = {name for name, count in found.items() if count != "0"}
     if (code == 0) != (not wrong):
         raise RuntimeError(f"the exit code {code} contradicts the report\n{output}")
     return wrong
+
+
+def wrong_pixels(out):
+    return judge(out / f"materials/sdk_materials{EXE}", "sdk-materials", CHECKS)
+
+
+def check_own_pass(source, out):
+    if judge(out / f"shapes/sdk_shapes{EXE}", "sdk-shapes", SHAPES):
+        raise RuntimeError("the shapes example draws a wrong frame")
+    print("shapes, the depth pass and a pass of the game: ok", flush=True)
+    badge = source / "shapes/badge.shape"
+    original = edit(badge, b"solid|ffcc00", b"solid|00ccff")
+    build(out)
+    if judge(out / f"shapes/sdk_shapes{EXE}", "sdk-shapes", SHAPES) != {"badge"}:
+        raise RuntimeError("an edited recipe must change the badge alone")
+    badge.write_bytes(original)
+    build(out)
+    print("an edited recipe reaches the frame: ok", flush=True)
 
 
 def expect(out, wrong, step):
@@ -115,6 +134,7 @@ def check(engine_build, work):
     if (out / "materials/library.bundle").read_bytes() != (prefix / "share/like-nes/library.bundle").read_bytes():
         raise RuntimeError("SDK library.bundle changed")
     expect(out, set(), "installed SDK draws the effects")
+    check_own_pass(source, out)
     check_rebake(source, out)
     check_broken_effect(source, out)
     check_shapes(source, out)

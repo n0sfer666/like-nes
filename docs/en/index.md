@@ -20,6 +20,7 @@ Build the repository, open the editor, and run the checks described in the curre
 - [Animations in Aseprite](guide/aseprite-animations.md)
 - [Levels in Tiled](guide/tiled-levels.md)
 - [Materials and your own effects](guide/materials.md)
+- [Shapes and your own render pass](guide/shapes.md)
 - [Bodies and kinematic movement](guide/bodies-and-hits.md)
 - [Hotseat and local lobby](guide/hotseat.md)
 - [Camera and sections](guide/camera-and-sections.md)
