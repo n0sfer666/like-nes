@@ -21,7 +21,7 @@ WGPUBindGroupLayout make_mesh_layout(WGPUDevice device) {
     return wgpuDeviceCreateBindGroupLayout(device, &d);
 }
 
-WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat target, const ShapeStages& stages,
+WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, const PassFormat& target, const ShapeStages& stages,
                                       WGPUBindGroupLayout texture, WGPUBindGroupLayout mesh) {
     const WGPUVertexAttribute corner[] = {{WGPUVertexFormat_Float32x2, offsetof(MeshVertex, x), 0},
                                           {WGPUVertexFormat_Float32x2, offsetof(MeshVertex, depth), 1},
@@ -31,7 +31,8 @@ WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat targe
                                         {WGPUVertexFormat_Float32x4, offsetof(MeshInstance, texels), 5},
                                         {WGPUVertexFormat_Uint32x2, offsetof(MeshInstance, rgba), 6},
                                         {WGPUVertexFormat_Float32, offsetof(MeshInstance, scale), 7},
-                                        {WGPUVertexFormat_Uint32, offsetof(MeshInstance, flags), 8}};
+                                        {WGPUVertexFormat_Uint32, offsetof(MeshInstance, flags), 8},
+                                        {WGPUVertexFormat_Float32, offsetof(MeshInstance, z), 12}};
     WGPUVertexBufferLayout buffers[2] = {};
     buffers[0].arrayStride = sizeof(MeshVertex);
     buffers[0].stepMode = WGPUVertexStepMode_Vertex;
@@ -44,10 +45,17 @@ WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat targe
     return make_shape_pipeline(device, target, {stages, texture, mesh, buffers});
 }
 
-WGPURenderPipeline make_plain_mesh_pipeline(WGPUDevice device, WGPUTextureFormat target,
+WGPURenderPipeline make_plain_mesh_pipeline(WGPUDevice device, const PassFormat& target,
                                            WGPUBindGroupLayout texture, WGPUBindGroupLayout mesh) {
     return make_plain_shapes(device, target,
                              {MESH_WGSL, "mesh_vertex", "mesh_fragment", texture, mesh, make_mesh_pipeline});
+}
+
+WGPURenderPipeline make_middle_pipeline(WGPUDevice device, const PassFormat& target, WGPUBindGroupLayout texture,
+                                        WGPUBindGroupLayout mesh) {
+    return make_plain_shapes(device, target,
+                             {MESH_WGSL, "mesh_vertex", "mesh_fragment", texture, mesh, make_mesh_pipeline,
+                              ShapeLayer::Middle});
 }
 
 } // namespace render

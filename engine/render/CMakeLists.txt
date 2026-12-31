@@ -17,7 +17,7 @@ add_library(render_core STATIC
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
   quad_batch.cpp quad_pipeline.cpp quad_materials.cpp quad_trims.cpp material_set.cpp material_bundle.cpp
   field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_batch.cpp draw_runs.cpp
-  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_batch.cpp)
+  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_middles.cpp mesh_batch.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
 target_link_libraries(render_core PUBLIC render_types render_shape_gpu material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей

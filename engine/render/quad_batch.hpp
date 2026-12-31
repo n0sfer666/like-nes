@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "draw_list.hpp"
+#include "pass_format.hpp"
 #include "quad_types.hpp"
 
 // Квады слоёв и спрайтов из RGBA8-текстур (спека #24, В5б). Геометрия — в экранных пикселях от
@@ -38,7 +39,7 @@ public:
     QuadRenderer& operator=(const QuadRenderer&) = delete;
     ~QuadRenderer();
 
-    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity);
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity);
     // Номер текстуры — порядок добавления; он же `material` спрайта. Байты в sRGB, цвет уже умножен
     // на альфу: бандл хранит его таким, свои пиксели умножает `asset::premultiply_rgba8`.
     bool add_texture(const uint8_t* rgba, uint32_t w, uint32_t h);
@@ -76,7 +77,7 @@ private:
     WGPUTextureFormat texel_ = WGPUTextureFormat_RGBA8Unorm;
     uint32_t capacity_ = 0;
     uint32_t uploaded_ = 0;
-    WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
+    PassFormat target_;
     std::vector<Texture> textures_;
     std::unique_ptr<QuadMaterials> materials_;
     std::unique_ptr<QuadTrims> trims_;

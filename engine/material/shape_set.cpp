@@ -55,7 +55,7 @@ void release(const ShapePipelines& p) {
         if (pipe) wgpuRenderPipelineRelease(pipe);
 }
 
-ShapePipelines make_pair(WGPUDevice device, WGPUTextureFormat target, const Layouts& layouts, WGPUShaderModule module,
+ShapePipelines make_pair(WGPUDevice device, const render::PassFormat& target, const Layouts& layouts, WGPUShaderModule module,
                          const ShapeRequest& request) {
     const std::string mesh = mesh_entry(request.entry), field = field_entry(request.entry);
     render::ShapeStages stages{module, "mesh_effect_vertex", mesh.c_str(), detail::blend_state(request.blend), layouts.aux};
@@ -86,7 +86,7 @@ std::vector<ShapeRequest> shape_requests(const Table& table) {
     return out;
 }
 
-bool ShapeSet::build(WGPUDevice device, WGPUTextureFormat target, std::span<const ShapeRequest> requests,
+bool ShapeSet::build(WGPUDevice device, const render::PassFormat& target, std::span<const ShapeRequest> requests,
                      const char* wgsl, const std::string& file) {
     clear();
     if (requests.empty()) return true;
@@ -94,7 +94,7 @@ bool ShapeSet::build(WGPUDevice device, WGPUTextureFormat target, std::span<cons
     for (const ShapeRequest& r : requests)
         if (std::ranges::none_of(names, [&](const char* n) { return std::strcmp(n, r.entry) == 0; }))
             names.push_back(r.entry);
-    const detail::EffectModule composed = detail::compose_module(prologue(target), wgsl, names, WRAPPERS);
+    const detail::EffectModule composed = detail::compose_module(prologue(target.color), wgsl, names, WRAPPERS);
     detail::error_scope_begin(device);
     WGPUShaderModule module = detail::make_module(device, composed.wgsl.c_str());
     const std::string refused = detail::error_scope_end(device);

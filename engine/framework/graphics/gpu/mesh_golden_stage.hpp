@@ -33,15 +33,15 @@ struct Stage {
     render::MeshRenderer renderer;
     uint32_t built = 0;
 
-    bool init(const GpuContext& gpu, const Baked& baked,
-              WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm) {
+    bool init(const GpuContext& gpu, const Baked& baked, const render::PassFormat& format = {},
+              float least_middle = 0) {
         const std::vector<uint8_t> image = field_golden::texels();
         const auto room = static_cast<uint32_t>(items.size());
         return quads.init(gpu.device, gpu.queue, format, 16) &&
                quads.add_texture(image.data(), field_golden::TEX, field_golden::TEX) &&
                field_renderer.init(gpu.device, gpu.queue, format, static_cast<uint32_t>(field_shapes.size()),
                                    static_cast<uint32_t>(cells.size())) &&
-               renderer.init(gpu.device, gpu.queue, format, room) &&
+               renderer.init(gpu.device, gpu.queue, format, room, least_middle) &&
                framework::graphics::load_shapes(renderer, baked.table);
     }
     void clear() {

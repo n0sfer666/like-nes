@@ -20,6 +20,7 @@ public:
     void resize(uint32_t screen_w, uint32_t screen_h);
     WGPUBuffer screen() const { return screen_; }
     WGPUBindGroupLayout texture_layout() const { return layout_; }
+    WGPUBindGroup blank() const { return blank_group_; }
     WGPUBindGroup texture_group(const QuadRenderer& textures, uint32_t texture) const;
     uint32_t untextured(const DrawList& draws, DrawKind kind, const QuadRenderer& textures) const;
     void shutdown();

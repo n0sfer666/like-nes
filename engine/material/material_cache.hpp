@@ -9,6 +9,7 @@
 #include "diag.hpp"
 #include "effect_module.hpp"
 #include "material_table.hpp"
+#include "pass_format.hpp"
 #include "shape_set.hpp"
 
 namespace mat {
@@ -17,7 +18,7 @@ namespace mat {
 struct CacheDesc {
     WGPUDevice device = nullptr;
     WGPUQueue queue = nullptr;
-    WGPUTextureFormat target = WGPUTextureFormat_RGBA8Unorm;
+    render::PassFormat target;
     const Table* table = nullptr;
     const char* wgsl = nullptr;   // функции эффектов: вершинную ступень и обёртки добавляет движок
 };
@@ -65,7 +66,7 @@ private:
     WGPURenderPipeline find(const PipelineKey& k) const;
 
     WGPUDevice device_ = nullptr;
-    WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
+    render::PassFormat target_;
     const Table* table_ = nullptr;
     std::string wgsl_;   // текст в собственности: кэш переживает его источник
     WGPUShaderModule module_ = nullptr;

@@ -30,7 +30,7 @@ QuadRenderer::QuadRenderer() = default;
 
 QuadRenderer::~QuadRenderer() { shutdown(); }
 
-bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target,
+bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target,
                         uint32_t capacity) {
     shutdown();
     if (device == nullptr || queue == nullptr || capacity == 0) return false;
@@ -38,7 +38,7 @@ bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat ta
     queue_ = queue;
     capacity_ = capacity;
     target_ = target;
-    texel_ = quad_texel_format(target);
+    texel_ = quad_texel_format(target.color);
     layout_ = make_quad_layout(device);
     pipeline_ = make_quad_pipeline(device, target, layout_);
     instances_ = make_buffer(device, WGPUBufferUsage_Vertex, uint64_t{capacity} * sizeof(Quad));
@@ -179,7 +179,8 @@ void QuadRenderer::shutdown() {
     device_ = nullptr;
     queue_ = nullptr;
     capacity_ = uploaded_ = 0;
-    texel_ = target_ = WGPUTextureFormat_RGBA8Unorm;
+    texel_ = WGPUTextureFormat_RGBA8Unorm;
+    target_ = {};
 }
 
 } // namespace render

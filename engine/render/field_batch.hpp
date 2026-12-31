@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "field_list.hpp"
+#include "pass_format.hpp"
 #include "shape_effects.hpp"
 #include "shape_frame.hpp"
 
@@ -17,7 +18,7 @@ public:
     FieldRenderer& operator=(const FieldRenderer&) = delete;
     ~FieldRenderer();
 
-    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t shape_capacity,
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t shape_capacity,
               uint32_t field_capacity);
     bool upload(const FieldList& fields, const DrawList& draws, const QuadRenderer& textures,
                 uint32_t screen_w, uint32_t screen_h);

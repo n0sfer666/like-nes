@@ -9,6 +9,7 @@
 
 #include "diag.hpp"
 #include "material_table.hpp"
+#include "pass_format.hpp"
 
 namespace mat {
 
@@ -43,7 +44,7 @@ public:
     ShapeSet& operator=(const ShapeSet&) = delete;
     ~ShapeSet() { clear(); }
 
-    bool build(WGPUDevice device, WGPUTextureFormat target, std::span<const ShapeRequest> requests,
+    bool build(WGPUDevice device, const render::PassFormat& target, std::span<const ShapeRequest> requests,
                const char* wgsl, const std::string& file);
     void clear();
     void swap(ShapeSet& other);

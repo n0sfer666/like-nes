@@ -35,7 +35,7 @@ QuadMaterials::~QuadMaterials() {
     if (params_) wgpuBufferRelease(params_);
 }
 
-bool QuadMaterials::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target,
+bool QuadMaterials::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target,
                          uint32_t capacity) {
     device_ = device;
     queue_ = queue;

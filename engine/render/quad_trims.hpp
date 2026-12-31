@@ -5,6 +5,7 @@
 #include <span>
 #include <vector>
 
+#include "pass_format.hpp"
 #include "quad_types.hpp"
 
 namespace render {
@@ -18,7 +19,7 @@ public:
     QuadTrims& operator=(const QuadTrims&) = delete;
     ~QuadTrims();
 
-    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, WGPUBindGroupLayout texture,
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, WGPUBindGroupLayout texture,
               uint32_t capacity, std::span<const QuadTrim> trims);
     void upload(std::span<const Quad> quads);
     bool covers(const QuadRun& run) const;

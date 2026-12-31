@@ -11,6 +11,7 @@
 #include "material_rows.hpp"
 #include "material_set.hpp"
 #include "material_source.hpp"
+#include "pass_format.hpp"
 
 namespace render {
 
@@ -21,7 +22,7 @@ public:
     QuadMaterials& operator=(const QuadMaterials&) = delete;
     ~QuadMaterials();
 
-    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity);
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity);
     bool add(const MaterialSource& source, MaterialSet& out);
     bool upload(std::span<const QuadParams> params);
     bool bind(WGPURenderPassEncoder pass, const QuadRun& run) const;
@@ -52,7 +53,7 @@ private:
 
     WGPUDevice device_ = nullptr;
     WGPUQueue queue_ = nullptr;
-    WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
+    PassFormat target_;
     WGPUBuffer params_ = nullptr;
     uint32_t capacity_ = 0;
     uint32_t uploaded_ = 0;

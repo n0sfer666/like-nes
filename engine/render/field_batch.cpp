@@ -9,7 +9,7 @@ namespace render {
 
 FieldRenderer::~FieldRenderer() { shutdown(); }
 
-bool FieldRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target,
+bool FieldRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target,
                          uint32_t shape_capacity, uint32_t field_capacity) {
     shutdown();
     if (device == nullptr || queue == nullptr || shape_capacity == 0 || field_capacity == 0) return false;

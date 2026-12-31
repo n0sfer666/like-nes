@@ -4,6 +4,8 @@
 
 #include <cstdint>
 
+#include "pass_format.hpp"
+
 namespace mat::detail {
 
 // Сборка пайплайна вынесена из кэша: у кэша вопрос «какой пайплайн у этого материала», здесь —
@@ -23,7 +25,7 @@ WGPUPipelineLayout make_effect_layout(WGPUDevice device, WGPUBindGroupLayout aux
 // Возвращает nullptr, если валидатор отказал, — решение о запасном принимает кэш.
 WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
                                  WGPUShaderModule module, const char* entry, uint8_t blend,
-                                 WGPUTextureFormat target);
+                                 const render::PassFormat& target);
 
 // Запасной модуль: рисует ровный маркерный цвет и собирается всегда. ASCII-строка в коде, а не
 // файл на диске: запасной путь, которому нужен читаемый файл, отказывает ровно тогда, когда он

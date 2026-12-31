@@ -26,7 +26,7 @@ bool expect(bool ok, const char* what);
 bool bake_text(const char* text, Library& out);
 bool bake_library(Library& out);
 bool open(mesh_golden::Stage& stage, const GpuContext& gpu, const mesh_golden::Baked& baked, render::MaterialSet& set,
-          WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);
+          const render::PassFormat& format = {}, float least_middle = 0);
 render::ShapeMaterial use(const render::MaterialSet& set, const char* name);
 std::vector<uint8_t> picture(GpuContext& gpu, const mesh_golden::Stage& stage, uint32_t w, uint32_t h,
                              WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);

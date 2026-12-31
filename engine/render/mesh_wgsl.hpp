@@ -13,9 +13,10 @@ struct MeshIn {
     @location(6) rgba: vec2<u32>,
     @location(7) scale: f32,
     @location(8) flags: u32,
+    @location(12) z: f32,
 };
 struct MeshOut {
-    @builtin(position) pos: vec4<f32>,
+    @invariant @builtin(position) pos: vec4<f32>,
     @location(0) local: vec2<f32>,
     @location(1) edge: vec2<f32>,
     @location(2) @interpolate(flat) flags: u32,
@@ -32,6 +33,7 @@ fn mesh_place(in: MeshIn) -> MeshOut {
     o.local = in.at + vec2<f32>(in.out) / 4096.0 * (reach / in.scale);
     o.edge = vec2<f32>(select(-in.edge.x * in.scale, reach, outer), thick);
     o.pos = shape_position(in.place, in.scale, o.local);
+    o.pos.z = in.z;
     o.flags = in.flags;
     o.rgba = in.rgba;
     o.axis = in.axis;

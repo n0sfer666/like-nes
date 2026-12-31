@@ -26,9 +26,9 @@ WGPUBlendState blend_over() {
     return {over, over};
 }
 
-WGPURenderPipeline make_shape_pipeline(WGPUDevice device, WGPUTextureFormat target, const ShapeProgram& program) {
+WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& target, const ShapeProgram& program) {
     const ShapeStages& stages = program.stages;
-    const bool effect = stages.aux != nullptr;
+    const bool effect = stages.aux != nullptr, middle = stages.layer == ShapeLayer::Middle;
     const WGPUBindGroupLayout groups[3] = {program.texture, program.own, stages.aux};
     WGPUPipelineLayoutDescriptor pld = {};
     pld.bindGroupLayoutCount = effect ? 3 : 2;
@@ -36,8 +36,8 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, WGPUTextureFormat targ
     WGPUPipelineLayout layout = wgpuDeviceCreatePipelineLayout(device, &pld);
 
     WGPUColorTargetState color = {};
-    color.format = target;
-    color.blend = &stages.blend;
+    color.format = target.color;
+    color.blend = middle ? nullptr : &stages.blend;
     color.writeMask = WGPUColorWriteMask_All;
     WGPUFragmentState fragment = {};
     fragment.module = stages.module;
@@ -56,6 +56,7 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, WGPUTextureFormat targ
     last.attributeCount = std::size(extra);
     last.attributes = extra;
 
+    const WGPUDepthStencilState depth = depth_state(target, middle ? DepthUse::Write : DepthUse::Test);
     WGPURenderPipelineDescriptor rp = {};
     rp.layout = layout;
     rp.vertex.module = stages.module;
@@ -67,17 +68,19 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, WGPUTextureFormat targ
     rp.multisample.count = 1;
     rp.multisample.mask = 0xFFFFFFFF;
     rp.fragment = &fragment;
+    rp.depthStencil = target.deep() ? &depth : nullptr;
     WGPURenderPipeline pipeline = wgpuDeviceCreateRenderPipeline(device, &rp);
     wgpuPipelineLayoutRelease(layout);
     return pipeline;
 }
 
-WGPURenderPipeline make_plain_shapes(WGPUDevice device, WGPUTextureFormat target, const PlainShapes& plain) {
+WGPURenderPipeline make_plain_shapes(WGPUDevice device, const PassFormat& target, const PlainShapes& plain) {
     ShapeStages stages;
-    stages.module = make_shader(device, (shape_source(target) + plain.source).c_str());
+    stages.module = make_shader(device, (shape_source(target.color) + plain.source).c_str());
     stages.vertex = plain.vertex;
     stages.fragment = plain.fragment;
     stages.blend = blend_over();
+    stages.layer = plain.layer;
     WGPURenderPipeline pipeline = plain.make(device, target, stages, plain.texture, plain.own);
     wgpuShaderModuleRelease(stages.module);
     return pipeline;

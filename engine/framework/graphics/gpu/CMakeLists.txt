@@ -70,7 +70,8 @@ reproducible_rpath(framework_mesh_golden)
 target_compile_definitions(framework_mesh_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
 
 add_executable(framework_shape_effect_golden
-  shape_effect_golden_main.cpp shape_effect_golden_sheet.cpp shape_effect_golden_paint.cpp
+  shape_effect_golden_main.cpp shape_effect_golden_library.cpp shape_effect_golden_sheet.cpp
+  shape_effect_golden_paint.cpp
   shape_effect_golden_refuse.cpp shape_effect_golden_load.cpp shape_effect_golden_recipes.cpp mesh_golden_bake.cpp
   mesh_golden_scene.cpp field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
 target_link_libraries(framework_shape_effect_golden PRIVATE
@@ -80,6 +81,17 @@ target_include_directories(framework_shape_effect_golden PRIVATE
 target_copy_webgpu_binaries(framework_shape_effect_golden)
 reproducible_rpath(framework_shape_effect_golden)
 target_compile_definitions(framework_shape_effect_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
+
+add_executable(framework_middle_golden
+  middle_golden_main.cpp middle_golden_scene.cpp middle_golden_refuse.cpp shape_effect_golden_library.cpp
+  mesh_golden_bake.cpp mesh_golden_scene.cpp field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp
+  golden_target.cpp)
+target_link_libraries(framework_middle_golden PRIVATE
+  framework_graphics_gpu framework_graphics_import material_bake webgpu)
+target_include_directories(framework_middle_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_middle_golden)
+reproducible_rpath(framework_middle_golden)
 
 add_executable(framework_shape_feed_test framework_shape_feed_test.cpp)
 target_link_libraries(framework_shape_feed_test PRIVATE framework_graphics_gpu)

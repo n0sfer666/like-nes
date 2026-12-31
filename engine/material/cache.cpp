@@ -13,7 +13,7 @@ constexpr const char* FALLBACK_ENTRY = "fs_fallback";
 
 }
 
-bool Cache::srgb() const { return render::srgb_format(target_); }
+bool Cache::srgb() const { return render::srgb_format(target_.color); }
 
 bool Cache::init(const CacheDesc& d) {
     if (!d.device || !d.table) return false;

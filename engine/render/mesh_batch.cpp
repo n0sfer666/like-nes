@@ -11,6 +11,7 @@ namespace {
 
 bool part_valid(const MeshPart& p, std::span<const MeshVertex> vertices, std::span<const uint16_t> indices) {
     if (p.index_count == 0 || p.index_count % 3 != 0) return false;
+    if (p.rim_index_count > p.index_count || p.rim_index_count % 3 != 0) return false;
     if (p.first_vertex > vertices.size() || p.vertex_count > vertices.size() - p.first_vertex) return false;
     if (p.first_index > indices.size() || p.index_count > indices.size() - p.first_index) return false;
     return std::ranges::all_of(indices.subspan(p.first_index, p.index_count),
@@ -26,9 +27,11 @@ bool fits(WGPUDevice device, uint64_t bytes) {
 
 MeshRenderer::~MeshRenderer() { shutdown(); }
 
-bool MeshRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity) {
+bool MeshRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity,
+                        float least_middle) {
     shutdown();
     if (device == nullptr || queue == nullptr || capacity == 0) return false;
+    if (!MeshMiddles::fits(target, capacity, least_middle)) return false;
     device_ = device;
     queue_ = queue;
     ordered_.resize(capacity);
@@ -39,6 +42,8 @@ bool MeshRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat ta
     group_ = make_group(device, layout_, {&own, 1});
     pipeline_ = make_plain_mesh_pipeline(device, target, frame_.texture_layout(), layout_);
     ++pipelines_;
+    if (!middles_.init(device, queue, target, frame_.texture_layout(), layout_, capacity, least_middle)) return false;
+    if (target.deep()) ++pipelines_;
     return group_ && pipeline_;
 }
 
@@ -65,6 +70,7 @@ bool MeshRenderer::load(std::span<const MeshVertex> vertices, std::span<const ui
     indices_ = order;
     parts_.assign(parts.begin(), parts.end());
     for (const MeshPart& p : parts) boxes_.push_back(box_of(vertices.subspan(p.first_vertex, p.vertex_count)));
+    middles_.load(vertices, indices, parts);
     return true;
 }
 
@@ -72,6 +78,7 @@ bool MeshRenderer::upload(const MeshList& meshes, const DrawList& draws, const Q
                           uint32_t screen_w, uint32_t screen_h) {
     uploaded_ = untextured_ = missing_ = 0;
     effects_.clear();
+    middles_.clear();
     if (pipeline_ == nullptr || !draws.built() || screen_w == 0 || screen_h == 0) return false;
     uint32_t taken = 0;
     if (!in_draw_order(draws, DrawKind::Meshes, meshes.instances(), std::span(ordered_), taken)) return false;
@@ -81,6 +88,9 @@ bool MeshRenderer::upload(const MeshList& meshes, const DrawList& draws, const Q
     missing_ = static_cast<uint32_t>(std::count_if(ordered_.begin(), ordered_.begin() + taken,
                                                    [&](const MeshInstance& m) { return m.mesh >= parts_.size(); }));
     frame_.resize(screen_w, screen_h);
+    width_ = static_cast<float>(screen_w);
+    height_ = static_cast<float>(screen_h);
+    middles_.collect(std::span(ordered_).first(taken), draws);
     wgpuQueueWriteBuffer(queue_, instances_, 0, ordered_.data(), std::size_t{taken} * sizeof(MeshInstance));
     const std::span<ShapeEffect> effects = effects_.collected();
     for (uint32_t i = 0; i < effects.size(); ++i)
@@ -90,23 +100,36 @@ bool MeshRenderer::upload(const MeshList& meshes, const DrawList& draws, const Q
     return true;
 }
 
+void MeshRenderer::bind(WGPURenderPassEncoder pass, WGPUBindGroup texture) const {
+    wgpuRenderPassEncoderSetVertexBuffer(pass, 0, vertices_, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderSetIndexBuffer(pass, indices_, WGPUIndexFormat_Uint16, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderSetBindGroup(pass, 0, texture, 0, nullptr);
+    wgpuRenderPassEncoderSetBindGroup(pass, 1, group_, 0, nullptr);
+}
+
+uint32_t MeshRenderer::draw_middles(WGPURenderPassEncoder pass, uint32_t first, uint32_t end) const {
+    if (middles_.count() == 0 || first >= end) return 0;
+    bind(pass, frame_.blank());
+    return middles_.draw(pass, parts_, first, end);
+}
+
 uint32_t MeshRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const {
     if (parts_.empty() || run.count == 0 || run.first > uploaded_ || run.count > uploaded_ - run.first) return 0;
     if (run.material == NO_MATERIAL) wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
     else if (!effects_.bind(pass, DrawKind::Meshes, 2, textures, run)) return 0;
-    wgpuRenderPassEncoderSetVertexBuffer(pass, 0, vertices_, 0, WGPU_WHOLE_SIZE);
+    bind(pass, frame_.texture_group(textures, run.texture));
     wgpuRenderPassEncoderSetVertexBuffer(pass, 1, instances_, 0, uint64_t{uploaded_} * sizeof(MeshInstance));
-    wgpuRenderPassEncoderSetIndexBuffer(pass, indices_, WGPUIndexFormat_Uint16, 0, WGPU_WHOLE_SIZE);
-    wgpuRenderPassEncoderSetBindGroup(pass, 0, frame_.texture_group(textures, run.texture), 0, nullptr);
-    wgpuRenderPassEncoderSetBindGroup(pass, 1, group_, 0, nullptr);
     uint32_t draws = 0;
     const uint32_t end = run.first + run.count;
     for (uint32_t at = run.first; at < end;) {
         const uint32_t first = at, mesh = ordered_[at].mesh;
-        while (at < end && ordered_[at].mesh == mesh) ++at;
+        const bool split = middles_.split(first);
+        while (at < end && ordered_[at].mesh == mesh && middles_.split(at) == split) ++at;
         if (mesh >= parts_.size()) continue;
         const MeshPart& p = parts_[mesh];
-        wgpuRenderPassEncoderDrawIndexed(pass, p.index_count, at - first, p.first_index,
+        const uint32_t corners = split ? p.rim_index_count : p.index_count;
+        if (corners == 0) continue;
+        wgpuRenderPassEncoderDrawIndexed(pass, corners, at - first, p.first_index,
                                          static_cast<int32_t>(p.first_vertex), first);
         ++draws;
     }
@@ -136,6 +159,7 @@ void MeshRenderer::shutdown() {
     if (pipeline_) wgpuRenderPipelineRelease(pipeline_);
     if (layout_) wgpuBindGroupLayoutRelease(layout_);
     effects_.shutdown();
+    middles_.shutdown();
     frame_.shutdown();
     group_ = nullptr;
     instances_ = nullptr;
@@ -144,6 +168,7 @@ void MeshRenderer::shutdown() {
     device_ = nullptr;
     queue_ = nullptr;
     ordered_.clear();
+    width_ = height_ = 0;
     untextured_ = missing_ = pipelines_ = 0;
 }
 

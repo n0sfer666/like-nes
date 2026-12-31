@@ -18,6 +18,7 @@ static_assert(sizeof(MeshVertex) == 20);
 struct MeshPart {
     uint32_t first_vertex = 0, vertex_count = 0;
     uint32_t first_index = 0, index_count = 0;
+    uint32_t rim_index_count = 0;
 };
 
 struct MeshInstance {
@@ -28,7 +29,8 @@ struct MeshInstance {
     float scale = 1;
     uint32_t flags = 0;
     uint32_t mesh = NO_MESH;
+    float z = 0;
 };
-static_assert(sizeof(MeshInstance) == 68);
+static_assert(sizeof(MeshInstance) == 72);
 
 } // namespace render

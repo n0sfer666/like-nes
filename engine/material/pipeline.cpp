@@ -68,7 +68,7 @@ WGPUShaderModule make_module(WGPUDevice device, const char* wgsl) {
 
 WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
                                  WGPUShaderModule module, const char* entry, uint8_t blend,
-                                 WGPUTextureFormat target) {
+                                 const render::PassFormat& target) {
     const std::array<WGPUVertexAttribute, 5> quad = render::quad_attributes();
     WGPUVertexAttribute params[2] = {};
     params[0].format = WGPUVertexFormat_Float32x4; params[0].offset = 0;  params[0].shaderLocation = 5;
@@ -83,10 +83,11 @@ WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
 
     const WGPUBlendState bs = blend_state(blend);
     WGPUColorTargetState ct = {};
-    ct.format = target; ct.blend = &bs; ct.writeMask = WGPUColorWriteMask_All;
+    ct.format = target.color; ct.blend = &bs; ct.writeMask = WGPUColorWriteMask_All;
     WGPUFragmentState fs = {};
     fs.module = module; fs.entryPoint = entry; fs.targetCount = 1; fs.targets = &ct;
 
+    const WGPUDepthStencilState depth = render::depth_state(target, render::DepthUse::Test);
     WGPURenderPipelineDescriptor rp = {};
     rp.layout = layout;
     rp.vertex.module = module; rp.vertex.entryPoint = "quad_vertex";
@@ -95,6 +96,7 @@ WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
     rp.primitive.cullMode = WGPUCullMode_None;
     rp.multisample.count = 1; rp.multisample.mask = 0xFFFFFFFF;
     rp.fragment = &fs;
+    rp.depthStencil = target.deep() ? &depth : nullptr;
     return wgpuDeviceCreateRenderPipeline(device, &rp);
 }
 

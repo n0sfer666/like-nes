@@ -29,6 +29,7 @@ set(LIKE_NES_SDK_HEADERS
   render/surface_frame.hpp render/quad_batch.hpp render/quad_types.hpp render/material_set.hpp
   render/draw_list.hpp render/draw_runs.hpp render/field_batch.hpp render/field_list.hpp
   render/field_make.hpp render/field_shape.hpp render/field_types.hpp render/mesh_batch.hpp render/mesh_list.hpp
+  render/pass_format.hpp render/mesh_middles.hpp
   render/mesh_types.hpp render/shape_effects.hpp render/shape_effect_types.hpp render/shape_frame.hpp
   render/shape_material.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp

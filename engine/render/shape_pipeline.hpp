@@ -4,7 +4,11 @@
 #include <span>
 #include <string>
 
+#include "pass_format.hpp"
+
 namespace render {
+
+enum class ShapeLayer { Blended, Middle };
 
 struct ShapeStages {
     WGPUShaderModule module = nullptr;
@@ -12,6 +16,7 @@ struct ShapeStages {
     const char* fragment = "";
     WGPUBlendState blend = {};
     WGPUBindGroupLayout aux = nullptr;
+    ShapeLayer layer = ShapeLayer::Blended;
 };
 
 struct ShapeProgram {
@@ -23,7 +28,7 @@ struct ShapeProgram {
 
 std::string shape_source(WGPUTextureFormat target);
 WGPUBlendState blend_over();
-WGPURenderPipeline make_shape_pipeline(WGPUDevice device, WGPUTextureFormat target, const ShapeProgram& program);
+WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& target, const ShapeProgram& program);
 
 struct PlainShapes {
     std::string source;
@@ -31,10 +36,11 @@ struct PlainShapes {
     const char* fragment = "";
     WGPUBindGroupLayout texture = nullptr;
     WGPUBindGroupLayout own = nullptr;
-    WGPURenderPipeline (*make)(WGPUDevice, WGPUTextureFormat, const ShapeStages&, WGPUBindGroupLayout,
+    WGPURenderPipeline (*make)(WGPUDevice, const PassFormat&, const ShapeStages&, WGPUBindGroupLayout,
                                WGPUBindGroupLayout) = nullptr;
+    ShapeLayer layer = ShapeLayer::Blended;
 };
 
-WGPURenderPipeline make_plain_shapes(WGPUDevice device, WGPUTextureFormat target, const PlainShapes& plain);
+WGPURenderPipeline make_plain_shapes(WGPUDevice device, const PassFormat& target, const PlainShapes& plain);
 
 } // namespace render

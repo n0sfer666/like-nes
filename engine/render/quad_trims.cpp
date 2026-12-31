@@ -11,7 +11,7 @@ QuadTrims::~QuadTrims() {
     if (layout_) wgpuBindGroupLayoutRelease(layout_);
 }
 
-bool QuadTrims::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, WGPUBindGroupLayout texture,
+bool QuadTrims::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, WGPUBindGroupLayout texture,
                      uint32_t capacity, std::span<const QuadTrim> trims) {
     ahead_.assign(std::size_t{capacity} + 1, {});
     textures_.reserve(trims.size());

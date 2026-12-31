@@ -78,7 +78,7 @@ bool quad_target_srgb(WGPUTextureFormat target) {
     return srgb_format(target);
 }
 
-WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat target,
+WGPURenderPipeline make_quad_pipeline(WGPUDevice device, const PassFormat& target,
                                       WGPUBindGroupLayout layout, WGPUBindGroupLayout trims) {
     WGPUPipelineLayoutDescriptor pld = {};
     const WGPUBindGroupLayout groups[2] = {layout, trims};
@@ -101,11 +101,12 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     blend.alpha.srcFactor = WGPUBlendFactor_One;
     blend.alpha.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
     WGPUColorTargetState ct = {};
-    ct.format = target; ct.blend = &blend; ct.writeMask = WGPUColorWriteMask_All;
+    ct.format = target.color; ct.blend = &blend; ct.writeMask = WGPUColorWriteMask_All;
     WGPUFragmentState fs = {};
-    fs.module = sm; fs.entryPoint = quad_target_srgb(target) ? "fs_srgb" : "fs_unorm";
+    fs.module = sm; fs.entryPoint = quad_target_srgb(target.color) ? "fs_srgb" : "fs_unorm";
     fs.targetCount = 1; fs.targets = &ct;
 
+    const WGPUDepthStencilState depth = depth_state(target, DepthUse::Test);
     WGPURenderPipelineDescriptor rp = {};
     rp.layout = pl;
     rp.vertex.module = sm; rp.vertex.entryPoint = "vs";
@@ -114,6 +115,7 @@ WGPURenderPipeline make_quad_pipeline(WGPUDevice device, WGPUTextureFormat targe
     rp.primitive.cullMode = WGPUCullMode_None;
     rp.multisample.count = 1; rp.multisample.mask = 0xFFFFFFFF;
     rp.fragment = &fs;
+    rp.depthStencil = target.deep() ? &depth : nullptr;
     WGPURenderPipeline pipe = wgpuDeviceCreateRenderPipeline(device, &rp);
 
     wgpuShaderModuleRelease(sm);

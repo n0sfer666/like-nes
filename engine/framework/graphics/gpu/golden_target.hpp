@@ -17,8 +17,7 @@ namespace golden_target {
 using Paint = std::function<void(WGPURenderPassEncoder)>;
 
 std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uint32_t h,
-                            const uint8_t clear[4],
-                            WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);
+                            const uint8_t clear[4], const render::PassFormat& target = {});
 
 std::vector<uint8_t> render(GpuContext& gpu, const render::QuadRenderer& qr,
                             std::span<const render::QuadRun> runs, uint32_t w, uint32_t h,

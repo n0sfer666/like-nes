@@ -18,7 +18,8 @@ double clear_channel(uint8_t c, bool srgb) {
 } // namespace
 
 std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uint32_t h,
-                            const uint8_t clear[4], WGPUTextureFormat format) {
+                            const uint8_t clear[4], const render::PassFormat& target) {
+    const WGPUTextureFormat format = target.color;
     const bool srgb = format == WGPUTextureFormat_RGBA8UnormSrgb;
     WGPUTextureDescriptor td = {};
     td.dimension = WGPUTextureDimension_2D;
@@ -40,6 +41,20 @@ std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uin
     WGPURenderPassDescriptor pd = {};
     pd.colorAttachmentCount = 1;
     pd.colorAttachments = &att;
+    WGPUTexture deep = nullptr;
+    WGPUTextureView deep_view = nullptr;
+    WGPURenderPassDepthStencilAttachment depth = {};
+    if (target.deep()) {
+        td.format = target.depth;
+        td.usage = WGPUTextureUsage_RenderAttachment;
+        deep = wgpuDeviceCreateTexture(gpu.device, &td);
+        deep_view = wgpuTextureCreateView(deep, nullptr);
+        depth.view = deep_view;
+        depth.depthLoadOp = WGPULoadOp_Clear;
+        depth.depthStoreOp = WGPUStoreOp_Discard;
+        depth.depthClearValue = 1;
+        pd.depthStencilAttachment = &depth;
+    }
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &pd);
     paint(pass);
     wgpuRenderPassEncoderEnd(pass);
@@ -50,6 +65,8 @@ std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uin
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(enc);
     std::vector<uint8_t> px = capture::readback_rgba(gpu.device, gpu.queue, tex, w, h);
+    if (deep_view) wgpuTextureViewRelease(deep_view);
+    if (deep) wgpuTextureRelease(deep);
     wgpuTextureViewRelease(view);
     wgpuTextureRelease(tex);
     return px;
