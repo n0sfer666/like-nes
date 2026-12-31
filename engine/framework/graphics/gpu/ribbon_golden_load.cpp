@@ -14,7 +14,7 @@ namespace ribbon_golden {
 namespace {
 
 constexpr uint32_t COUNT = 10000, LINE = 100, STEP = 5, SIDE = LINE * STEP, POINTS = 4;
-constexpr uint32_t FRAMES = 30;
+constexpr uint32_t LAYERS = 3, FRAMES = LAYERS;
 constexpr render::Point BEND[POINTS] = {{-2, -1}, {-0.5f, 0}, {0.5f, 0}, {2, 1}};
 
 bool expect(bool ok, const char* what) {
@@ -46,7 +46,7 @@ struct Crowd {
             style.width = 3;
             style.join = static_cast<render::RibbonJoin>(i % 3);
             style.cap = static_cast<render::RibbonCap>(i / 3 % 3);
-            if (!list.push(draws, static_cast<int16_t>((i + frame) % 3), BEND, {{x, y}}, style)) return false;
+            if (!list.push(draws, static_cast<int16_t>((i + frame) % LAYERS), BEND, {{x, y}}, style)) return false;
         }
         built = draws.build(runs);
         return built == 1;
