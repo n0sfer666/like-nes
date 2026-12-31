@@ -29,6 +29,7 @@ struct MaterialSpec {
     std::string name;
     std::string shader;
     Blend blend = Blend::Alpha;
+    bool shapes = false;
     int base = -1;
     std::vector<ParamSpec> params;
     std::vector<TexSpec> textures;

@@ -6,7 +6,6 @@
 #include "mesh_types.hpp"
 #include "mesh_wgsl.hpp"
 #include "shape_gpu.hpp"
-#include "shape_pipeline.hpp"
 
 namespace render {
 
@@ -22,7 +21,7 @@ WGPUBindGroupLayout make_mesh_layout(WGPUDevice device) {
     return wgpuDeviceCreateBindGroupLayout(device, &d);
 }
 
-WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat target,
+WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat target, const ShapeStages& stages,
                                       WGPUBindGroupLayout texture, WGPUBindGroupLayout mesh) {
     const WGPUVertexAttribute corner[] = {{WGPUVertexFormat_Float32x2, offsetof(MeshVertex, x), 0},
                                           {WGPUVertexFormat_Float32x2, offsetof(MeshVertex, depth), 1},
@@ -42,9 +41,13 @@ WGPURenderPipeline make_mesh_pipeline(WGPUDevice device, WGPUTextureFormat targe
     buffers[1].stepMode = WGPUVertexStepMode_Instance;
     buffers[1].attributeCount = std::size(copy);
     buffers[1].attributes = copy;
-    const WGPUBindGroupLayout groups[2] = {texture, mesh};
-    return make_shape_pipeline(device, target,
-                               {shape_source(target) + MESH_WGSL, "mesh_vertex", "mesh_fragment", groups, buffers});
+    return make_shape_pipeline(device, target, {stages, texture, mesh, buffers});
+}
+
+WGPURenderPipeline make_plain_mesh_pipeline(WGPUDevice device, WGPUTextureFormat target,
+                                           WGPUBindGroupLayout texture, WGPUBindGroupLayout mesh) {
+    return make_plain_shapes(device, target,
+                             {MESH_WGSL, "mesh_vertex", "mesh_fragment", texture, mesh, make_mesh_pipeline});
 }
 
 } // namespace render

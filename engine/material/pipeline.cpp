@@ -7,9 +7,9 @@
 #include "quad_types.hpp"
 
 namespace mat::detail {
-namespace {
 
-void set_blend(uint8_t blend, WGPUBlendState& out) {
+WGPUBlendState blend_state(uint8_t blend) {
+    WGPUBlendState out = {};
     out.color.operation = WGPUBlendOperation_Add;
     out.alpha.operation = WGPUBlendOperation_Add;
     out.alpha.srcFactor = WGPUBlendFactor_One;
@@ -31,9 +31,8 @@ void set_blend(uint8_t blend, WGPUBlendState& out) {
             out.alpha.dstFactor = WGPUBlendFactor_Zero;
             break;
     }
+    return out;
 }
-
-} // namespace
 
 WGPUBindGroupLayout make_aux_layout(WGPUDevice device) {
     WGPUBindGroupLayoutEntry e = {};
@@ -82,8 +81,7 @@ WGPURenderPipeline make_pipeline(WGPUDevice device, WGPUPipelineLayout layout,
     vbl[1].arrayStride = sizeof(render::QuadParams); vbl[1].stepMode = WGPUVertexStepMode_Instance;
     vbl[1].attributeCount = 2; vbl[1].attributes = params;
 
-    WGPUBlendState bs = {};
-    set_blend(blend, bs);
+    const WGPUBlendState bs = blend_state(blend);
     WGPUColorTargetState ct = {};
     ct.format = target; ct.blend = &bs; ct.writeMask = WGPUColorWriteMask_All;
     WGPUFragmentState fs = {};

@@ -9,6 +9,7 @@
 #include "hash.hpp"
 #include "pipeline.hpp"
 #include "quad_gpu.hpp"
+#include "shape_set.hpp"
 #include "validate_device.hpp"
 #include "wgpu_error.hpp"
 
@@ -64,6 +65,12 @@ void validate_target(WGPUDevice dev, const std::string& file, const char* wgsl, 
         if (err.empty()) ++r.pipelines;
         else r.diags.push_back(detail::locate(parse_wgpu_error(file, err), composed));
         if (p) wgpuRenderPipelineRelease(p);
+    }
+    ShapeSet shapes;
+    if (r.diags.empty()) {
+        shapes.build(dev, target, shape_requests(table), wgsl, file);
+        r.pipelines += shapes.created();
+        r.diags.insert(r.diags.end(), shapes.diags().begin(), shapes.diags().end());
     }
     wgpuPipelineLayoutRelease(layout);
     wgpuBindGroupLayoutRelease(aux);

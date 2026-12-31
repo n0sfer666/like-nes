@@ -70,7 +70,7 @@ uint32_t DrawList::build(std::span<DrawRun> out) {
         QuadRun next = item.range;
         if (item.kind != DrawKind::Quads) {
             uint32_t& placed = ordered[static_cast<uint32_t>(item.kind)];
-            next.first = placed;
+            next.first = next.params = placed;
             placed += next.count;
         }
         const DrawBreak cause = runs == 0 ? DrawBreak::First : between(out[runs - 1], item, next);

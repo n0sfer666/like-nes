@@ -33,4 +33,9 @@ QuadParams MaterialSet::defaults(uint32_t material) const {
     return out;
 }
 
+bool MaterialSet::shapes(uint32_t material) const {
+    const std::optional<uint32_t> row = row_of(material);
+    return row && rows_->table.shapes(*row);
+}
+
 } // namespace render

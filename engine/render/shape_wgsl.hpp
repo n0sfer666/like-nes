@@ -3,57 +3,65 @@
 namespace render {
 
 inline constexpr const char* SHAPE_SCREEN_WGSL = R"(
-struct Screen { size: vec2<f32>, pad: vec2<f32> };
-@group(0) @binding(1) var atlas: texture_2d<f32>;
-@group(1) @binding(0) var<uniform> screen: Screen;
+struct ShapeScreen { size: vec2<f32>, pad: vec2<f32> };
+@group(0) @binding(1) var shape_atlas: texture_2d<f32>;
+@group(1) @binding(0) var<uniform> shape_screen: ShapeScreen;
 
 fn shape_position(place: vec4<f32>, scale: f32, local: vec2<f32>) -> vec4<f32> {
     let arm = local * scale;
     let dir = place.zw;
     let p = place.xy + vec2<f32>(dir.x * arm.x - dir.y * arm.y, dir.y * arm.x + dir.x * arm.y);
-    return vec4<f32>(p.x / screen.size.x * 2.0 - 1.0, 1.0 - p.y / screen.size.y * 2.0, 0.0, 1.0);
+    return vec4<f32>(p.x / shape_screen.size.x * 2.0 - 1.0, 1.0 - p.y / shape_screen.size.y * 2.0, 0.0, 1.0);
 }
 )";
 
 inline constexpr const char* SHAPE_PAINT_WGSL = R"(
-struct Paint { flags: u32, rgba: vec2<u32>, axis: vec4<f32>, texels: vec4<f32> };
+struct ShapePaint { flags: u32, rgba: vec2<u32>, axis: vec4<f32>, texels: vec4<f32> };
 
 fn shape_soft(flags: u32) -> bool { return (flags & 4u) != 0u; }
 
-fn coverage(d: f32, soft: bool) -> f32 {
+fn shape_coverage(d: f32, soft: bool) -> f32 {
     return select(select(0.0, 1.0, d < 0.0), clamp(0.5 - d, 0.0, 1.0), soft);
 }
 
-fn straight_paint(rgba: u32) -> vec4<f32> {
+fn shape_straight(rgba: u32) -> vec4<f32> {
     let c = quad_tint(rgba);
     return vec4<f32>(to_linear(c.rgb) * c.a, c.a);
 }
 
-fn texture_paint(p: Paint, local: vec2<f32>) -> vec4<f32> {
-    let at = p.texels.xy + (local - p.axis.xy) / p.axis.zw * p.texels.zw;
-    let last = vec2<i32>(textureDimensions(atlas)) - vec2<i32>(1, 1);
-    let texel = min(vec2<i32>(quad_cell_texel(p.texels, at)), last);
-    let c = textureLoad(atlas, texel, 0);
-    let tint = quad_tint(p.rgba.x);
-    return vec4<f32>(quad_decode(c.rgb) * to_linear(tint.rgb), c.a) * tint.a;
+fn shape_texel(p: ShapePaint, local: vec2<f32>) -> vec2<f32> {
+    return p.texels.xy + (local - p.axis.xy) / p.axis.zw * p.texels.zw;
 }
 
-fn fill_paint(p: Paint, local: vec2<f32>) -> vec4<f32> {
+fn shape_load(cell: vec4<f32>, at: vec2<f32>) -> vec4<f32> {
+    let last = vec2<i32>(textureDimensions(shape_atlas)) - vec2<i32>(1, 1);
+    let texel = min(vec2<i32>(quad_cell_texel(cell, at)), last);
+    let c = textureLoad(shape_atlas, texel, 0);
+    return vec4<f32>(quad_decode(c.rgb), c.a);
+}
+
+fn shape_texture(p: ShapePaint, local: vec2<f32>) -> vec4<f32> {
+    let c = shape_load(p.texels, shape_texel(p, local));
+    let tint = quad_tint(p.rgba.x);
+    return vec4<f32>(c.rgb * to_linear(tint.rgb), c.a) * tint.a;
+}
+
+fn shape_fill(p: ShapePaint, local: vec2<f32>) -> vec4<f32> {
     switch (p.flags & 3u) {
-        case 1u: { return straight_paint(p.rgba.x); }
+        case 1u: { return shape_straight(p.rgba.x); }
         case 2u: {
             let along = p.axis.zw - p.axis.xy;
             let t = clamp(dot(local - p.axis.xy, along) / dot(along, along), 0.0, 1.0);
-            return mix(straight_paint(p.rgba.x), straight_paint(p.rgba.y), t);
+            return mix(shape_straight(p.rgba.x), shape_straight(p.rgba.y), t);
         }
-        case 3u: { return texture_paint(p, local); }
+        case 3u: { return shape_texture(p, local); }
         default: { return vec4<f32>(0.0); }
     }
 }
 )";
 
 inline constexpr const char* SHAPE_GRAIN_WGSL = R"(
-fn grain(at: vec2<f32>) -> f32 {
+fn shape_noise(at: vec2<f32>) -> f32 {
     let p = vec2<u32>(at);
     let x = p.x ^ p.y;
     var order = 0u;
@@ -72,7 +80,7 @@ fn shape_grain(c: vec4<f32>, noise: f32) -> vec4<f32> {
 
 fn shape_result(c: vec4<f32>, flags: u32, at: vec2<f32>) -> vec4<f32> {
     if ((flags & 3u) != 2u) { return quad_result(c); }
-    return shape_grain(c, grain(at) / 255.0);
+    return shape_grain(c, shape_noise(at) / 255.0);
 }
 )";
 

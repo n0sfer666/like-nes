@@ -84,6 +84,24 @@ def check_broken_effect(source, out):
     shader.write_bytes(original)
 
 
+def check_shapes(source, out):
+    materials = source / "materials"
+    shader = (materials / "game.wgsl").read_bytes()
+    (materials / "game.wgsl").write_bytes(shader + b"\nfn mesh_place() {}\n")
+    build(out)
+    marked = edit(materials / "game.mat", b"| fs_scanlines | alpha", b"| fs_scanlines | alpha | shapes")
+    output = build(out, accepted=1)
+    if not re.search(r"game\.wgsl:.*error:.*mesh_place", output):
+        raise RuntimeError(f"the refusal does not name mesh_place\n{output}")
+    (materials / "game.wgsl").write_bytes(shader)
+    output = build(out)
+    counted = {int(n) for n in re.findall(r"validated 2 material\(s\) in (\d+) pipeline\(s\)", output)}
+    if counted != {8}:
+        raise RuntimeError(f"two targets of two effects, one marked, make 8 pipelines, not {counted}\n{output}")
+    (materials / "game.mat").write_bytes(marked)
+    print("an effect that breaks shapes alone is refused once marked: ok", flush=True)
+
+
 def check(engine_build, work):
     prefix = work / "sdk"
     install(engine_build, prefix, "sdk")
@@ -99,6 +117,7 @@ def check(engine_build, work):
     expect(out, set(), "installed SDK draws the effects")
     check_rebake(source, out)
     check_broken_effect(source, out)
+    check_shapes(source, out)
     check_cases(prefix, EXAMPLE / "materials", work / "cases")
     print(f"sdk-materials gate: PASS ({SYSTEM[platform.system()]})")
 

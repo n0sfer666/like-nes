@@ -1,6 +1,6 @@
 # Квады бэкенда из отсортированного списка спрайтов слоёв `LNVL`.
 add_library(framework_graphics_gpu STATIC layer_quads.cpp cel_quads.cpp text_quads.cpp quad_place.cpp
-  sprite_draws.cpp shape_place.cpp shape_meshes.cpp)
+  sprite_draws.cpp shape_place.cpp shape_meshes.cpp recipe_book.cpp)
 target_include_directories(framework_graphics_gpu PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(framework_graphics_gpu PUBLIC framework_graphics_tiles render_core)
 
@@ -59,7 +59,7 @@ reproducible_rpath(framework_field_golden)
 target_compile_definitions(framework_field_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
 
 add_executable(framework_mesh_golden
-  mesh_golden_main.cpp mesh_golden_scene.cpp mesh_golden_frame.cpp mesh_golden_load.cpp
+  mesh_golden_main.cpp mesh_golden_bake.cpp mesh_golden_scene.cpp mesh_golden_frame.cpp mesh_golden_load.cpp
   field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
 target_link_libraries(framework_mesh_golden PRIVATE
   framework_graphics_gpu framework_graphics_import framework_alloc_probe_control webgpu)
@@ -68,6 +68,18 @@ target_include_directories(framework_mesh_golden PRIVATE
 target_copy_webgpu_binaries(framework_mesh_golden)
 reproducible_rpath(framework_mesh_golden)
 target_compile_definitions(framework_mesh_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
+
+add_executable(framework_shape_effect_golden
+  shape_effect_golden_main.cpp shape_effect_golden_sheet.cpp shape_effect_golden_paint.cpp
+  shape_effect_golden_refuse.cpp shape_effect_golden_load.cpp shape_effect_golden_recipes.cpp mesh_golden_bake.cpp
+  mesh_golden_scene.cpp field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
+target_link_libraries(framework_shape_effect_golden PRIVATE
+  framework_graphics_gpu framework_graphics_import material_bake framework_alloc_probe_control webgpu)
+target_include_directories(framework_shape_effect_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_shape_effect_golden)
+reproducible_rpath(framework_shape_effect_golden)
+target_compile_definitions(framework_shape_effect_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
 
 add_executable(framework_shape_feed_test framework_shape_feed_test.cpp)
 target_link_libraries(framework_shape_feed_test PRIVATE framework_graphics_gpu)

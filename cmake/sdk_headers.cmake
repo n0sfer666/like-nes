@@ -28,8 +28,9 @@ set(LIKE_NES_SDK_HEADERS
   render/arena.hpp render/gpu.hpp render/render_capture.hpp render/render_sprite.hpp
   render/surface_frame.hpp render/quad_batch.hpp render/quad_types.hpp render/material_set.hpp
   render/draw_list.hpp render/draw_runs.hpp render/field_batch.hpp render/field_list.hpp
-  render/field_make.hpp render/field_types.hpp render/mesh_batch.hpp render/mesh_list.hpp
-  render/mesh_types.hpp render/shape_frame.hpp
+  render/field_make.hpp render/field_shape.hpp render/field_types.hpp render/mesh_batch.hpp render/mesh_list.hpp
+  render/mesh_types.hpp render/shape_effects.hpp render/shape_effect_types.hpp render/shape_frame.hpp
+  render/shape_material.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp
   framework/core/stage.hpp framework/core/text_fields.hpp framework/core/utf8_decode.hpp
   framework/core/credits_format.hpp framework/core/credits_read.hpp framework/core/credits_bake.hpp
@@ -75,6 +76,8 @@ set(LIKE_NES_SDK_HEADERS
   framework/graphics/sprite_flip.hpp framework/graphics/clip_format.hpp
   framework/graphics/clip_read.hpp framework/graphics/clip_bake.hpp
   framework/graphics/shape_format.hpp framework/graphics/shape_read.hpp framework/graphics/shape_bake.hpp
+  framework/graphics/recipe_format.hpp framework/graphics/recipe_read.hpp framework/graphics/recipe_bake.hpp
+  framework/graphics/gpu/recipe_book.hpp
   framework/graphics/clip_debug.hpp framework/graphics/gpu/cel_quads.hpp
   framework/graphics/font_format.hpp framework/graphics/font_read.hpp framework/graphics/font_bake.hpp
   framework/graphics/text_layout.hpp framework/graphics/gpu/text_quads.hpp
@@ -98,7 +101,7 @@ set(LIKE_NES_SDK_STATIC
   framework_save framework_ui framework_music framework_haptic platform_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_scene framework_tune asset_view input_core input_gamepad platform_core render_core
-  render_surface material_core material_gpu material_diag platform_net platform_discovery net_core)
+  render_surface render_shape_gpu material_core material_gpu material_diag platform_net platform_discovery net_core)
 set(LIKE_NES_SDK_INTERFACE engine_core asset_hash framework_replay render_types)
 set(LIKE_NES_SDK_AUDIO_STATIC audio_device)
 set(LIKE_NES_SDK_DESKTOP_STATIC input_native glfw glfw3webgpu
@@ -111,7 +114,7 @@ set(LIKE_NES_SDK_ANDROID_STATIC native_app_glue)
 # То, что видит игра под like-nes::engine; окно и нативный ввод — отдельно, like-nes::window.
 set(LIKE_NES_SDK_ENGINE
   audio_core
-  framework_save framework_ui framework_music engine_core asset_hash asset_view platform_core input_core render_core render_surface material_core material_gpu material_diag
+  framework_save framework_ui framework_music engine_core asset_hash asset_view platform_core input_core render_core render_surface render_shape_gpu material_core material_gpu material_diag
   framework_haptic framework_core framework_input framework_touch framework_physics framework_kinematic framework_tilemap
   framework_graphics framework_graphics_tiles framework_graphics_gpu framework_rollback
   framework_replay framework_scene framework_tune)

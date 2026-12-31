@@ -89,6 +89,10 @@ float merge_reach(std::size_t count, float merge) {
     return reach;
 }
 
+FieldCell exact_cell(const Field& f) {
+    return {f.at.x, f.at.y, f.dir.x, f.dir.y, {f.size[0], f.size[1], f.size[2], f.size[3]}, static_cast<uint32_t>(f.kind), 1};
+}
+
 } // namespace
 
 bool field_valid(const Field& f) {
@@ -112,8 +116,7 @@ bool field_valid(const Field& f) {
 }
 
 FieldCell field_cell(const Field& f, float pixel) {
-    FieldCell c{f.at.x, f.at.y, f.dir.x, f.dir.y, {f.size[0], f.size[1], f.size[2], f.size[3]}, 0, 1};
-    c.kind = static_cast<uint32_t>(f.kind);
+    FieldCell c = exact_cell(f);
     const float least = pixel / 2;
     switch (f.kind) {
         case FieldKind::Circle:
@@ -146,6 +149,13 @@ FieldBounds cells_bounds(std::span<const FieldCell> cells, float merge) {
     }
     grow(all, merge_reach(cells.size(), merge));
     return all;
+}
+
+FieldBounds field_bounds(std::span<const Field> fields, float merge) {
+    FieldCell cells[MAX_SHAPE_FIELDS];
+    if (fields.empty() || fields.size() > MAX_SHAPE_FIELDS) return {};
+    std::ranges::transform(fields, cells, exact_cell);
+    return cells_bounds(std::span(cells).first(fields.size()), merge);
 }
 
 } // namespace render

@@ -5,7 +5,7 @@
 namespace framework::graphics {
 
 inline constexpr uint8_t SHAPE_MAGIC[4] = {'L', 'N', 'S', 'H'};
-inline constexpr uint32_t SHAPE_VERSION = 1;
+inline constexpr uint32_t SHAPE_VERSION = 2;
 inline constexpr uint32_t MAX_SHAPE_VERTICES = 65535;
 inline constexpr uint32_t MAX_SHAPE_INDICES = 1u << 20;
 inline constexpr int16_t SHAPE_OUT_ONE = 4096;
@@ -34,8 +34,9 @@ struct ShapeRow {
     float max_y;
     float min_scale;
     float max_scale;
+    uint32_t recipe;
 };
-static_assert(sizeof(ShapeRow) == 48 && offsetof(ShapeRow, min_x) == 24,
+static_assert(sizeof(ShapeRow) == 52 && offsetof(ShapeRow, recipe) == 48,
               "ShapeRow layout pinned (zero-parse ABI)");
 
 } // namespace framework::graphics

@@ -12,16 +12,19 @@
 namespace mesh_golden {
 
 struct Stage {
-    explicit Stage(uint32_t room)
-        : items(room), keys(room), instances(room), runs(room), cells(8), field_shapes(8), draws(items, keys),
-          meshes(instances), fields(cells, field_shapes) {}
+    explicit Stage(uint32_t room, uint32_t field_room = 8)
+        : items(room), keys(room), instances(room), mesh_params(room), runs(room), cells(field_room),
+          field_shapes(field_room), field_params(field_room), draws(items, keys), meshes(instances, mesh_params),
+          fields(cells, field_shapes, field_params) {}
 
     std::vector<render::DrawItem> items;
     std::vector<uint64_t> keys;
     std::vector<render::MeshInstance> instances;
+    std::vector<render::QuadParams> mesh_params;
     std::vector<render::DrawRun> runs;
     std::vector<render::FieldCell> cells;
     std::vector<render::ShapeInstance> field_shapes;
+    std::vector<render::QuadParams> field_params;
     render::DrawList draws;
     render::MeshList meshes;
     render::FieldList fields;
@@ -36,7 +39,8 @@ struct Stage {
         const auto room = static_cast<uint32_t>(items.size());
         return quads.init(gpu.device, gpu.queue, format, 16) &&
                quads.add_texture(image.data(), field_golden::TEX, field_golden::TEX) &&
-               field_renderer.init(gpu.device, gpu.queue, format, 8, 8) &&
+               field_renderer.init(gpu.device, gpu.queue, format, static_cast<uint32_t>(field_shapes.size()),
+                                   static_cast<uint32_t>(cells.size())) &&
                renderer.init(gpu.device, gpu.queue, format, room) &&
                framework::graphics::load_shapes(renderer, baked.table);
     }

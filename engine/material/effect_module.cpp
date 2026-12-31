@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <utility>
 
 #include "effect_wgsl.hpp"
 #include "quad_wgsl.hpp"
@@ -88,11 +89,12 @@ std::vector<const char*> effect_entries(const Table& table) {
     return out;
 }
 
-EffectModule compose_effects(const char* author, std::span<const char* const> entries, bool srgb) {
+EffectModule compose_module(std::string prologue, const char* author, std::span<const char* const> entries,
+                            std::span<const EntryWrapper> wrappers) {
     EffectModule m;
     std::string text = author;
     if (text.empty() || text.back() != '\n') text += '\n';
-    m.wgsl = effect_prologue(srgb);
+    m.wgsl = std::move(prologue);
     m.prologue_lines = lines(m.wgsl);
     m.author_lines = lines(text);
     m.wgsl += text;
@@ -100,12 +102,20 @@ EffectModule compose_effects(const char* author, std::span<const char* const> en
     for (const char* entry : entries) {
         const std::size_t at = find_entry(code, entry);
         if (at == std::string::npos) continue;
-        m.entry_lines.push_back(lines(code.substr(0, at)) + 1);
-        m.wgsl += "@fragment fn " + wrapped_entry(entry) +
-                  "(in: QuadOut) -> @location(0) vec4<f32> { return quad_result(" + entry +
-                  "(quad_sprite(in))); }\n";
+        for (const EntryWrapper wrapper : wrappers) {
+            m.entry_lines.push_back(lines(code.substr(0, at)) + 1);
+            m.wgsl += wrapper(entry) + '\n';
+        }
     }
     return m;
+}
+
+EffectModule compose_effects(const char* author, std::span<const char* const> entries, bool srgb) {
+    const EntryWrapper quad[] = {[](const std::string& entry) {
+        return "@fragment fn " + wrapped_entry(entry.c_str()) +
+               "(in: QuadOut) -> @location(0) vec4<f32> { return quad_result(" + entry + "(quad_sprite(in))); }";
+    }};
+    return compose_module(effect_prologue(srgb), author, entries, quad);
 }
 
 ShaderDiag locate(ShaderDiag diag, const EffectModule& module) {

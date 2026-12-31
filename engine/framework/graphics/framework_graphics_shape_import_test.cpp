@@ -13,7 +13,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0x5ce0a732bf5bbd98;
+constexpr uint64_t GOLDEN = 0x042fad84d2a668d1;
 
 int failures = 0;
 int cases = 0;
@@ -42,7 +42,8 @@ std::string book() {
 
 bool bake(const std::string& text, std::vector<ShapeSrc>& out, std::string& error) {
     out.clear();
-    return import_shapes("art/a.shape", text, out, error);
+    std::vector<RecipeSrc> recipes;
+    return import_shapes("art/a.shape", text, out, recipes, error);
 }
 
 double area(const ShapeSrc& s) {

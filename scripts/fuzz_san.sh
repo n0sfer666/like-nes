@@ -24,7 +24,7 @@ xargs -P "$JOBS" -I{} sh -c '"$1" "$2" >"$3/seed-$2" 2>&1' _ "$BIN" {} "$LOGS" <
 rc=$?
 passed=0
 for seed in $SEEDS; do
-    if grep "\[fuzz\] PASS targets=24 seeds=1 " "$LOGS/seed-$seed"; then
+    if grep "\[fuzz\] PASS targets=25 seeds=1 " "$LOGS/seed-$seed"; then
         passed=$((passed + 1))
     else
         echo "fuzz-san: зерно $seed"

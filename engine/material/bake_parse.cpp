@@ -23,6 +23,15 @@ bool parse_blend(const std::string& s, Blend& out) {
     return false;
 }
 
+bool parse_shapes(const std::vector<std::string>& f, MaterialSpec& m, BakeError& err, int line) {
+    m.shapes = f.size() == 5;
+    if (!m.shapes) return true;
+    if (f[4] != "shapes") return fail(err, line, "unknown material option '" + f[4] + "', expected shapes");
+    if (m.blend == Blend::Opaque)
+        return fail(err, line, "shapes needs alpha or additive: an opaque material darkens the smoothed edge");
+    return true;
+}
+
 bool parse_values(const std::string& s, ParamType type, float value[4], BakeError& err, int line) {
     const std::vector<std::string> parts = split(s, ',');
     const uint32_t want = param_floats(type);
@@ -88,9 +97,10 @@ bool parse_materials(const std::string& text, std::vector<MaterialSpec>& out, Ba
 
         if (f[0] == "material" || f[0] == "instance") {
             const bool inst = f[0] == "instance";
-            if (f.size() != (inst ? 3u : 4u))
+            if (inst ? f.size() != 3 : f.size() != 4 && f.size() != 5)
                 return fail(err, line_no,
-                            inst ? "instance | name | base" : "material | name | shader | blend");
+                            inst ? "instance | name | base"
+                                 : "material | name | shader | blend or material | name | shader | blend | shapes");
             if (f[1].empty()) return fail(err, line_no, "empty material name");
             if (find_material(out, f[1]) >= 0) return fail(err, line_no, "duplicate material " + f[1]);
             // Индекс материала уезжает в `MaterialRow::base` шириной uint16, где `NO_BASE` значит
@@ -106,11 +116,13 @@ bool parse_materials(const std::string& text, std::vector<MaterialSpec>& out, Ba
                 if (m.base < 0) return fail(err, line_no, "unknown base " + f[2]);
                 m.shader = out[static_cast<std::size_t>(m.base)].shader;
                 m.blend = out[static_cast<std::size_t>(m.base)].blend;
+                m.shapes = out[static_cast<std::size_t>(m.base)].shapes;
             } else {
                 if (f[2].empty()) return fail(err, line_no, "empty shader name");
                 m.shader = f[2];
                 if (!parse_blend(f[3], m.blend))
                     return fail(err, line_no, "blend is opaque, alpha or additive");
+                if (!parse_shapes(f, m, err, line_no)) return false;
             }
             out.push_back(m);
             continue;

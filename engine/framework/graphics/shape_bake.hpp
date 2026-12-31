@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "recipe_bake.hpp"
 #include "shape_format.hpp"
 
 namespace framework::graphics {
@@ -17,8 +18,11 @@ struct ShapeSrc {
     uint32_t rim_index_count = 0;
     uint32_t points_drawn = 0;
     uint32_t points_kept = 0;
+    std::string recipe;
+    uint32_t recipe_line = 0;
 };
 
-bool bake_shapes(std::span<const ShapeSrc> shapes, std::vector<uint8_t>& out, std::string& error);
+bool bake_shapes(std::span<const ShapeSrc> shapes, std::vector<uint8_t>& out, std::string& error,
+                 std::span<const RecipeSrc> recipes = {});
 
 } // namespace framework::graphics

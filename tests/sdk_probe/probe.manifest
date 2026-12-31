@@ -2,3 +2,4 @@ tune|motion|tuning/motion.tune
 tune|layout|tuning/layout.tune
 texture|probe_sheet|pixel|art/probe.png
 clips|probe|sheet|art/probe.sheet
+shapes|badge|art/badge.shape

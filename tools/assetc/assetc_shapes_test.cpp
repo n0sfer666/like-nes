@@ -8,6 +8,7 @@
 #include "platform_args.hpp"
 #include "platform_fs.hpp"
 #include "platform_process.hpp"
+#include "recipe_read.hpp"
 #include "shape_read.hpp"
 
 using namespace asset;
@@ -62,6 +63,24 @@ void baked(const std::string& root) {
           "each shape keeps the scales of its own file");
 }
 
+void dressed(const std::string& root) {
+    manifest::Bake b;
+    const std::string ships = "recipe|tin|solid|808080\nscale|1|2\nshape|hull|evenodd|moss\npath|M0 0H8V8H0Z\n";
+    check(bake(root, ships, "recipe|moss|solid|206020\n", b), "a file of recipes alone bakes: " + b.error);
+    if (b.assets.size() != 2) return check(false, "shapes and recipes make two sections");
+    framework::graphics::RecipeTable recipes;
+    framework::graphics::ShapeTable shapes;
+    check(b.assets[1].guid == bakers::guid_of("recipes") &&
+              recipes.open(b.assets[1].payload.data(), b.assets[1].payload.size()) && recipes.count() == 2,
+          "the second section is named recipes and holds both files");
+    check(shapes.open(b.assets[0].payload.data(), b.assets[0].payload.size()) && recipes.index_of("moss") == 1 &&
+              shapes.find("hull").row != nullptr && shapes.find("hull").row->recipe == 1,
+          "a shape carries the recipe of another file");
+    check(bake(root, "recipe|tin|solid|808080\n", "recipe|moss|solid|206020\n", b) && b.assets.size() == 1 &&
+              b.assets[0].guid == bakers::guid_of("recipes"),
+          "recipes without a shape make one section: " + b.error);
+}
+
 void refused(const std::string& root, const std::string& ships, const std::string& rocks, const std::string& want) {
     manifest::Bake b;
     const bool ok = bake(root, ships, rocks, b);
@@ -73,7 +92,14 @@ void refusals(const std::string& root) {
             "2: " + root + "/art/rocks.shape: shape 'hull' is already declared in " + root + "/art/ships.shape");
     refused(root, "scale|1|2\nshape|hull|evenodd\npath|M0 0H8V8H0\n", ROCKS,
             "1: " + root + "/art/ships.shape:3:16: the last contour is not closed with Z");
-    refused(root, SHIPS, "", "2: " + root + "/art/rocks.shape:0: the file declares no shape");
+    const std::string tin = "recipe|tin|solid|808080\n";
+    refused(root, tin, "\n" + tin,
+            "2: " + root + "/art/rocks.shape:2: recipe 'tin' is already declared in " + root + "/art/ships.shape");
+    refused(root, SHIPS, tin + "scale|1|2\nshape|pebble|evenodd|zinc\npath|M0 0H8V8H0Z\n",
+            "2: " + root + "/art/rocks.shape:3: shape 'pebble' names recipe 'zinc', which no .shape file declares");
+    refused(root, SHIPS, tin + "edge|blunt\n",
+            "2: " + root + "/art/rocks.shape:2: edge 'blunt' is not known, use soft or hard");
+    refused(root, SHIPS, "", "2: " + root + "/art/rocks.shape:0: the file declares no shape and no recipe");
 }
 
 } // namespace
@@ -86,6 +112,7 @@ int main(int argc, char** argv) {
         return 3;
     }
     baked(root);
+    dressed(root);
     refusals(root);
     for (const char* f : {"/art/ships.shape", "/art/rocks.shape", "/game.manifest"}) platform::remove_file(root + f);
     std::printf("assetc-shapes: %s - %d cases\n", failures == 0 ? "PASS" : "FAIL", cases);

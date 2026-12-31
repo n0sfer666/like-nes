@@ -1,17 +1,17 @@
 #include <cstdint>
 #include <cstdio>
-#include <cstdlib>
 #include <vector>
 
 #include "draw_runs.hpp"
 #include "field_make.hpp"
 #include "gpu.hpp"
-#include "render_capture.hpp"
+#include "probe_offscreen.hpp"
 #include "shape_place.hpp"
 
 namespace {
 
-constexpr uint32_t SIDE = 64;
+using probe::is;
+using probe::SIDE;
 
 int fails = 0;
 
@@ -19,46 +19,6 @@ void check(bool ok, const char* what) {
     if (ok) return;
     std::printf("probe-field: FAIL: %s\n", what);
     ++fails;
-}
-
-template <typename Draw>
-std::vector<uint8_t> offscreen(const GpuContext& gpu, Draw&& draw) {
-    WGPUTextureDescriptor desc = {};
-    desc.dimension = WGPUTextureDimension_2D;
-    desc.size = WGPUExtent3D{SIDE, SIDE, 1};
-    desc.format = WGPUTextureFormat_RGBA8Unorm;
-    desc.mipLevelCount = 1;
-    desc.sampleCount = 1;
-    desc.usage = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopySrc;
-    WGPUTexture texture = wgpuDeviceCreateTexture(gpu.device, &desc);
-    WGPUTextureView view = wgpuTextureCreateView(texture, nullptr);
-    WGPURenderPassColorAttachment color = {};
-    color.view = view;
-    color.loadOp = WGPULoadOp_Clear;
-    color.storeOp = WGPUStoreOp_Store;
-    color.clearValue = {0, 0, 0, 1};
-    WGPURenderPassDescriptor pass_desc = {};
-    pass_desc.colorAttachmentCount = 1;
-    pass_desc.colorAttachments = &color;
-    WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(gpu.device, nullptr);
-    WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &pass_desc);
-    draw(pass);
-    wgpuRenderPassEncoderEnd(pass);
-    WGPUCommandBuffer commands = wgpuCommandEncoderFinish(encoder, nullptr);
-    wgpuQueueSubmit(gpu.queue, 1, &commands);
-    wgpuCommandBufferRelease(commands);
-    wgpuRenderPassEncoderRelease(pass);
-    wgpuCommandEncoderRelease(encoder);
-    std::vector<uint8_t> px = capture::readback_rgba(gpu.device, gpu.queue, texture, SIDE, SIDE);
-    wgpuTextureViewRelease(view);
-    wgpuTextureRelease(texture);
-    return px;
-}
-
-bool is(const std::vector<uint8_t>& px, uint32_t x, uint32_t y, int r, int g, int b) {
-    const std::size_t at = (std::size_t{y} * SIDE + x) * 4;
-    if (px.size() < at + 4) return false;
-    return std::abs(px[at] - r) <= 2 && std::abs(px[at + 1] - g) <= 2 && std::abs(px[at + 2] - b) <= 2;
 }
 
 void draw_field(const GpuContext& gpu) {
@@ -88,7 +48,7 @@ void draw_field(const GpuContext& gpu) {
     const uint32_t count = draws.build(runs);
     check(count == 1 && renderer.upload(fields, draws, quads, SIDE, SIDE), "one run is uploaded");
     uint32_t drawn = 0;
-    const std::vector<uint8_t> px = offscreen(gpu, [&](WGPURenderPassEncoder pass) {
+    const std::vector<uint8_t> px = probe::offscreen(gpu, [&](WGPURenderPassEncoder pass) {
         drawn = render::draw_runs(pass, quads, renderer, meshes, std::span(runs).first(count));
     });
     check(drawn == 1, "one draw call");

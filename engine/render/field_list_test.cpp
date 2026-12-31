@@ -144,6 +144,13 @@ void test_bounds() {
     b = f.list.shapes()[3].bounds;
     check(near(b[2], std::hypot(6.0f, 4.8f) + 1) && near(b[3], std::hypot(8.0f, 3.6f) + 1), "a turned ellipse");
     check(f.list.shapes()[2].first == 2, "a shape knows its first field");
+    const Field pair[] = {field_circle({-3, 0}, 4), field_circle({3, 0}, 4)};
+    f.push(pair, {}, {.merge = 6});
+    b = f.list.shapes()[4].bounds;
+    const FieldBounds live = field_bounds(pair, 6);
+    check(near(b[0], live.min_x - 1) && near(b[1], live.min_y - 1) && near(b[2], live.max_x + 1) &&
+              near(b[3], live.max_y + 1) && live.min_y < -4,
+          "the box of a live shape is what it is wrapped in, merge included");
 }
 
 void test_thin() {

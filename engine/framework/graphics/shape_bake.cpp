@@ -31,7 +31,8 @@ ShapeRow row_of(const ShapeSrc& s) {
 
 } // namespace
 
-bool bake_shapes(std::span<const ShapeSrc> shapes, std::vector<uint8_t>& out, std::string& error) {
+bool bake_shapes(std::span<const ShapeSrc> shapes, std::vector<uint8_t>& out, std::string& error,
+                 std::span<const RecipeSrc> recipes) {
     out.clear();
     if (shapes.empty()) return refuse(error, "there are no shapes to bake");
     std::set<std::string> names;
@@ -42,7 +43,10 @@ bool bake_shapes(std::span<const ShapeSrc> shapes, std::vector<uint8_t>& out, st
         if (!core::ascii_identifier(s.name))
             return refuse(error, "shape name '" + s.name + "' must be letters, digits, '_', '-' or '.'");
         if (!names.insert(s.name).second) return refuse(error, "shape '" + s.name + "' is declared twice");
-        const ShapeRow row = row_of(s);
+        ShapeRow row = row_of(s);
+        row.recipe = s.recipe.empty() ? NO_RECIPE : recipe_index(recipes, s.recipe);
+        if (row.recipe == NO_RECIPE && !s.recipe.empty())
+            return refuse(error, "shape '" + s.name + "' names recipe '" + s.recipe + "', which nothing declares");
         if (!shape_mesh_ok(row, s.vertices, s.indices))
             return refuse(error, "shape '" + s.name + "' has a mesh the reader would refuse");
         rows.push_back(row);

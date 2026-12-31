@@ -7,16 +7,19 @@ add_library(render_surface STATIC surface_frame.cpp)
 target_include_directories(render_surface PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(render_surface PUBLIC webgpu)
 
+add_library(render_shape_gpu STATIC gpu_util.cpp shape_pipeline.cpp field_pipeline.cpp mesh_pipeline.cpp)
+target_link_libraries(render_shape_gpu PUBLIC render_types webgpu PRIVATE material_core)
+
 add_library(render_core STATIC
   gpu.cpp arena.cpp scene.cpp sprite.cpp
-  gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
+  shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
   quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp
-  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_pipeline.cpp field_batch.cpp draw_runs.cpp
-  shape_check.cpp shape_frame.cpp shape_pipeline.cpp mesh_list.cpp mesh_pipeline.cpp mesh_batch.cpp)
+  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_batch.cpp draw_runs.cpp
+  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_batch.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
-target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
+target_link_libraries(render_core PUBLIC render_types render_shape_gpu material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
 target_include_directories(stb_impl_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(render_core PRIVATE stb_impl_vendored)

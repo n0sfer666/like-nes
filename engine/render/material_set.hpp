@@ -15,6 +15,7 @@ public:
     std::optional<uint32_t> find(const char* material) const;
     std::optional<uint32_t> slot(uint32_t material, const char* param) const;
     QuadParams defaults(uint32_t material) const;
+    bool shapes(uint32_t material) const;
 
 private:
     friend class QuadMaterials;

@@ -38,4 +38,12 @@ bool paint_valid(const ShapePaint& p) {
     return false;
 }
 
+bool material_valid(const ShapeMaterial& material) {
+    return material.material == NO_MATERIAL || all_finite(material.params.value);
+}
+
+bool material_fits(const ShapeMaterial& material, uint32_t at, std::span<const QuadParams> params) {
+    return material.material == NO_MATERIAL || at < params.size();
+}
+
 } // namespace render

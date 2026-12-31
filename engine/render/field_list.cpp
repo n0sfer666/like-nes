@@ -39,19 +39,21 @@ ShapeInstance instance_of(std::span<const FieldCell> cells, uint32_t first, cons
 
 } // namespace
 
-FieldList::FieldList(std::span<FieldCell> cells, std::span<ShapeInstance> shapes)
-    : cells_(cells), shapes_(shapes) {}
+FieldList::FieldList(std::span<FieldCell> cells, std::span<ShapeInstance> shapes, std::span<QuadParams> params)
+    : cells_(cells), shapes_(shapes), params_(params) {}
 
 void FieldList::clear() { cell_count_ = shape_count_ = rejected_ = dropped_ = 0; }
 
 bool FieldList::push(DrawList& draws, int16_t layer, std::span<const Field> fields, const ShapePlace& place,
-                     const ShapeStyle& style) {
+                     const ShapeStyle& style, const ShapeMaterial& material) {
     if (fields.empty() || fields.size() > MAX_SHAPE_FIELDS || !place_valid(place) || !style_valid(style) ||
+        !material_valid(material) || (material.material != NO_MATERIAL && style.fill.kind == PaintKind::None) ||
         !std::all_of(fields.begin(), fields.end(), field_valid)) {
         ++rejected_;
         return false;
     }
-    if (shape_count_ == shapes_.size() || fields.size() > cells_.size() - cell_count_) {
+    if (shape_count_ == shapes_.size() || fields.size() > cells_.size() - cell_count_ ||
+        !material_fits(material, shape_count_, params_)) {
         ++dropped_;
         return false;
     }
@@ -64,15 +66,16 @@ bool FieldList::push(DrawList& draws, int16_t layer, std::span<const Field> fiel
         return false;
     }
     const uint32_t texture = style.fill.kind == PaintKind::Texture ? style.fill.texture : ANY_TEXTURE;
-    if (!draws.push(DrawKind::Fields, layer, {shape_count_, 1, texture})) return false;
+    if (!draws.push(DrawKind::Fields, layer, {shape_count_, 1, texture, material.material, shape_count_})) return false;
+    if (material.material != NO_MATERIAL) params_[shape_count_] = material.params;
     shapes_[shape_count_++] = shape;
     cell_count_ += static_cast<uint32_t>(fields.size());
     return true;
 }
 
 bool FieldList::push(DrawList& draws, int16_t layer, const Field& field, const ShapePlace& place,
-                     const ShapeStyle& style) {
-    return push(draws, layer, std::span(&field, 1), place, style);
+                     const ShapeStyle& style, const ShapeMaterial& material) {
+    return push(draws, layer, std::span(&field, 1), place, style, material);
 }
 
 } // namespace render

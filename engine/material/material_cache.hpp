@@ -9,20 +9,11 @@
 #include "diag.hpp"
 #include "effect_module.hpp"
 #include "material_table.hpp"
+#include "shape_set.hpp"
 
 namespace mat {
 
 // Шов «материал → пайплайн»: индекс в таблице материалов на входе, готовый пайплайн на выходе.
-//
-// Ключ кэша — ПАРА (точка входа, смешивание), а не индекс материала: инстанс делит с базой и то и
-// другое, поэтому семь материалов библиотеки дают три пайплайна, а не семь. Ровно это утверждение
-// и есть инвариант 2 спеки #18, и счётчик `pipelines_created()` выставлен наружу, чтобы его можно
-// было проверить числом, а не глазом.
-struct PipelineKey {
-    uint64_t entry;   // fnv1a имени точки входа
-    uint8_t blend;
-};
-
 struct CacheDesc {
     WGPUDevice device = nullptr;
     WGPUQueue queue = nullptr;
@@ -42,6 +33,7 @@ public:
     // stderr называют виновника.
     WGPURenderPipeline pipeline(uint32_t material);
     WGPURenderPipeline ready(uint32_t material) const;
+    const ShapePipelines* ready_shapes(uint32_t material) const;
 
     // Собрать пайплайны всех материалов таблицы заранее. После этого `pipelines_created()` обязан
     // перестать расти — компиляция В КАДРЕ и есть тот фриз, ради которого написан инвариант 3.
@@ -67,6 +59,8 @@ private:
 
     bool srgb() const;
     WGPURenderPipeline build(const char* entry, uint8_t blend);
+    bool build_shape_fallback();
+    void warm_up_shapes();
     PipelineKey key_of(uint32_t material) const;
     WGPURenderPipeline find(const PipelineKey& k) const;
 
@@ -80,6 +74,8 @@ private:
     WGPUPipelineLayout layout_ = nullptr;
     WGPURenderPipeline fallback_ = nullptr;
     std::vector<Entry> entries_;
+    ShapeSet shapes_;
+    ShapeSet shape_fallback_;
     uint32_t created_ = 0;
     uint32_t fallbacks_ = 0;
     uint32_t reloads_ = 0;

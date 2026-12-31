@@ -1,0 +1,6 @@
+recipe|dusk|gradient|0,0|ff0000|1,0|0000ff
+material|swap
+
+scale|1|4
+shape|badge|evenodd|dusk
+path|M-12 -12H12V12H-12Z M-4 -4H4V4H-4Z

@@ -6,7 +6,6 @@
 #include "field_types.hpp"
 #include "field_wgsl.hpp"
 #include "shape_gpu.hpp"
-#include "shape_pipeline.hpp"
 
 namespace render {
 namespace {
@@ -39,7 +38,7 @@ WGPUBindGroupLayout make_field_layout(WGPUDevice device) {
     return wgpuDeviceCreateBindGroupLayout(device, &d);
 }
 
-WGPURenderPipeline make_field_pipeline(WGPUDevice device, WGPUTextureFormat target,
+WGPURenderPipeline make_field_pipeline(WGPUDevice device, WGPUTextureFormat target, const ShapeStages& stages,
                                        WGPUBindGroupLayout texture, WGPUBindGroupLayout field) {
     const std::array<WGPUVertexAttribute, 7> attributes = shape_attributes();
     WGPUVertexBufferLayout shapes = {};
@@ -47,10 +46,14 @@ WGPURenderPipeline make_field_pipeline(WGPUDevice device, WGPUTextureFormat targ
     shapes.stepMode = WGPUVertexStepMode_Instance;
     shapes.attributeCount = attributes.size();
     shapes.attributes = attributes.data();
-    const WGPUBindGroupLayout groups[2] = {texture, field};
-    return make_shape_pipeline(device, target,
-                               {shape_source(target) + FIELD_DISTANCE_WGSL + FIELD_SHAPE_WGSL, "shape_vertex",
-                                "shape_fragment", groups, {&shapes, 1}});
+    return make_shape_pipeline(device, target, {stages, texture, field, {&shapes, 1}});
+}
+
+WGPURenderPipeline make_plain_field_pipeline(WGPUDevice device, WGPUTextureFormat target,
+                                            WGPUBindGroupLayout texture, WGPUBindGroupLayout field) {
+    return make_plain_shapes(device, target,
+                             {std::string(FIELD_DISTANCE_WGSL) + FIELD_SHAPE_WGSL, "field_vertex", "field_fragment",
+                              texture, field, make_field_pipeline});
 }
 
 } // namespace render

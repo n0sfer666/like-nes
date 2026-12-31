@@ -7,6 +7,7 @@
 
 namespace framework::graphics {
 
-bool import_shapes(const std::string& file, std::string_view text, std::vector<ShapeSrc>& out, std::string& error);
+bool import_shapes(const std::string& file, std::string_view text, std::vector<ShapeSrc>& shapes,
+                   std::vector<RecipeSrc>& recipes, std::string& error);
 
 } // namespace framework::graphics

@@ -6,6 +6,7 @@
 #include <span>
 #include <vector>
 
+#include "draw_list.hpp"
 #include "material_cache.hpp"
 #include "material_rows.hpp"
 #include "material_set.hpp"
@@ -24,6 +25,8 @@ public:
     bool add(const MaterialSource& source, MaterialSet& out);
     bool upload(std::span<const QuadParams> params);
     bool bind(WGPURenderPassEncoder pass, const QuadRun& run) const;
+    const mat::ShapePipelines* shapes(uint32_t material) const;
+    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const;
     mat::Cache* cache(uint32_t material);
     const mat::Cache* cache(uint32_t material) const;
 

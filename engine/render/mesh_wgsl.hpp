@@ -24,7 +24,7 @@ struct MeshOut {
     @location(5) @interpolate(flat) texels: vec4<f32>,
 };
 
-@vertex fn mesh_vertex(in: MeshIn) -> MeshOut {
+fn mesh_place(in: MeshIn) -> MeshOut {
     var o: MeshOut;
     let thick = in.edge.y * in.scale;
     let reach = 0.5 + max(0.5 - thick, 0.0);
@@ -39,11 +39,16 @@ struct MeshOut {
     return o;
 }
 
+@vertex fn mesh_vertex(in: MeshIn) -> MeshOut { return mesh_place(in); }
+
+fn mesh_share(edge: vec2<f32>, flags: u32) -> f32 {
+    let raise = max(0.5 - edge.y, 0.0);
+    return shape_coverage(edge.x - raise, shape_soft(flags)) * min(2.0 * edge.y, 1.0);
+}
+
 @fragment fn mesh_fragment(in: MeshOut) -> @location(0) vec4<f32> {
-    let raise = max(0.5 - in.edge.y, 0.0);
-    let share = coverage(in.edge.x - raise, shape_soft(in.flags)) * min(2.0 * in.edge.y, 1.0);
-    let c = fill_paint(Paint(in.flags, in.rgba, in.axis, in.texels), in.local) * share;
-    return shape_result(c, in.flags, in.pos.xy);
+    let c = shape_fill(ShapePaint(in.flags, in.rgba, in.axis, in.texels), in.local);
+    return shape_result(c * mesh_share(in.edge, in.flags), in.flags, in.pos.xy);
 }
 )";
 

@@ -162,4 +162,19 @@ bool QuadMaterials::bind(WGPURenderPassEncoder pass, const QuadRun& run) const {
     return true;
 }
 
+const mat::ShapePipelines* QuadMaterials::shapes(uint32_t material) const {
+    const Set* set = set_of(material);
+    return set ? set->cache.ready_shapes(material - set->rows->first) : nullptr;
+}
+
+bool QuadMaterials::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const {
+    const mat::ShapePipelines* pipes = shapes(material);
+    if (pipes == nullptr || kind == DrawKind::Quads) return false;
+    const Set* set = set_of(material);
+    const uint32_t row = material - set->rows->first;
+    wgpuRenderPassEncoderSetPipeline(pass, kind == DrawKind::Meshes ? pipes->mesh : pipes->field);
+    wgpuRenderPassEncoderSetBindGroup(pass, 2, set->aux[set->aux_of[row]].group, 0, nullptr);
+    return true;
+}
+
 } // namespace render

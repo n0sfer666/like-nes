@@ -13,5 +13,6 @@ struct FieldBounds {
 };
 
 FieldBounds cells_bounds(std::span<const FieldCell> cells, float merge);
+FieldBounds field_bounds(std::span<const Field> fields, float merge = 0);
 
 } // namespace render

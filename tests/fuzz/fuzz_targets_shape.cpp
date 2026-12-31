@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "fuzz_target.hpp"
+#include "recipe_read.hpp"
 #include "shape_import.hpp"
 #include "shape_read.hpp"
 
@@ -13,21 +14,39 @@ namespace {
 namespace gr = framework::graphics;
 
 constexpr std::string_view TEXT = "scale|0.5|4\n"
-                                  "shape|star|nonzero\n"
+                                  "recipe|steel|gradient|0,0|a0b0c0|0.5,1|304050ff\n"
+                                  "material|frost\n"
+                                  "recipe|bark|texture|wood|0,0,16,8|0.25,0,0.5,1|ffffff80\n"
+                                  "edge|hard\n"
+                                  "recipe|plain|solid|ff8000\n"
+                                  "shape|star|nonzero|steel\n"
                                   "path|M 50 -5e1 L 79.4 40.5 2.4 -15.5 97.6 -15.5 20.6 40.5 Z\n"
                                   "shape|ring|evenodd\n"
                                   "path|M0 0H20V20H0Z M5,5 C5 9 9 15 15 15 Q 15 5 5 5Z\n";
 
-bool import(std::string_view text, std::vector<uint8_t>& out) {
+struct Imported {
+    std::vector<uint8_t> shapes, recipes;
+};
+
+bool import(std::string_view text, Imported& out) {
     std::vector<gr::ShapeSrc> shapes;
+    std::vector<gr::RecipeSrc> recipes;
     std::string error;
-    return gr::import_shapes("fuzz.shape", text, shapes, error) && gr::bake_shapes(shapes, out, error);
+    if (!gr::import_shapes("fuzz.shape", text, shapes, recipes, error)) return false;
+    if (!shapes.empty() && !gr::bake_shapes(shapes, out.shapes, error, recipes)) return false;
+    return recipes.empty() || gr::bake_recipes(recipes, out.recipes, error);
 }
 
 std::vector<uint8_t> seed_section() {
-    std::vector<uint8_t> out;
+    Imported out;
     import(TEXT, out);
-    return out;
+    return out.shapes;
+}
+
+std::vector<uint8_t> seed_recipes() {
+    Imported out;
+    import(TEXT, out);
+    return out.recipes;
 }
 
 std::vector<uint8_t> seed_text() { return {TEXT.begin(), TEXT.end()}; }
@@ -48,13 +67,28 @@ bool read_section(const uint8_t* data, std::size_t size) {
     return true;
 }
 
-bool read_text(const uint8_t* data, std::size_t size) {
-    std::vector<uint8_t> out;
-    if (!import({reinterpret_cast<const char*>(data), size}, out)) return false;
-    return read_section(out.data(), out.size());
+bool read_recipes(const uint8_t* data, std::size_t size) {
+    gr::RecipeTable t;
+    if (!t.open(data, size)) return false;
+    for (uint32_t i = 0; i < t.count(); ++i) {
+        consume_str(t.name(i));
+        consume_str(t.texture(i));
+        consume_str(t.material(i));
+        consume(t.index_of(t.name(i)) == i && t.row(i)->soft != 0);
+    }
+    return true;
 }
 
-const Target TARGETS[] = {{"shape-section", seed_section, read_section}, {"shape-text", seed_text, read_text}};
+bool read_text(const uint8_t* data, std::size_t size) {
+    Imported out;
+    if (!import({reinterpret_cast<const char*>(data), size}, out)) return false;
+    return (out.shapes.empty() || read_section(out.shapes.data(), out.shapes.size())) &&
+           (out.recipes.empty() || read_recipes(out.recipes.data(), out.recipes.size()));
+}
+
+const Target TARGETS[] = {{"shape-section", seed_section, read_section},
+                          {"recipe-section", seed_recipes, read_recipes},
+                          {"shape-text", seed_text, read_text}};
 
 } // namespace
 

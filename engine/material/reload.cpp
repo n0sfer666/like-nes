@@ -1,8 +1,6 @@
-#include <cstring>
 #include <string>
 #include <vector>
 
-#include "hash.hpp"
 #include "material_cache.hpp"
 #include "pipeline.hpp"
 #include "wgpu_error.hpp"
@@ -51,9 +49,9 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
     for (uint32_t i = 0; i < table_->count() && ok; ++i) {
         const MaterialRow& row = table_->row(i);
         const char* entry = table_->shader(i);
-        const PipelineKey key{asset::fnv1a(entry, std::strlen(entry)), row.blend};
+        const PipelineKey key = pipeline_key(entry, row.blend);
         bool dup = false;
-        for (const Staged& s : staged) dup = dup || (s.key.entry == key.entry && s.key.blend == key.blend);
+        for (const Staged& s : staged) dup = dup || s.key == key;
         if (dup) continue;
         if (!detail::has_entry(wgsl, entry)) {
             diag = ShaderDiag{file, 0, 0,
@@ -74,6 +72,11 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
         }
         staged.push_back(Staged{key, p});
     }
+    ShapeSet shapes;
+    if (ok && !shapes.build(device_, target_, shape_requests(*table_), wgsl, file)) {
+        diag = shapes.diags().front();
+        ok = false;
+    }
     if (!ok) {
         release(staged);
         wgpuShaderModuleRelease(module);
@@ -88,7 +91,8 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
     if (module_) wgpuShaderModuleRelease(module_);
     module_ = module;
     wgsl_ = wgsl;
-    created_ += static_cast<uint32_t>(staged.size());
+    shapes_.swap(shapes);
+    created_ += static_cast<uint32_t>(staged.size()) + shapes_.created();
     ++reloads_;
     return true;
 }

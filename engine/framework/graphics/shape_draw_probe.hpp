@@ -25,7 +25,8 @@ inline ShapeSrc drawn(const std::string& name, const std::string& rule, const st
     std::vector<ShapeSrc> out;
     std::string error;
     const std::string text = "scale|" + scale + "\nshape|" + name + "|" + rule + "\npath|" + path + "\n";
-    if (!import_shapes("a.shape", text, out, error) || out.size() != 1) {
+    std::vector<framework::graphics::RecipeSrc> recipes;
+    if (!import_shapes("a.shape", text, out, recipes, error) || out.size() != 1) {
         check(false, name + ": " + error);
         return {};
     }

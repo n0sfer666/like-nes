@@ -37,6 +37,8 @@ struct TableHeader {
 };
 static_assert(sizeof(TableHeader) == 40, "TableHeader layout pinned (zero-parse ABI)");
 
+constexpr uint8_t MATERIAL_SHAPES = 1u;
+
 struct MaterialRow {
     uint64_t shader_guid;
     uint32_t name_off;
@@ -46,7 +48,7 @@ struct MaterialRow {
     uint16_t texture_count;
     uint16_t base;
     uint8_t blend;
-    uint8_t reserved0;
+    uint8_t flags;
     // Имя шейдера, а не только его guid: guid адресует ассет, а точку входа в модуле нечем назвать,
     // кроме строки. Отдельного соглашения «guid X значит вход Y» здесь нет намеренно — соглашение,
     // которое ничто не проверяет, разъезжается молча (спека #18, шов «материал → пайплайн»).
@@ -105,6 +107,8 @@ public:
         return {static_cast<const uint8_t*>(base), header_->total_size};
     }
     const char* name(uint32_t off) const { return strings_ + off; }
+
+    bool shapes(uint32_t i) const { return (materials_[i].flags & MATERIAL_SHAPES) != 0; }
 
     // Имя шейдера материала = имя точки входа в модуле библиотеки.
     const char* shader(uint32_t i) const { return strings_ + materials_[i].shader_off; }

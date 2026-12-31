@@ -34,10 +34,10 @@ bool MeshRenderer::init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat ta
     ordered_.resize(capacity);
     layout_ = make_mesh_layout(device);
     instances_ = make_buffer(device, WGPUBufferUsage_Vertex, uint64_t{capacity} * sizeof(MeshInstance));
-    if (!frame_.init(device, queue) || !layout_ || !instances_) return false;
+    if (!frame_.init(device, queue) || !effects_.init(device, queue, capacity) || !layout_ || !instances_) return false;
     const WGPUBindGroupEntry own = buffer_entry(0, frame_.screen(), SCREEN_BYTES);
     group_ = make_group(device, layout_, {&own, 1});
-    pipeline_ = make_mesh_pipeline(device, target, frame_.texture_layout(), layout_);
+    pipeline_ = make_plain_mesh_pipeline(device, target, frame_.texture_layout(), layout_);
     ++pipelines_;
     return group_ && pipeline_;
 }
@@ -64,28 +64,36 @@ bool MeshRenderer::load(std::span<const MeshVertex> vertices, std::span<const ui
     vertices_ = corners;
     indices_ = order;
     parts_.assign(parts.begin(), parts.end());
+    for (const MeshPart& p : parts) boxes_.push_back(box_of(vertices.subspan(p.first_vertex, p.vertex_count)));
     return true;
 }
 
 bool MeshRenderer::upload(const MeshList& meshes, const DrawList& draws, const QuadRenderer& textures,
                           uint32_t screen_w, uint32_t screen_h) {
     uploaded_ = untextured_ = missing_ = 0;
+    effects_.clear();
     if (pipeline_ == nullptr || !draws.built() || screen_w == 0 || screen_h == 0) return false;
     uint32_t taken = 0;
     if (!in_draw_order(draws, DrawKind::Meshes, meshes.instances(), std::span(ordered_), taken)) return false;
+    if (!effects_.collect(draws, DrawKind::Meshes, meshes.params(), textures)) return false;
     untextured_ = frame_.untextured(draws, DrawKind::Meshes, textures);
     if (taken == 0) return true;
     missing_ = static_cast<uint32_t>(std::count_if(ordered_.begin(), ordered_.begin() + taken,
                                                    [&](const MeshInstance& m) { return m.mesh >= parts_.size(); }));
     frame_.resize(screen_w, screen_h);
     wgpuQueueWriteBuffer(queue_, instances_, 0, ordered_.data(), std::size_t{taken} * sizeof(MeshInstance));
+    const std::span<ShapeEffect> effects = effects_.collected();
+    for (uint32_t i = 0; i < effects.size(); ++i)
+        if (ordered_[i].mesh < boxes_.size()) std::ranges::copy(boxes_[ordered_[i].mesh].at, effects[i].box);
+    effects_.upload();
     uploaded_ = taken;
     return true;
 }
 
 uint32_t MeshRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const {
     if (parts_.empty() || run.count == 0 || run.first > uploaded_ || run.count > uploaded_ - run.first) return 0;
-    wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+    if (run.material == NO_MATERIAL) wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+    else if (!effects_.bind(pass, DrawKind::Meshes, 2, textures, run)) return 0;
     wgpuRenderPassEncoderSetVertexBuffer(pass, 0, vertices_, 0, WGPU_WHOLE_SIZE);
     wgpuRenderPassEncoderSetVertexBuffer(pass, 1, instances_, 0, uint64_t{uploaded_} * sizeof(MeshInstance));
     wgpuRenderPassEncoderSetIndexBuffer(pass, indices_, WGPUIndexFormat_Uint16, 0, WGPU_WHOLE_SIZE);
@@ -105,11 +113,19 @@ uint32_t MeshRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& text
     return draws;
 }
 
+MeshRenderer::MeshBox MeshRenderer::box_of(std::span<const MeshVertex> corners) {
+    if (corners.empty()) return {};
+    const auto [left, right] = std::ranges::minmax(corners, {}, &MeshVertex::x);
+    const auto [top, bottom] = std::ranges::minmax(corners, {}, &MeshVertex::y);
+    return {{left.x, top.y, right.x - left.x, bottom.y - top.y}};
+}
+
 void MeshRenderer::unload() {
     for (WGPUBuffer buffer : {vertices_, indices_})
         if (buffer) wgpuBufferRelease(buffer);
     vertices_ = indices_ = nullptr;
     parts_.clear();
+    boxes_.clear();
     uploaded_ = 0;
 }
 
@@ -119,6 +135,7 @@ void MeshRenderer::shutdown() {
     if (instances_) wgpuBufferRelease(instances_);
     if (pipeline_) wgpuRenderPipelineRelease(pipeline_);
     if (layout_) wgpuBindGroupLayoutRelease(layout_);
+    effects_.shutdown();
     frame_.shutdown();
     group_ = nullptr;
     instances_ = nullptr;

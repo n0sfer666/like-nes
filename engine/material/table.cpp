@@ -16,6 +16,10 @@ bool enum_ok(const ParamRow& p) {
            p.unit <= static_cast<uint8_t>(Unit::Degrees);
 }
 
+bool flags_ok(const MaterialRow& m) {
+    return m.flags == 0 || (m.flags == MATERIAL_SHAPES && m.blend != static_cast<uint8_t>(Blend::Opaque));
+}
+
 } // namespace
 
 const char* load_reason(LoadResult r) {
@@ -29,7 +33,7 @@ const char* load_reason(LoadResult r) {
     case LoadResult::BadRange: return "a row points outside its section";
     case LoadResult::BadSlot: return "parameter slots overflow or overlap the instance block";
     case LoadResult::BadBase: return "material base is out of range or cyclic";
-    case LoadResult::BadEnum: return "unknown parameter type, unit, blend or texture flag";
+    case LoadResult::BadEnum: return "unknown parameter type, unit, blend or flag";
     }
     return "unknown";
 }
@@ -86,7 +90,7 @@ LoadResult Table::load(const void* base, std::size_t size) {
     for (uint32_t i = 0; i < h->material_count; ++i) {
         const MaterialRow& m = materials[i];
         if (m.name_off >= str_len || m.shader_off >= str_len) return LoadResult::BadString;
-        if (m.blend > static_cast<uint8_t>(Blend::Additive)) return LoadResult::BadEnum;
+        if (m.blend > static_cast<uint8_t>(Blend::Additive) || !flags_ok(m)) return LoadResult::BadEnum;
         if (static_cast<uint64_t>(m.param_first) + m.param_count > h->param_count)
             return LoadResult::BadRange;
         if (static_cast<uint64_t>(m.texture_first) + m.texture_count > h->texture_count)
@@ -156,11 +160,9 @@ int32_t Table::texture_of(uint32_t i, const char* slot_name) const {
     if (i >= count()) return -1;
     for (uint32_t at = i, depth = 0; depth < MAX_BASE_DEPTH; ++depth) {
         const MaterialRow& m = materials_[at];
-        for (uint32_t k = 0; k < m.texture_count; ++k) {
-            const TextureRow& row = textures_[m.texture_first + k];
-            if (std::strcmp(strings_ + row.name_off, slot_name) == 0)
+        for (uint32_t k = 0; k < m.texture_count; ++k)
+            if (std::strcmp(strings_ + textures_[m.texture_first + k].name_off, slot_name) == 0)
                 return static_cast<int32_t>(m.texture_first + k);
-        }
         if (m.base == NO_BASE) break;
         at = m.base;
     }

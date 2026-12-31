@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "mesh_list.hpp"
+#include "shape_effects.hpp"
 #include "shape_frame.hpp"
 
 namespace render {
@@ -27,14 +28,21 @@ public:
     uint32_t pipelines_created() const { return pipelines_; }
     uint32_t untextured() const { return untextured_; }
     uint32_t missing() const { return missing_; }
+    uint32_t unshaded() const { return effects_.unshaded(); }
     void shutdown();
 
 private:
+    struct MeshBox {
+        float at[4] = {};
+    };
+
+    static MeshBox box_of(std::span<const MeshVertex> corners);
     void unload();
 
     WGPUDevice device_ = nullptr;
     WGPUQueue queue_ = nullptr;
     ShapeFrame frame_;
+    ShapeEffects effects_;
     WGPUBindGroupLayout layout_ = nullptr;
     WGPUBindGroup group_ = nullptr;
     WGPURenderPipeline pipeline_ = nullptr;
@@ -42,6 +50,7 @@ private:
     WGPUBuffer indices_ = nullptr;
     WGPUBuffer instances_ = nullptr;
     std::vector<MeshPart> parts_;
+    std::vector<MeshBox> boxes_;
     std::vector<MeshInstance> ordered_;
     uint32_t uploaded_ = 0;
     uint32_t untextured_ = 0;

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "field_list.hpp"
+#include "shape_effects.hpp"
 #include "shape_frame.hpp"
 
 namespace render {
@@ -23,11 +24,13 @@ public:
     uint32_t draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const;
     uint32_t pipelines_created() const { return pipelines_; }
     uint32_t untextured() const { return untextured_; }
+    uint32_t unshaded() const { return effects_.unshaded(); }
     void shutdown();
 
 private:
     WGPUQueue queue_ = nullptr;
     ShapeFrame frame_;
+    ShapeEffects effects_;
     WGPUBindGroupLayout field_layout_ = nullptr;
     WGPURenderPipeline pipeline_ = nullptr;
     WGPUBuffer cells_ = nullptr;
