@@ -46,6 +46,7 @@ QuadStats layer_quads(const SpriteList& list, std::span<const Batch> batches,
             q.th = static_cast<float>(r.h);
             q.rgba = s.rgba;
             q.flip = s.flip;
+            q.trim = s.region == 0 ? sizes[s.material].trim : render::NO_TRIM;
         }
     }
     return st;

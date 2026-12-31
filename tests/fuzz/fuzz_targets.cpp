@@ -69,6 +69,7 @@ const std::vector<Target>& table() {
         append(v, strings_targets);
         append(v, music_targets);
         append(v, tune_targets);
+        append(v, shape_targets);
         return v;
     }();
     return all;

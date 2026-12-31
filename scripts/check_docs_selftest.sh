@@ -168,6 +168,7 @@ expect fail "ссылка на пару утоплена ниже шапки" ca
 expect fail "пар нет — переключатель проверять не на чем" case_on s-nopairs assert_docs_language_switch no_pairs
 
 bash "$ROOT/scripts/check_docs_content_selftest.sh" || BAD=1
+bash "$ROOT/scripts/check_docs_code_selftest.sh" || BAD=1
 
 if [ "$BAD" != 0 ]; then echo "docs-selftest: FAIL" >&2; exit 1; fi
 echo "docs-selftest: PASS"

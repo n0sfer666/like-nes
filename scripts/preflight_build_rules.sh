@@ -25,7 +25,7 @@ fuzz_readers_gate() {
     local out
     out=$(./build-full/fuzz_readers 2>&1) || { echo "$out"; return 1; }
     echo "$out"
-    grep -q "\[fuzz\] PASS targets=22 " <<< "$out"
+    grep -q "\[fuzz\] PASS targets=26 " <<< "$out"
 }
 
 # По одному этапу на проверку, чтобы имя упавшей стояло в логе; литералы голденов ядра — в таблице

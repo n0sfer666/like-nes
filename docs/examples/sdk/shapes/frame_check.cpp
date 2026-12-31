@@ -1,0 +1,58 @@
+#include "frame_check.hpp"
+
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <span>
+
+#include "scene.hpp"
+
+namespace {
+
+constexpr uint32_t EMPTY = 0x000000ff;
+
+struct Patch {
+    uint32_t left, top, right, bottom;
+    uint32_t color;
+};
+
+struct Check {
+    const char* name;
+    std::span<const Patch> patches;
+};
+
+constexpr Patch CIRCLE[] = {{22, 22, 42, 42, SKY}, {30, 13, 34, 15, WHITE}, {0, 0, 14, 14, EMPTY}};
+constexpr Patch DROPS[] = {{77, 26, 89, 38, ROSE}, {103, 26, 115, 38, ROSE}, {95, 31, 97, 33, ROSE}, {92, 8, 100, 16, EMPTY}};
+constexpr Patch BADGE[] = {{137, 9, 151, 55, GOLD}, {169, 9, 183, 55, GOLD}, {153, 25, 167, 39, LEAF}, {128, 0, 135, 64, EMPTY}};
+constexpr Patch WAVES[] = {{209, 15, 222, 18, SKY}, {227, 15, 238, 18, EMPTY}, {227, 47, 239, 50, SKY}, {210, 47, 222, 50, EMPTY}};
+constexpr Patch LINE[] = {{223, 0, 225, 64, WHITE}};
+constexpr Check CHECKS[] = {
+    {"circle", CIRCLE}, {"merged drops", DROPS}, {"badge", BADGE}, {"wave", WAVES}, {"line above the wave", LINE}};
+
+bool matches(const uint8_t* pixel, uint32_t color) {
+    for (uint32_t i = 0; i < 4; ++i)
+        if (std::abs(int{pixel[i]} - static_cast<int>(color >> (24 - 8 * i) & 0xff)) > 2) return false;
+    return true;
+}
+
+uint32_t wrong(const std::vector<uint8_t>& pixels, const Patch& patch) {
+    uint32_t count = 0;
+    for (uint32_t y = patch.top; y < patch.bottom; ++y)
+        for (uint32_t x = patch.left; x < patch.right; ++x)
+            count += matches(&pixels[std::size_t{4} * (std::size_t{y} * WIDTH + x)], patch.color) ? 0u : 1u;
+    return count;
+}
+
+} // namespace
+
+bool picture_matches(const std::vector<uint8_t>& pixels) {
+    if (pixels.size() != std::size_t{4} * WIDTH * HEIGHT) return false;
+    bool ok = true;
+    for (const Check& check : CHECKS) {
+        uint32_t count = 0;
+        for (const Patch& patch : check.patches) count += wrong(pixels, patch);
+        std::printf("sdk-shapes: %s: %u wrong pixel(s)\n", check.name, count);
+        ok = ok && count == 0;
+    }
+    return ok;
+}

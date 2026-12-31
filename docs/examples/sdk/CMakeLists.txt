@@ -20,6 +20,7 @@ if(NOT CMAKE_CROSSCOMPILING)
   like_nes_add_game(sdk_consumer)
   if(NOT LIKE_NES_COMPONENT)
     add_subdirectory(materials)
+    add_subdirectory(shapes)
   endif()
 endif()
 

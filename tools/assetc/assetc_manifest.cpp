@@ -41,7 +41,8 @@ bool table_fail(std::string& error, const std::string& message) {
 }
 
 bool reserved(const std::string& name) {
-    return name == "tilemap" || name == "visual" || name == "objects" || name == "clips" || name == "fonts";
+    return name == "tilemap" || name == "visual" || name == "objects" || name == "clips" || name == "fonts" ||
+           name == "shapes" || name == "recipes" || name == "trims";
 }
 
 bool record(const std::vector<std::string>& f, uint32_t line, std::span<const Kind> kinds, Record& rec,
@@ -51,15 +52,16 @@ bool record(const std::vector<std::string>& f, uint32_t line, std::span<const Ki
         return fail(err, line, "name 'viewport' is reserved for viewport settings");
     if (!name_ok(f[1]))
         return fail(err, line, "name '" + f[1] + "' must be letters, digits, '_', '-' or '.'");
-    if (f[0] != "level" && f[0] != "clips" && reserved(f[1]))
-        return fail(err, line, f[0] + " name '" + f[1] + "' is reserved for the level, clip and font sections");
-    const bool no_codec = f[0] == "credits" || find_kind(kinds, f[0]) != nullptr;
+    if (f[0] != "level" && f[0] != "clips" && f[0] != "shapes" && reserved(f[1]))
+        return fail(err, line, f[0] + " name '" + f[1] + "' is reserved for the level, clip, font, shape and trim sections");
+    const bool no_codec = f[0] == "credits" || f[0] == "shapes" || find_kind(kinds, f[0]) != nullptr;
     const std::string& path = no_codec ? f[2] : f[3];
     std::string why;
     if (!path_ok(path, why)) return fail(err, line, why);
     rec = Record{line, f[0], f[1], no_codec ? std::string() : f[2], path, f[0] == "level" && f.size() == 5 && f[4] == "viewport",
                  f[0] == "strings" ? f[4] : std::string()};
-    rec.data = f[0] == "texture" && f.size() == 5;
+    rec.data = f[0] == "texture" && f.size() == 5 && f[4] == "data";
+    rec.trim = f[0] == "texture" && f.size() == 5 && f[4] == "trim";
     if (f[0] == "music" && !music_options(f, line, err, rec.music)) return false;
     return true;
 }

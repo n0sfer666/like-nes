@@ -50,6 +50,7 @@ bool cel_quad(const ClipCel& cel, const CelPlace& at, TextureSize sheet, render:
     // A clockwise-packed image is sampled with the inverse screen-to-source mapping D|V.
     const uint8_t packed = packed_rotated ? (SPRITE_FLIP_D | SPRITE_FLIP_V) : 0;
     out.flip = compose(packed, placement);
+    out.trim = cel.trim;
     return true;
 }
 

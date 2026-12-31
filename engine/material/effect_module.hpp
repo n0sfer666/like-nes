@@ -18,6 +18,11 @@ struct EffectModule {
 
 std::string effect_prologue(bool srgb);
 
+using EntryWrapper = std::string (*)(const std::string& entry);
+
+EffectModule compose_module(std::string prologue, const char* author, std::span<const char* const> entries,
+                            std::span<const EntryWrapper> wrappers);
+
 EffectModule compose_effects(const char* author, std::span<const char* const> entries, bool srgb);
 
 std::vector<const char*> effect_entries(const Table& table);

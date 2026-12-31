@@ -39,8 +39,13 @@ bool Data::open(const std::string& path, std::string& error) {
         }
     }
     if (!decode(topics, tuning_, error) || !section(bundle_, "clips", raw, error)) return false;
-    if (clips_.open(raw.data(), raw.size())) return true;
-    error = clips_.last_error();
+    if (!clips_.open(raw.data(), raw.size())) {
+        error = clips_.last_error();
+        return false;
+    }
+    if (!section(bundle_, "trims", raw, error)) return false;
+    if (trims_.open(raw.data(), raw.size())) return true;
+    error = "the trims section is broken";
     return false;
 }
 

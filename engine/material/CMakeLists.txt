@@ -22,6 +22,9 @@ target_link_libraries(material_bake_test PRIVATE material_bake asset_hash)
 add_executable(material_source_test material_source_test.cpp)
 target_link_libraries(material_source_test PRIVATE material_bake)
 
+add_executable(material_shapes_test material_shapes_test.cpp)
+target_link_libraries(material_shapes_test PRIVATE material_bake)
+
 add_executable(material_table_test material_table_test.cpp)
 target_link_libraries(material_table_test PRIVATE material_bake)
 
@@ -37,8 +40,8 @@ target_link_libraries(material_library_test PRIVATE material_bake asset_hash pla
 # ядро читает таблицу и не знает про GPU вовсе — им пользуются пекарь и тесты, которым WebGPU не
 # нужен, а на мобильных шеллах его ещё и нет. Текстового парсера здесь тоже нет: кэш получает
 # готовую таблицу и текст модуля, а откуда они взялись — не его вопрос.
-add_library(material_gpu STATIC cache.cpp effect_module.cpp pipeline.cpp reload.cpp wgpu_error.cpp)
-target_link_libraries(material_gpu PUBLIC material_core material_diag render_types webgpu PRIVATE asset_hash)
+add_library(material_gpu STATIC cache.cpp cache_shapes.cpp effect_module.cpp pipeline.cpp reload.cpp shape_set.cpp wgpu_error.cpp)
+target_link_libraries(material_gpu PUBLIC material_core material_diag render_types webgpu PRIVATE render_shape_gpu asset_hash)
 
 add_executable(material_effect_module_test material_effect_module_test.cpp)
 target_link_libraries(material_effect_module_test PRIVATE material_gpu)

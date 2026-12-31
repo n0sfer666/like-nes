@@ -83,7 +83,7 @@ void clip_of(core::SectionBuilder& b, const ClipSrc& c, ClipRow& row) {
         });
         cels.push_back(ClipCel{f.x, f.y, f.w, f.h, f.anchor_x, f.anchor_y, static_cast<uint16_t>(boxes.size()),
                                static_cast<uint16_t>(sorted.size()),
-                               static_cast<uint16_t>(f.rotated ? CLIP_CEL_ROTATED : 0)});
+                               static_cast<uint16_t>(f.rotated ? CLIP_CEL_ROTATED : 0), f.trim});
         for (const ClipBoxSrc& s : sorted) boxes.push_back(ClipBox{b.text(s.name), s.rect});
         frames.push_back(ClipFrame{static_cast<RegionId>(i), f.duration, event_of(b, f.event, names, events)});
     }

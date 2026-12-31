@@ -36,6 +36,14 @@ int main() {
     framework::probe::in_hot = false;
     check(aligned_ok && aligned_allocs > 0, "control: aligned allocation is observed");
 
+    framework::probe::in_hot = true;
+    framework::probe::allocs = 0;
+    const bool nothrow_ok = framework::probe::control::nothrow_allocation();
+    const long nothrow_allocs = framework::probe::allocs;
+    framework::probe::in_hot = false;
+    check(nothrow_ok && nothrow_allocs == framework::probe::control::NOTHROW_FORMS,
+          "control: every nothrow allocation is observed once");
+
     framework::probe::allocs = 0;
     framework::probe::in_hot = true;
     for (uint64_t i = 0; i < 8; ++i) stats.record(i == 0 ? 0 : 16666667, i);

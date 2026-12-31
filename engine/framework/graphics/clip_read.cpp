@@ -72,7 +72,7 @@ bool ClipTable::open(const void* data, std::size_t size) {
     }
     if (version != CLIP_VERSION) {
         last_error_ = "unsupported clip section version " + std::to_string(version);
-        if (version == 1) last_error_ += "; rebuild the bundle from sources";
+        if (version < CLIP_VERSION) last_error_ += "; rebuild the bundle from sources";
         return false;
     }
     core::SectionView v;

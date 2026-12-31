@@ -119,7 +119,7 @@ SDK предоставляет физику, расписание
 | образ Linux | `bash scripts/check_release_appimage.sh` | preflight | [release-appimage](.context/gates/release-appimage.md) |
 | установщик Windows | `bash scripts/check_release_msi.sh` | preflight | [release-msi](.context/gates/release-msi.md) |
 | пакет Windows без VC++ Redistributable | `bash scripts/check_release_crt.sh` | preflight | [release-crt](.context/gates/release-crt.md) |
-| всё до CI | `bash scripts/preflight.sh` | перед push | [preflight](.context/gates/preflight.md) |
+| всё до CI | `bash scripts/preflight.sh` | руками, не перед push | [preflight](.context/gates/preflight.md) |
 | аудит чужим компилятором | `python3 scripts/tu_sweep.py <каталог>` | руками | [tu-sweep](.context/gates/tu-sweep.md) |
 | прогоны CI коммита | `bash scripts/ci_watch.sh [<sha>]` | после push | [ci-watch](.context/gates/ci-watch.md) |
 
@@ -136,6 +136,16 @@ Conventional commits, английский: `feat(scope): …`, `fix(ci): …`, 
 способом — rebase + force-push, то есть переписыванием ВСЕХ SHA ветки и всех ссылок на них в
 `.context/`, dev-log и теле PR. Так уже было 2026-09-23: 26 коммитов, 65 протухших ссылок.
 Локально то же утверждение проверяет `bash scripts/check_dco.sh` (первый этап preflight).
+
+## Экономия времени на CI проверках
+
+Решение владельца 2026-12-31: **что CI сделает после push, локально заранее не гонять.**
+
+1. Перед коммитом — `types`, `lint` и тесты того, что менялось. Затем сразу commit и push.
+2. `scripts/preflight.sh`, полный прогон тестов и проход чужим компилятором перед push не запускать.
+3. После push — `bash scripts/ci_watch.sh` в фоне, работа идёт дальше. CI красный → исправление
+   отдельным коммитом.
+4. Гейт, которого в CI нет (в таблице «preflight» без «CI»), запускать поимённо, если задача его трогает.
 
 ## Push (переопределяет правило 11 глобального CLAUDE.md)
 

@@ -1,9 +1,7 @@
 #include "material_cache.hpp"
 
 #include <cstdio>
-#include <cstring>
 
-#include "hash.hpp"
 #include "pipeline.hpp"
 #include "quad_gpu.hpp"
 #include "wgpu_error.hpp"
@@ -15,7 +13,7 @@ constexpr const char* FALLBACK_ENTRY = "fs_fallback";
 
 }
 
-bool Cache::srgb() const { return render::srgb_format(target_); }
+bool Cache::srgb() const { return render::srgb_format(target_.color); }
 
 bool Cache::init(const CacheDesc& d) {
     if (!d.device || !d.table) return false;
@@ -42,6 +40,7 @@ bool Cache::init(const CacheDesc& d) {
                      "[material] fallback pipeline failed to build: nothing to draw with\n");
         return false;
     }
+    if (!build_shape_fallback()) return false;
     const detail::EffectModule module =
         detail::compose_effects(wgsl_.c_str(), detail::effect_entries(*table_), srgb());
     detail::error_scope_begin(device_);
@@ -64,6 +63,8 @@ void Cache::shutdown() {
         if (e.pipe && e.pipe != fallback_) wgpuRenderPipelineRelease(e.pipe);
     }
     entries_.clear();
+    shapes_.clear();
+    shape_fallback_.clear();
     if (fallback_) wgpuRenderPipelineRelease(fallback_);
     if (module_) wgpuShaderModuleRelease(module_);
     if (fallback_module_) wgpuShaderModuleRelease(fallback_module_);
@@ -85,8 +86,7 @@ void Cache::shutdown() {
 }
 
 PipelineKey Cache::key_of(uint32_t material) const {
-    const char* entry = table_->shader(material);
-    return PipelineKey{asset::fnv1a(entry, std::strlen(entry)), table_->row(material).blend};
+    return pipeline_key(table_->shader(material), table_->row(material).blend);
 }
 
 WGPURenderPipeline Cache::ready(uint32_t material) const {
@@ -97,7 +97,7 @@ WGPURenderPipeline Cache::ready(uint32_t material) const {
 
 WGPURenderPipeline Cache::find(const PipelineKey& k) const {
     for (const Entry& e : entries_) {
-        if (e.key.entry == k.entry && e.key.blend == k.blend) return e.pipe;
+        if (e.key == k) return e.pipe;
     }
     return nullptr;
 }
@@ -145,6 +145,7 @@ WGPURenderPipeline Cache::pipeline(uint32_t material) {
 void Cache::warm_up() {
     if (!table_) return;
     for (uint32_t i = 0; i < table_->count(); ++i) pipeline(i);
+    warm_up_shapes();
 }
 
 } // namespace mat

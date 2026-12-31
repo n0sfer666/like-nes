@@ -5,9 +5,14 @@
 #include <vector>
 
 #include "gpu.hpp"
+#include "load_blur.hpp"
 #include "load_times.hpp"
+#include "pass_timer.hpp"
 
 namespace renderload {
+
+inline constexpr uint32_t BLURS_MAX = 12;
+inline constexpr uint32_t PRICE_PASSES = BLURS_MAX * Blur::PASSES;
 
 struct Price {
     std::string label;
@@ -21,7 +26,7 @@ struct PriceRequest {
     uint32_t height = 0;
     uint32_t frames = 0;
     uint32_t rounds = 0;
-    double ns_per_tick = 0;
+    render::PassTimer& timer;
 };
 
 void add_round(std::vector<Price>& prices, const std::string& label,

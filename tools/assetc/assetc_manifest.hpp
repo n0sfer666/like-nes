@@ -12,6 +12,7 @@
 //
 //   texture|<имя>|pixel|<путь>     PNG → RGBA8 Raw, без внешних инструментов
 //   texture|<имя>|pixel|<путь>|data   то же без умножения на альфу: шум, нормали, маски
+//   texture|<имя>|pixel|<путь>|trim   то же плюс сетки обрезки → строки таблицы trims
 //   texture|<имя>|hd|<путь>        PNG → KTX2 UASTC через basisu
 //   level|<имя>|tiled|<путь>.tmj   карта Tiled → записи секций tilemap, visual и objects
 //   level|<имя>|tiled|<путь>.tmj|viewport   то же плюс покрытие слоёв под политикой вьюпорта
@@ -20,6 +21,7 @@
 //   font|<имя>|bitmask|<путь>.json          маски глифов → текстура-атлас <имя> и строка таблицы fonts
 //   strings|<имя>|tsv|<путь>.tsv|<шрифт>     строки en/ru → секция LNST с покрытием шрифтом
 //   music|<имя>|vorbis|<путь>.ogg[|start|end][|fade_ms=N]  Ogg как есть + таблица music/LNMU
+//   shapes|<имя>|<путь>.shape               контуры → сетки в общей секции shapes, рецепты → recipes
 //   credits|<имя>|<путь>.txt                титры чужих ассетов → секция <имя>
 //   <вид>|<имя>|<путь><расширение>          вид игры (Kind) против clips манифеста → секция <имя>
 //
@@ -39,6 +41,7 @@ struct Record {
     std::string font{}; // named font for strings; empty for other records
     MusicOptions music{};
     bool data = false;
+    bool trim = false;
 };
 
 struct Error {

@@ -1,4 +1,4 @@
-<!-- en-sha256: ef4c4c42c4cddc8a505a8fffda90b8b9b608c8f7684fe896fb353276f4352cd5 -->
+<!-- en-sha256: 4d1c1b979bc867ef73a8c7b56bea8105e3d7f23278ac65947692abb16927d93e -->
 
 # Документация like-nes
 
@@ -22,6 +22,7 @@
 - [Анимации в Aseprite](guide/aseprite-animations.md)
 - [Уровни в Tiled](guide/tiled-levels.md)
 - [Материалы и свои эффекты](guide/materials.md)
+- [Фигуры и свой проход рендера](guide/shapes.md)
 - [Тела и кинематическое движение](guide/bodies-and-hits.md)
 - [Хотсит и локальное лобби](guide/hotseat.md)
 - [Камера и секции](guide/camera-and-sections.md)

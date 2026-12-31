@@ -6,7 +6,7 @@
 namespace framework::graphics {
 
 constexpr uint8_t CLIP_MAGIC[4] = {'L', 'N', 'C', 'L'};
-constexpr uint32_t CLIP_VERSION = 2;
+constexpr uint32_t CLIP_VERSION = 3;
 constexpr uint16_t CLIP_FLAGS_ALL = CLIP_LOOP | CLIP_PINGPONG;
 
 struct Rect16 {
@@ -41,8 +41,9 @@ struct ClipCel {
     uint16_t first_box;
     uint16_t box_count;
     uint16_t flags;
+    uint16_t trim;
 };
-static_assert(sizeof(ClipCel) == 18, "ClipCel layout pinned (zero-parse ABI)");
+static_assert(sizeof(ClipCel) == 20, "ClipCel layout pinned (zero-parse ABI)");
 
 constexpr uint16_t CLIP_CEL_ROTATED = 1u << 0;
 constexpr uint16_t CLIP_CEL_FLAGS_ALL = CLIP_CEL_ROTATED;

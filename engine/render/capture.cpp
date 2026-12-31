@@ -1,5 +1,6 @@
 #include "render_capture.hpp"
 
+#include "gpu_wait.hpp"
 #include "renderer.hpp"
 
 #include <webgpu/wgpu.h>
@@ -7,6 +8,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <utility>
 
 #include "stb_image.h"
 #include "stb_image_write.h"
@@ -15,7 +18,11 @@ namespace {
 
 constexpr uint32_t align256(uint32_t v) { return (v + 255u) & ~255u; }
 
-struct MapState { bool done = false; bool ok = false; };
+struct MapState {
+    bool done = false;
+    bool ok = false;
+    std::shared_ptr<MapState> self;
+};
 
 } // namespace
 
@@ -62,17 +69,18 @@ std::vector<uint8_t> readback_rgba(WGPUDevice device, WGPUQueue queue, WGPUTextu
     wgpuCommandBufferRelease(cmd);
     wgpuCommandEncoderRelease(enc);
 
-    MapState ms;
+    const auto ms = std::make_shared<MapState>();
+    ms->self = ms;
     wgpuBufferMapAsync(buf, WGPUMapMode_Read, 0, bd.size,
         [](WGPUBufferMapAsyncStatus status, void* ud) {
-            auto* s = static_cast<MapState*>(ud);
+            const std::shared_ptr<MapState> s = std::move(static_cast<MapState*>(ud)->self);
             s->done = true;
             s->ok = status == WGPUBufferMapAsyncStatus_Success;
-        }, &ms);
-    while (!ms.done) wgpuDevicePoll(device, true, nullptr);
+        }, ms.get());
+    while (!ms->done && render::wait_idle(device)) {}
 
     std::vector<uint8_t> out;
-    if (ms.ok) {
+    if (ms->ok) {
         const uint8_t* mapped = static_cast<const uint8_t*>(
             wgpuBufferGetConstMappedRange(buf, 0, bd.size));
         out.resize(static_cast<size_t>(row) * h);

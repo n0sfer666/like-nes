@@ -5,6 +5,8 @@
 #include <atomic>
 #include <cstdio>
 
+#include "gpu_wait.hpp"
+
 namespace {
 
 WGPUInstanceBackendFlags backend_flag(WGPUBackendType t) {
@@ -39,7 +41,7 @@ WGPUAdapter request_adapter(WGPUInstance instance, WGPUSurface surface, WGPUPowe
     return out;
 }
 
-WGPUDevice request_device(WGPUAdapter adapter, std::atomic<bool>* lost) {
+WGPUDevice request_device(WGPUAdapter adapter, bool timestamps, std::atomic<bool>* lost) {
     WGPUDevice out = nullptr;
     WGPUDeviceDescriptor desc = {};
     desc.label = "like-nes-render-device";
@@ -51,10 +53,12 @@ WGPUDevice request_device(WGPUAdapter adapter, std::atomic<bool>* lost) {
     desc.deviceLostUserdata = lost;
     // BC-текстуры нужны ассет-шву (baked KTX2→BC7). Best-effort: включаем, если адаптер
     // поддерживает (desktop Metal/Vulkan — да); render-путь фичу игнорирует.
-    WGPUFeatureName feats[1];
+    WGPUFeatureName feats[2];
     uint32_t feat_count = 0;
     if (wgpuAdapterHasFeature(adapter, WGPUFeatureName_TextureCompressionBC))
         feats[feat_count++] = WGPUFeatureName_TextureCompressionBC;
+    if (timestamps && wgpuAdapterHasFeature(adapter, WGPUFeatureName_TimestampQuery))
+        feats[feat_count++] = WGPUFeatureName_TimestampQuery;
     desc.requiredFeatureCount = feat_count;
     desc.requiredFeatures = feats;
     wgpuAdapterRequestDevice(
@@ -109,7 +113,7 @@ bool GpuContext::init(WGPUSurface surface) {
     }
     supports_bc = wgpuAdapterHasFeature(adapter, WGPUFeatureName_TextureCompressionBC);
     device_lost.store(false);
-    device = request_device(adapter, &device_lost);
+    device = request_device(adapter, timestamps, &device_lost);
     if (!device) { std::fprintf(stderr, "no device\n"); shutdown(); return false; }
     // Без этого коллбэка валидационные ошибки WebGPU не выводятся НИКУДА: пайплайн не создался,
     // отрисовки нет, окно чёрное, а причина не названа. Именно так «чёрный экран со звуком»
@@ -130,9 +134,13 @@ bool GpuContext::init(WGPUSurface surface) {
 }
 
 void GpuContext::shutdown() {
-    if (queue) wgpuQueueRelease(queue);
-    if (device) wgpuDeviceRelease(device);
-    if (adapter) wgpuAdapterRelease(adapter);
-    if (instance) wgpuInstanceRelease(instance);
+    if (!device || render::wait_idle(device)) {
+        if (queue) wgpuQueueRelease(queue);
+        if (device) wgpuDeviceRelease(device);
+        if (adapter) wgpuAdapterRelease(adapter);
+        if (instance) wgpuInstanceRelease(instance);
+    } else {
+        std::fprintf(stderr, "[gpu] the device is left unreleased: the GPU still uses it\n");
+    }
     queue = nullptr; device = nullptr; adapter = nullptr; instance = nullptr;
 }

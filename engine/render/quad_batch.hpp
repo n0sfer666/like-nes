@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+#include "draw_list.hpp"
+#include "pass_format.hpp"
 #include "quad_types.hpp"
 
 // Квады слоёв и спрайтов из RGBA8-текстур (спека #24, В5б). Геометрия — в экранных пикселях от
@@ -23,6 +25,7 @@ namespace render {
 
 class MaterialSet;
 class QuadMaterials;
+class QuadTrims;
 struct MaterialSource;
 
 // Квады на этой цели кодируются в sRGB при записи: цвет очистки той же цели обязан прийти линейным,
@@ -36,14 +39,20 @@ public:
     QuadRenderer& operator=(const QuadRenderer&) = delete;
     ~QuadRenderer();
 
-    bool init(WGPUDevice device, WGPUQueue queue, WGPUTextureFormat target, uint32_t capacity);
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity);
     // Номер текстуры — порядок добавления; он же `material` спрайта. Байты в sRGB, цвет уже умножен
     // на альфу: бандл хранит его таким, свои пиксели умножает `asset::premultiply_rgba8`.
     bool add_texture(const uint8_t* rgba, uint32_t w, uint32_t h);
     uint32_t texture_count() const { return static_cast<uint32_t>(textures_.size()); }
+    WGPUBindGroup texture_group(uint32_t texture) const {
+        return texture < textures_.size() ? textures_[texture].group : nullptr;
+    }
+    bool load_trims(std::span<const QuadTrim> trims);
     bool add_materials(const MaterialSource& source, MaterialSet& out);
     bool add_materials(const asset::BundleView& own, MaterialSet& out,
                        const asset::BundleView* library = nullptr);
+    bool draws_shapes(uint32_t material) const;
+    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const;
     mat::Cache* material_cache(uint32_t material);
     const mat::Cache* material_cache(uint32_t material) const;
     bool upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h,
@@ -68,9 +77,10 @@ private:
     WGPUTextureFormat texel_ = WGPUTextureFormat_RGBA8Unorm;
     uint32_t capacity_ = 0;
     uint32_t uploaded_ = 0;
-    WGPUTextureFormat target_ = WGPUTextureFormat_RGBA8Unorm;
+    PassFormat target_;
     std::vector<Texture> textures_;
     std::unique_ptr<QuadMaterials> materials_;
+    std::unique_ptr<QuadTrims> trims_;
 };
 
 } // namespace render

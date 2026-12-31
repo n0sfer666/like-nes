@@ -7,14 +7,20 @@ add_library(render_surface STATIC surface_frame.cpp)
 target_include_directories(render_surface PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(render_surface PUBLIC webgpu)
 
+add_library(render_shape_gpu STATIC gpu_util.cpp shape_pipeline.cpp field_pipeline.cpp mesh_pipeline.cpp)
+target_link_libraries(render_shape_gpu PUBLIC render_types webgpu PRIVATE material_core)
+
 add_library(render_core STATIC
-  gpu.cpp arena.cpp scene.cpp sprite.cpp
-  gpu_util.cpp shaders_gbuffer.cpp shaders_lighting.cpp
+  gpu.cpp gpu_wait.cpp arena.cpp scene.cpp sprite.cpp
+  shaders_gbuffer.cpp shaders_lighting.cpp
   shaders_post.cpp renderer.cpp renderer_pipelines.cpp
   renderer_forward.cpp renderer_bloom.cpp capture.cpp
-  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp material_set.cpp material_bundle.cpp)
+  quad_batch.cpp quad_pipeline.cpp quad_materials.cpp quad_trims.cpp material_set.cpp material_bundle.cpp
+  field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_batch.cpp draw_runs.cpp
+  shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_middles.cpp mesh_batch.cpp
+  pass_times.cpp tick_slot.cpp tick_scale.cpp pass_timer.cpp frame_copy.cpp game_pass.cpp draw_frame.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
-target_link_libraries(render_core PUBLIC render_types material_gpu asset_view engine_core webgpu render_surface)
+target_link_libraries(render_core PUBLIC render_types render_shape_gpu material_gpu asset_view engine_core webgpu render_surface)
 like_nes_vendored_object(stb_impl_vendored stb_impl.cpp)   # TU целиком — реализация stb, ни строки нашей
 target_include_directories(stb_impl_vendored SYSTEM PRIVATE ${stb_SOURCE_DIR})
 target_link_libraries(render_core PRIVATE stb_impl_vendored)
@@ -41,6 +47,14 @@ add_executable(render_surface_frame_test surface_frame_test.cpp)
 target_link_libraries(render_surface_frame_test PRIVATE render_surface)
 target_copy_webgpu_binaries(render_surface_frame_test)
 reproducible_rpath(render_surface_frame_test)
+
+foreach(name wait release)
+  add_executable(render_gpu_${name}_test gpu_${name}_test.cpp gpu_${name}_fake.cpp)
+  target_include_directories(render_gpu_${name}_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR} $<TARGET_PROPERTY:webgpu,INTERFACE_INCLUDE_DIRECTORIES>)
+endforeach()
+target_sources(render_gpu_wait_test PRIVATE gpu_wait.cpp)
+target_sources(render_gpu_release_test PRIVATE gpu.cpp tick_slot.cpp)
 
 add_executable(render_material_bundle_test material_bundle_test.cpp)
 target_link_libraries(render_material_bundle_test PRIVATE render_core material_bake asset_core)
@@ -100,6 +114,13 @@ target_link_libraries(material_hot_reload PRIVATE render_core material_hot mater
 target_copy_webgpu_binaries(material_hot_reload)
 reproducible_rpath(material_hot_reload)
 
+foreach(list draw field mesh)
+  add_executable(render_${list}_list_test ${list}_list_test.cpp)
+  target_link_libraries(render_${list}_list_test PRIVATE render_core)
+  target_copy_webgpu_binaries(render_${list}_list_test)
+  reproducible_rpath(render_${list}_list_test)
+endforeach()
+
 # Проход освещения по ТАБЛИЦЕ (гейт 7 спеки #18, вертикаль 3). Библиотекой, а не частью
 # `render_core`: тот держит PoC-тракт с `array<vec4f, 6>`, где число источников — свойство типа в
 # шейдере, и слив их в одну цель, мы бы протащили эту шестёрку в потребителей нового прохода.
@@ -119,7 +140,7 @@ target_copy_webgpu_binaries(light_golden)
 reproducible_rpath(light_golden)
 
 add_library(render_load_core STATIC
-  load/load_adapter.cpp load/load_device.cpp load/load_times.cpp load/load_timer.cpp
+  load/load_adapter.cpp load/load_device.cpp load/load_times.cpp
   load/load_measure.cpp load/load_gpu.cpp load/load_fullscreen.cpp load/load_blur.cpp
   load/load_quads.cpp load/load_overdraw.cpp load/load_scene.cpp load/load_mesh.cpp
   load/load_prices.cpp load/load_report.cpp)

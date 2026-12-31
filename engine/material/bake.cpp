@@ -67,6 +67,7 @@ bool bake_materials(const std::string& text, std::vector<uint8_t>& out, BakeErro
         row.texture_count = static_cast<uint16_t>(m.textures.size());
         row.base = m.base < 0 ? NO_BASE : static_cast<uint16_t>(m.base);
         row.blend = static_cast<uint8_t>(m.blend);
+        row.flags = m.shapes ? MATERIAL_SHAPES : uint8_t{0};
         materials.push_back(row);
 
         for (const ParamSpec& p : m.params) {

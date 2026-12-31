@@ -1,0 +1,5 @@
+recipe|gold|solid|ffcc00
+
+scale|1|4
+shape|badge|evenodd|gold
+path|M-24 -24H24V24H-24Z M-8 -8H8V8H-8Z

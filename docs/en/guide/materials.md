@@ -151,6 +151,58 @@ const std::vector<uint8_t> pixels = draw_offscreen(gpu, renderer, scene.runs, SI
 The example draws one frame without a window, reads the pixels back and compares them with the
 expected ones. In a game, pass the runs to `QuadRenderer::draw` inside your render pass.
 
+## Shapes
+
+The same effect can paint a shape: a baked mesh or a live field. Add a fifth field, `shapes`, to the
+material:
+
+```text
+material | melt | fs_melt | alpha | shapes
+```
+
+Only a marked material gets the pipelines for shapes, and an `instance` takes the mark of its base.
+`opaque` together with `shapes` is an error: an opaque material would darken the smoothed edge. A
+shape drawn with an unmarked material is skipped and counted in `unshaded()` of its renderer.
+
+The effect does not change. The engine smooths the edge of the shape after the effect. What the
+functions give on a shape:
+
+| Name | On a shape |
+|---|---|
+| `sprite_color(s)` | the paint of the shape at this point: a color, a gradient or a texel |
+| `sprite_at(s, off)` | the paint `off` away; transparent outside the bounding box of the shape |
+| `s.tint` | white for a color and a gradient, the tint for a texture |
+| `s.cell` | the bounding box of the shape; for a texture, its rectangle in texels |
+| `aux_at(s)` | the second texture, repeated from the corner of `s.cell` |
+
+Without a texture, `off` and `s.texel` are in units of the shape, before its scale, so the second
+texture grows together with the shape. With a texture `s.texel` is not rounded, and it leaves `s.cell`
+where the rectangle of the texture is smaller than the shape: a pattern that needs whole texels takes
+`floor(s.texel)`.
+
+The effect does not see the contour, so `outline` draws no outline on a shape. On a field the effect
+paints the fill, and the engine draws the stroke over it with the blending of the material: with
+`additive`, the stroke is added to the background too.
+
+A paint and a material can be stored under a name in a `.shape` file. This is a recipe:
+
+```text
+recipe|dusk|gradient|0,0|ff0000|1,0|0000ff
+material|melt
+edge|soft
+
+scale|1|4
+shape|badge|evenodd|dusk
+path|M-12 -12H12V12H-12Z
+```
+
+The paint is `solid|<color>`, `gradient|<x,y>|<color>|<x,y>|<color>` or
+`texture|<name>|<x,y,w,h in texels>|<x,y,w,h>|<color>`. The axis of a gradient and the last rectangle
+are shares of the bounding box of the shape, from 0 to 1. `edge` is `soft` by default. `RecipeBook`
+from `recipe_book.hpp` finds textures and materials by name while loading, takes the first marked
+material of that name in the order of the sets, and returns the paint for a shape; change its colors
+and parameters before each `push`.
+
 ## Limits
 
 - The second texture must be `pixel` in the manifest. A compressed `hd` texture is refused.
@@ -158,4 +210,5 @@ expected ones. In a game, pass the runs to `QuadRenderer::draw` inside your rend
 - An effect draws only inside the sprite's cell. An outline needs a transparent margin in the art
   at least as wide as the outline.
 - A material has at most eight parameter values: two colors, or one color and four scalars.
-- Materials apply to quads drawn by `QuadRenderer`.
+- The engine uses the prefixes `quad_`, `shape_`, `mesh_` and `field_` in effect modules, and its types
+  start with `Quad`, `Shape`, `Mesh` and `Field`. Do not start your own names with them.

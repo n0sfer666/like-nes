@@ -18,8 +18,14 @@ EXTRA = (
     "framework_alpha_golden",
     "framework_clip_golden",
     "framework_effect_golden",
+    "framework_field_golden",
     "framework_layer_golden",
+    "framework_mesh_golden",
+    "framework_middle_golden",
+    "framework_pass_golden",
+    "framework_shape_effect_golden",
     "framework_rotation_golden",
+    "framework_trim_golden",
     "hotreload_host",
     "ide_ipc_selftest",
     "light_golden",
@@ -67,11 +73,34 @@ CASES = {
     )),),
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
+    "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 58951 bytes, hash = 0x042fad84d2a668d1")),),
+    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 232 bytes, hash = 0x00b8964bd44a2ead")),),
+    "framework_graphics_trim_section_test": (Case(want=("PASS", "trims section: 265 bytes, hash = 0x69412c9b98b307d4")),),
     "framework_graphics_path_test": (Case(want=(
         "PASS", "camera-path hash = 0x15028037bdca9f22", "camera-view hash = 0xd6c2f15de2ab50f8",
     )),),
     "framework_layer_golden": (Case(want=("layer-golden: PASS", "srgb: 0 pixel(s) differ")),),
+    "framework_field_golden": (Case(want=(
+        "field-golden: PASS", "field-golden: unorm: 0 mismatched", "field-golden: srgb: 0 mismatched",
+        "field-golden: long ellipses: 0 mismatched")),),
+    "framework_mesh_golden": (Case(want=(
+        "mesh-golden: PASS", "mesh-golden: unorm: 0 mismatched", "mesh-golden: srgb: 0 mismatched")),),
+    "framework_middle_golden": (Case(want=(
+        "middle-golden: PASS", "unorm: 0 mismatched; by parts: 0, in a corner: 0",
+        "srgb: 0 mismatched; by parts: 0, in a corner: 0")),),
+    "framework_pass_golden": (Case(want=(
+        "pass-golden: PASS", "unorm: 0 mismatched; around empty passes: 0", "srgb: 0 mismatched; around empty passes: 0",
+        "unorm with depth: 0 mismatched; around empty passes: 0",
+        "srgb with depth: 0 mismatched; around empty passes: 0")),),
+    "framework_shape_effect_golden": (Case(want=(
+        "shape-effect-golden: PASS", "unorm: keep: 0 mismatched", "srgb: keep: 0 mismatched",
+        "unorm: dye: 0 mismatched", "srgb: dye: 0 mismatched")),),
     "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
+    "framework_trim_golden": (Case(want=(
+        "trim-golden: PASS", "unorm, scale 1.00 + 0.50, 0 deg: 0 mismatched",
+        "unorm, scale 2.50 + 0.00, 0 deg: 0 mismatched", "unorm, scale 3.00 + 0.50, 180 deg: 0 mismatched",
+        "srgb, scale 1.00 + 0.50, 0 deg: 0 mismatched", "srgb, scale 2.50 + 0.00, 0 deg: 0 mismatched",
+        "srgb, scale 3.00 + 0.50, 180 deg: 0 mismatched")),),
     "hotreload_host": (
         Case(("{mod:game_a}", "{mod:game_b}", "{mod:game_crash}"), ("hot-reload PoC: PASS",), NO_SEGV_HOOK),
     ),

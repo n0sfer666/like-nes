@@ -90,7 +90,7 @@ void scene_is_timed(const Device& device) {
     PassTimer timer;
     if (device.timestamps)
         check(timer.init(device.gpu.device, device.gpu.queue,
-                         static_cast<uint32_t>(Scene::PASSES.size())), "the timer starts");
+                         static_cast<uint32_t>(Scene::PASSES.size()), 300), "the GPU clock is calibrated");
     bool complete = true;
     const DrawFrame draw = [&](PassTimer& t) {
         submit(device.gpu, [&](WGPUCommandEncoder enc) { complete &= scene.draw(enc, t, 0); });
@@ -104,12 +104,10 @@ void scene_is_timed(const Device& device) {
         std::printf("  note: this adapter has no timestamps, pass times are not checked\n");
         return;
     }
-    double ns_per_tick = 0;
-    check(calibrate(timer, draw, 300, ns_per_tick) && ns_per_tick > 0, "the GPU clock is calibrated");
     std::vector<Measured> measured;
     const std::vector<DrawFrame> twice = {draw, draw};
     const auto start = std::chrono::steady_clock::now();
-    const bool ok = measure_in_turn(timer, twice, ns_per_tick, 5, measured);
+    const bool ok = measure_in_turn(timer, twice, timer.ns_per_tick(), 5, measured);
     check(ok && measured.size() == 2, "both loads are measured in turn");
     const double wall_ms = std::chrono::duration<double, std::milli>(
                                std::chrono::steady_clock::now() - start).count();
@@ -129,8 +127,10 @@ void scene_is_timed(const Device& device) {
 
 void prices_are_measured(const Device& device) {
     if (!device.timestamps) return;
+    PassTimer timer;
+    check(timer.init(device.gpu.device, device.gpu.queue, PRICE_PASSES), "the price timer starts");
     std::vector<Price> prices;
-    check(measure_prices(device.gpu, PriceRequest{W, H, 2, 1, 1.0}, prices) && prices.size() == 5,
+    check(measure_prices(device.gpu, {W, H, 2, 1, timer}, prices) && prices.size() == 5,
           "every price is measured");
 }
 

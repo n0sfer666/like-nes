@@ -14,7 +14,6 @@ struct FrameTimes {
 
 std::optional<FrameTimes> frame_times(std::span<const uint64_t> ticks, double ns_per_tick,
                                       uint64_t not_before = 0);
-std::optional<double> steady_ratio(double first, double second);
 
 class Samples {
 public:

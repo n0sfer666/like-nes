@@ -16,6 +16,7 @@ list(TRANSFORM ANDROID_SHELL PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
 # Оболочка — библиотекой: вход native_app_glue, ANativeWindow и жизненный
 # цикл поверхности не знают, какую mobile::Game им отдаст make_game() цели. gpu.cpp едет здесь, а не
 # в игре: контекст поднимает оболочка, до того как игра появится.
-add_library(like_nes_mobile STATIC ${ANDROID_SHELL} ${CMAKE_SOURCE_DIR}/engine/render/gpu.cpp)
+add_library(like_nes_mobile STATIC ${ANDROID_SHELL}
+  ${CMAKE_SOURCE_DIR}/engine/render/gpu.cpp ${CMAKE_SOURCE_DIR}/engine/render/gpu_wait.cpp)
 target_include_directories(like_nes_mobile PUBLIC ${MOBILE} ${CMAKE_SOURCE_DIR}/engine/render)
 target_link_libraries(like_nes_mobile PUBLIC webgpu framework_haptic PRIVATE platform_core native_app_glue android log)

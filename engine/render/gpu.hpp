@@ -30,6 +30,7 @@ struct GpuContext {
     // Отличить такое от поломки движка можно только сменив бэкенд или адаптер.
     WGPUBackendType backend = WGPUBackendType_Undefined;
     WGPUPowerPreference power = WGPUPowerPreference_HighPerformance;
+    bool timestamps = false;
 
     // Инстанс с учётом backend. Кто заполнил backend и создаёт инстанс сам (оконный путь: surface
     // нужен раньше init), обязан звать ЕГО, а не wgpuCreateInstance: отбор бэкендов wgpu-native

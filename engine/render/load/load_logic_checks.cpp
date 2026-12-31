@@ -7,6 +7,7 @@
 #include "load_adapter.hpp"
 #include "load_checks.hpp"
 #include "load_report.hpp"
+#include "pass_times.hpp"
 
 namespace renderload::checks {
 namespace {
@@ -74,9 +75,16 @@ void times_follow_the_ticks() {
     check(!frame_times(frozen, 1000.0), "a frozen clock is not a zero-length frame");
     check(!frame_times(apart, 0.0), "no clock ratio, no times");
 
-    const auto ratio = steady_ratio(80.0, 82.0);
+    const std::array<uint64_t, 8> gaps = {900, 950, 1000, 400, 2000, 2500, 0, 3000};
+    std::array<uint64_t, 8> kept{};
+    std::array<uint32_t, 4> passes{};
+    check(render::keep_written(gaps, 950, kept, passes) == 1 && passes[0] == 2 && kept[0] == 2000 && kept[1] == 2500,
+          "a pass without fresh stamps leaves the others");
+    check(render::keep_written(unwritten, 0, kept, passes) == 1 && passes[0] == 0, "a missing end drops one pass");
+
+    const auto ratio = render::steady_ratio(80.0, 82.0);
     check(ratio && near(*ratio, 81), "a steady clock gives its ratio");
-    check(!steady_ratio(80.0, 90.0) && !steady_ratio(80.0, 0.0), "an unsteady clock is refused");
+    check(!render::steady_ratio(80.0, 90.0) && !render::steady_ratio(80.0, 0.0), "an unsteady clock is refused");
 
     Samples samples;
     for (int i = 200; i > 0; --i) samples.add(i);

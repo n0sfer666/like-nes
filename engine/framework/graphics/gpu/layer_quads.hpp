@@ -13,6 +13,7 @@ namespace framework::graphics {
 struct TextureSize {
     uint32_t w = 0;
     uint32_t h = 0;
+    uint16_t trim = 0;
 };
 
 struct QuadStats {
