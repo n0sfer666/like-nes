@@ -69,6 +69,15 @@ target_copy_webgpu_binaries(framework_mesh_golden)
 reproducible_rpath(framework_mesh_golden)
 target_compile_definitions(framework_mesh_golden PRIVATE FRAMEWORK_ALLOC_PROBE_THREAD_LOCAL)
 
+add_executable(framework_ribbon_golden
+  ribbon_golden_main.cpp ribbon_golden_scene.cpp ribbon_golden_profile.cpp ribbon_golden_outline.cpp
+  ribbon_golden_ref.cpp field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
+target_link_libraries(framework_ribbon_golden PRIVATE framework_graphics_gpu webgpu)
+target_include_directories(framework_ribbon_golden PRIVATE
+  $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
+target_copy_webgpu_binaries(framework_ribbon_golden)
+reproducible_rpath(framework_ribbon_golden)
+
 add_executable(framework_shape_effect_golden
   shape_effect_golden_main.cpp shape_effect_golden_library.cpp shape_effect_golden_sheet.cpp
   shape_effect_golden_paint.cpp

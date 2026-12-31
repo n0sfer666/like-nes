@@ -65,7 +65,7 @@ CI на трёх ОС и в preflight на `build-full`.
 ## Чего гейт не видит
 
 - Картинку в окне: окно он не открывает. `probe_field` и `probe_shape` смотрят на горстку пикселей; каждый
-  пиксель судят `framework_field_golden`, `framework_mesh_golden`, `framework_middle_golden`, `framework_pass_golden` и `framework_shape_effect_golden`, эффекты против SDK — [sdk-materials](sdk-materials.md).
+  пиксель судят `framework_field_golden`, `framework_mesh_golden`, `framework_middle_golden`, `framework_pass_golden`, `framework_ribbon_golden` и `framework_shape_effect_golden`, эффекты против SDK — [sdk-materials](sdk-materials.md).
 - Живой пад, телефон, сеть и экспорт из настоящего Aseprite. Список для первой настоящей игры —
   в [руководстве владельца](../../docs/owner-verification.md#the-first-real-game).
 
