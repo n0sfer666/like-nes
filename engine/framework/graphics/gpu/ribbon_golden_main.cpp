@@ -142,6 +142,7 @@ int main(int argc, char** argv) {
             target(gpu, ribbons, true, build);
             fails += check_load(gpu, build);
             fails += check_cull(gpu, build);
+            fails += check_depth(gpu, build);
         }
     }
     fails += check_limits(gpu);

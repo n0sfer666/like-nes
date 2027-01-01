@@ -100,7 +100,8 @@ CASES = {
         "ribbon-golden: PASS", "ribbon-golden: unorm: 0 mismatched", "ribbon-golden: srgb: 0 mismatched",
         "ribbon-golden: unorm on cpu: 0 mismatched", "ribbon-golden: srgb on cpu: 0 mismatched",
         "cull: edges: 0 mismatched", "cull: crowd: 0 mismatched", "cull on cpu: edges: 0 mismatched",
-        "cull on cpu: crowd: 0 mismatched", "storage buffers a stage: 2 gpu, 1 cpu, 0 refused")),),
+        "cull on cpu: crowd: 0 mismatched", "depth: 0 mismatched", "depth on cpu: 0 mismatched",
+        "storage buffers a stage: 2 gpu, 1 cpu, 0 refused")),),
     "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
     "framework_trim_golden": (Case(want=(
         "trim-golden: PASS", "unorm, scale 1.00 + 0.50, 0 deg: 0 mismatched",

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 
 #include "shape_check.hpp"
 
@@ -84,6 +85,12 @@ Laid lay(std::span<const Point> path, float scale, bool closed, std::span<Ribbon
     return laid;
 }
 
+bool vanishing(const RibbonStyle& style, float length, float scale) {
+    constexpr float LEAST = std::numeric_limits<float>::min();
+    const float shown = style.to - style.from;
+    return shown * length < LEAST || shown * (length * scale) < LEAST;
+}
+
 void fill_stops(RibbonShape& r, std::span<const RibbonStop> stops) {
     for (uint32_t i = 0; i < MAX_RIBBON_STOPS; ++i) {
         const RibbonStop s = stops.empty() ? RibbonStop{} : stops[std::min<std::size_t>(i, stops.size() - 1)];
@@ -150,6 +157,7 @@ bool RibbonList::push(DrawList& draws, int16_t layer, std::span<const Point> pat
         ++rejected_;
         return false;
     }
+    if (vanishing(style, laid.length, place.scale)) return true;
     if (count_ == shapes_.size()) {
         ++dropped_;
         return false;

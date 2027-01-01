@@ -57,6 +57,24 @@ void test_nothing() {
     check(f.untouched() && f.list.rejected() == 0 && f.list.dropped() == 0, "and nothing is stored");
 }
 
+void test_vanishing() {
+    const struct {
+        float length, scale, to;
+        bool stored;
+    } cases[] = {{80, 1, 1e-42f, false}, {80, 1, 1e-40f, false}, {80, 1, 1e-39f, true},
+                 {1e30f, 1e-30f, 1e-42f, false}, {1e-3f, 1e3f, 1e-36f, false}, {1e-3f, 1e3f, 1e-34f, true}};
+    for (const auto& c : cases) {
+        Frame f;
+        const Point line[] = {{0, 0}, {c.length, 0}};
+        RibbonStyle s = wide();
+        s.to = c.to;
+        check(f.push(line, s, {{}, {1, 0}, c.scale}), "a vanishing range is not an error");
+        check(f.untouched() != c.stored, "a range below a normal float draws nothing");
+        check(!c.stored || std::isfinite(f.list.shapes()[0].profile_rate), "and the rest keep a finite profile");
+        check(f.list.rejected() == 0 && f.list.dropped() == 0, "nor is it counted as lost");
+    }
+}
+
 void test_order() {
     Frame f;
     for (const int16_t layer : {int16_t{2}, int16_t{1}}) f.list.push(f.draws, layer, CORNER, {}, wide());
@@ -100,6 +118,7 @@ int main() {
     std::printf("ribbon list: refusals, order and room\n");
     test_refusals();
     test_nothing();
+    test_vanishing();
     test_order();
     test_room();
     return verdict("render-ribbon-list");
