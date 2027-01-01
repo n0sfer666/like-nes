@@ -8,7 +8,7 @@
 #include "screen.hpp"
 
 inline constexpr uint32_t CELL = 64;
-inline constexpr uint32_t WIDTH = CELL * 4;
+inline constexpr uint32_t WIDTH = CELL * 5;
 inline constexpr uint32_t HEIGHT = CELL;
 
 inline constexpr uint32_t SKY = 0x3080e0ff, ROSE = 0xe04060ff, LEAF = 0x40a040ff, GOLD = 0xffcc00ff;

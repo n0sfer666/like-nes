@@ -1,4 +1,4 @@
-<!-- en-sha256: 4d1c1b979bc867ef73a8c7b56bea8105e3d7f23278ac65947692abb16927d93e -->
+<!-- en-sha256: 99957afbadcd328574e19ba252219445c8cf941667ea56120aa60949a5f97a6b -->
 
 # Документация like-nes
 
@@ -23,6 +23,7 @@
 - [Уровни в Tiled](guide/tiled-levels.md)
 - [Материалы и свои эффекты](guide/materials.md)
 - [Фигуры и свой проход рендера](guide/shapes.md)
+- [Ленты](guide/ribbons.md)
 - [Тела и кинематическое движение](guide/bodies-and-hits.md)
 - [Хотсит и локальное лобби](guide/hotseat.md)
 - [Камера и секции](guide/camera-and-sections.md)

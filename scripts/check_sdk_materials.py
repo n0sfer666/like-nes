@@ -15,7 +15,8 @@ from sdk_consumer_lib import EXE, ROOT, SYSTEM, attempt, capture, check_inventor
 
 EXAMPLE = ROOT / "docs/examples/sdk"
 CHECKS = ("plain sprite", "scanlines", "melt", "half of the sprite is left", "library dissolve")
-SHAPES = ("circle", "merged drops", "badge", "wave", "line above the wave")
+SHAPES = ("circle", "merged drops", "badge", "wave", "line above the wave", "ribbon along a curve",
+          "closed ribbon")
 BUILD_TIMEOUT = 300
 
 
@@ -41,7 +42,7 @@ def wrong_pixels(out):
 def check_own_pass(source, out):
     if judge(out / f"shapes/sdk_shapes{EXE}", "sdk-shapes", SHAPES):
         raise RuntimeError("the shapes example draws a wrong frame")
-    print("shapes, the depth pass and a pass of the game: ok", flush=True)
+    print("shapes, ribbons, the depth pass and a pass of the game: ok", flush=True)
     badge = source / "shapes/badge.shape"
     original = edit(badge, b"solid|ffcc00", b"solid|00ccff")
     build(out)

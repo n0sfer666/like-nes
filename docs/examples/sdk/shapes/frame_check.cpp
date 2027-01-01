@@ -26,8 +26,13 @@ constexpr Patch DROPS[] = {{77, 26, 89, 38, ROSE}, {103, 26, 115, 38, ROSE}, {95
 constexpr Patch BADGE[] = {{137, 9, 151, 55, GOLD}, {169, 9, 183, 55, GOLD}, {153, 25, 167, 39, LEAF}, {128, 0, 135, 64, EMPTY}};
 constexpr Patch WAVES[] = {{209, 15, 222, 18, SKY}, {227, 15, 238, 18, EMPTY}, {227, 47, 239, 50, SKY}, {210, 47, 222, 50, EMPTY}};
 constexpr Patch LINE[] = {{223, 0, 225, 64, WHITE}};
+constexpr Patch TRAIL[] = {{285, 15, 291, 17, LEAF}, {306, 46, 311, 52, LEAF},
+                           {271, 46, 274, 52, EMPTY}, {300, 58, 316, 64, EMPTY}};
+constexpr Patch RING[] = {{287, 31, 289, 33, GOLD}, {287, 51, 289, 53, GOLD}, {277, 41, 279, 43, GOLD},
+                          {297, 41, 299, 43, GOLD}, {281, 35, 283, 37, GOLD}, {284, 38, 292, 46, EMPTY}};
 constexpr Check CHECKS[] = {
-    {"circle", CIRCLE}, {"merged drops", DROPS}, {"badge", BADGE}, {"wave", WAVES}, {"line above the wave", LINE}};
+    {"circle", CIRCLE}, {"merged drops", DROPS}, {"badge", BADGE}, {"wave", WAVES}, {"line above the wave", LINE},
+    {"ribbon along a curve", TRAIL}, {"closed ribbon", RING}};
 
 bool matches(const uint8_t* pixel, uint32_t color) {
     for (uint32_t i = 0; i < 4; ++i)
