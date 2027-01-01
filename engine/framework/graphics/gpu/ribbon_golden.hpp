@@ -66,9 +66,12 @@ field_golden::Color tint(const Ribbon& ribbon, const Outline& outline, double al
 std::vector<double> profile_cuts(const Ribbon& ribbon, const Outline& outline, Rule rule);
 Outline outline(const Ribbon& ribbon, Rule rule);
 Reference reference(const std::vector<Ribbon>& ribbons, Rule rule, bool srgb);
+void watch_allocations();
+long watched_allocations();
 int check_load(GpuContext& gpu, render::RibbonBuild build);
 int check_cull(GpuContext& gpu, render::RibbonBuild build);
 int check_depth(GpuContext& gpu, render::RibbonBuild build);
+int check_baked(GpuContext& gpu, render::RibbonBuild build);
 int check_limits(GpuContext& gpu);
 
 } // namespace ribbon_golden

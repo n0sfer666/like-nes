@@ -82,6 +82,16 @@ uint32_t visible(const std::vector<uint8_t>& px) {
 
 } // namespace
 
+void watch_allocations() {
+    framework::probe::allocs = 0;
+    framework::probe::in_hot = true;
+}
+
+long watched_allocations() {
+    framework::probe::in_hot = false;
+    return framework::probe::allocs;
+}
+
 int check_load(GpuContext& gpu, render::RibbonBuild build) {
     const char* name = build == render::RibbonBuild::Cpu ? "load on cpu" : "load";
     Crowd crowd;

@@ -12,6 +12,16 @@ static_assert(static_cast<uint32_t>(RecipePaint::Solid) == static_cast<uint32_t>
 static_assert(static_cast<uint32_t>(RecipePaint::Gradient) == static_cast<uint32_t>(render::PaintKind::Gradient));
 static_assert(static_cast<uint32_t>(RecipePaint::Texture) == static_cast<uint32_t>(render::PaintKind::Texture));
 
+static_assert(static_cast<uint32_t>(RecipeJoin::Miter) == static_cast<uint32_t>(render::RibbonJoin::Miter));
+static_assert(static_cast<uint32_t>(RecipeJoin::Bevel) == static_cast<uint32_t>(render::RibbonJoin::Bevel));
+static_assert(static_cast<uint32_t>(RecipeJoin::Round) == static_cast<uint32_t>(render::RibbonJoin::Round));
+static_assert(static_cast<uint32_t>(RecipeCap::Butt) == static_cast<uint32_t>(render::RibbonCap::Butt));
+static_assert(static_cast<uint32_t>(RecipeCap::Square) == static_cast<uint32_t>(render::RibbonCap::Square));
+static_assert(static_cast<uint32_t>(RecipeCap::Round) == static_cast<uint32_t>(render::RibbonCap::Round));
+static_assert(static_cast<uint32_t>(RecipeAlong::Visible) == static_cast<uint32_t>(render::RibbonProfile::Visible));
+static_assert(static_cast<uint32_t>(RecipeAlong::Whole) == static_cast<uint32_t>(render::RibbonProfile::Whole));
+static_assert(MAX_RECIPE_STOPS == render::MAX_RIBBON_STOPS);
+
 std::optional<uint32_t> texture_of(const char* name, std::span<const NamedTexture> textures) {
     for (const NamedTexture& t : textures)
         if (t.name != nullptr && std::strcmp(t.name, name) == 0) return t.texture;
@@ -32,13 +42,53 @@ bool material_of(const char* name, std::span<const render::MaterialSet* const> s
     return false;
 }
 
+std::string misnamed(const std::string& who, uint32_t recipe, const RecipeTable& table, bool ribbon) {
+    if (recipe >= table.count())
+        return who + "names recipe " + std::to_string(recipe) + " of " + std::to_string(table.count());
+    const bool drawn = table.row(recipe)->ribbon.width > 0;
+    if (drawn == ribbon) return {};
+    return who + "names recipe '" + table.name(recipe) + "', which " +
+           (drawn ? "has a width and draws only ribbons and strokes" : "has no width and fills only shapes");
+}
+
+std::string misnamed(const RecipeTable& table, const RecipeSources& sources) {
+    std::string error;
+    for (uint32_t i = 0; sources.shapes != nullptr && error.empty() && i < sources.shapes->count(); ++i) {
+        const uint32_t recipe = sources.shapes->shape(i).row->recipe;
+        if (recipe != NO_RECIPE)
+            error = misnamed(std::string("shape '") + sources.shapes->name(i) + "' ", recipe, table, false);
+    }
+    for (uint32_t i = 0; sources.ribbons != nullptr && error.empty() && i < sources.ribbons->count(); ++i)
+        error = misnamed(std::string("ribbon '") + sources.ribbons->name(i) + "' ",
+                         sources.ribbons->ribbon(i).row->recipe, table, true);
+    return error;
+}
+
 } // namespace
 
 render::FieldBounds shape_box(const ShapeRow& row) { return {row.min_x, row.min_y, row.max_x, row.max_y}; }
 
+render::FieldBounds ribbon_box(const RibbonRow& row) { return {row.min_x, row.min_y, row.max_x, row.max_y}; }
+
+RecipeBook::Line RecipeBook::line_of(const RecipeRibbon& r) {
+    Line line;
+    if (r.width == 0) return line;
+    line.style.width = r.width;
+    line.style.join = static_cast<render::RibbonJoin>(r.join);
+    line.style.miter = r.miter;
+    line.style.cap = static_cast<render::RibbonCap>(r.cap);
+    line.style.along = static_cast<render::RibbonProfile>(r.along);
+    line.stop_count = r.stop_count;
+    std::ranges::transform(r.stops, line.stops.begin(),
+                           [](const RecipeStop& s) { return render::RibbonStop{s.at, s.width, s.rgba}; });
+    return line;
+}
+
 bool RecipeBook::load(const RecipeTable& table, const RecipeSources& sources, std::string& error) {
     looks_.clear();
+    lines_.clear();
     std::vector<Look> looks;
+    std::vector<Line> lines;
     for (uint32_t i = 0; i < table.count(); ++i) {
         const RecipeRow& row = *table.row(i);
         const std::string recipe = std::string("recipe '") + table.name(i) + "': ";
@@ -64,15 +114,15 @@ bool RecipeBook::load(const RecipeTable& table, const RecipeSources& sources, st
             return false;
         }
         looks.push_back(next);
+        lines.push_back(line_of(row.ribbon));
     }
-    for (uint32_t i = 0; sources.shapes != nullptr && i < sources.shapes->count(); ++i) {
-        const uint32_t recipe = sources.shapes->shape(i).row->recipe;
-        if (recipe == NO_RECIPE || recipe < looks.size()) continue;
-        error = std::string("shape '") + sources.shapes->name(i) + "' names recipe " + std::to_string(recipe) +
-                " of " + std::to_string(looks.size());
+    const std::string misfit = misnamed(table, sources);
+    if (!misfit.empty()) {
+        error = misfit;
         return false;
     }
     looks_ = std::move(looks);
+    lines_ = std::move(lines);
     return true;
 }
 
@@ -87,6 +137,19 @@ Look RecipeBook::look(uint32_t recipe, const render::FieldBounds& box) const {
     axis[1] = box.min_y + axis[1] * h;
     axis[2] = gradient ? box.min_x + axis[2] * w : axis[2] * w;
     axis[3] = gradient ? box.min_y + axis[3] * h : axis[3] * h;
+    return out;
+}
+
+RibbonLook RecipeBook::ribbon_look(uint32_t recipe, const render::FieldBounds& box) const {
+    const Look paint = look(recipe, box);
+    RibbonLook out{{}, paint.material};
+    if (recipe < lines_.size()) {
+        const Line& line = lines_[recipe];
+        out.style = line.style;
+        out.style.profile = std::span(line.stops).first(line.stop_count);
+    }
+    out.style.fill = paint.fill;
+    out.style.soft = paint.soft;
     return out;
 }
 

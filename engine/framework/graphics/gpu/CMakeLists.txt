@@ -1,6 +1,6 @@
 # Квады бэкенда из отсортированного списка спрайтов слоёв `LNVL`.
 add_library(framework_graphics_gpu STATIC layer_quads.cpp cel_quads.cpp text_quads.cpp quad_place.cpp
-  sprite_draws.cpp shape_place.cpp shape_meshes.cpp recipe_book.cpp trim_meshes.cpp)
+  sprite_draws.cpp shape_place.cpp shape_meshes.cpp recipe_book.cpp ribbon_lines.cpp trim_meshes.cpp)
 target_include_directories(framework_graphics_gpu PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(framework_graphics_gpu PUBLIC framework_graphics_tiles render_core)
 
@@ -72,9 +72,10 @@ target_compile_definitions(framework_mesh_golden PRIVATE FRAMEWORK_ALLOC_PROBE_T
 add_executable(framework_ribbon_golden
   ribbon_golden_main.cpp ribbon_golden_scene.cpp ribbon_golden_profile.cpp ribbon_golden_outline.cpp
   ribbon_golden_ref.cpp ribbon_golden_load.cpp ribbon_golden_limits.cpp ribbon_golden_cull.cpp ribbon_golden_cull_scene.cpp
-  ribbon_golden_depth.cpp
+  ribbon_golden_depth.cpp ribbon_golden_baked.cpp ribbon_golden_baked_scene.cpp
   field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
-target_link_libraries(framework_ribbon_golden PRIVATE framework_graphics_gpu framework_alloc_probe_control webgpu)
+target_link_libraries(framework_ribbon_golden PRIVATE
+  framework_graphics_gpu framework_graphics_import framework_alloc_probe_control webgpu)
 target_include_directories(framework_ribbon_golden PRIVATE
   $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
 target_copy_webgpu_binaries(framework_ribbon_golden)
@@ -122,6 +123,11 @@ add_executable(framework_shape_feed_test framework_shape_feed_test.cpp)
 target_link_libraries(framework_shape_feed_test PRIVATE framework_graphics_gpu)
 target_copy_webgpu_binaries(framework_shape_feed_test)
 reproducible_rpath(framework_shape_feed_test)
+
+add_executable(framework_ribbon_lines_test framework_ribbon_lines_test.cpp)
+target_link_libraries(framework_ribbon_lines_test PRIVATE framework_graphics_gpu framework_graphics_import)
+target_copy_webgpu_binaries(framework_ribbon_lines_test)
+reproducible_rpath(framework_ribbon_lines_test)
 
 add_executable(framework_quad_place_test framework_quad_place_test.cpp)
 target_link_libraries(framework_quad_place_test PRIVATE framework_graphics_gpu)
