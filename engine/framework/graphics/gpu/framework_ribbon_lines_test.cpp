@@ -63,7 +63,12 @@ void test_lines() {
           "a ribbon that is not in the table is refused");
     RibbonLook dyed = look;
     dyed.material.material = 1;
-    check(!push_ribbon(f.list, f.draws, 0, pair, {}, dyed) && f.list.rejected() == 3, "the effect of the recipe reaches the list");
+    dyed.material.params.value[0] = 7;
+    Frame effect;
+    check(push_ribbon(effect.list, effect.draws, 0, pair, {}, dyed) && effect.draws.build(effect.runs) == 1 &&
+              effect.runs[0].range.material == 1, "the effect of the recipe reaches the list");
+    for (const render::RibbonShape& shape : effect.list.shapes())
+        check(shape.params[0] == 7 && shape.box[2] > 0 && shape.box[3] > 0, "every line has its parameters and its box");
     Frame tight;
     tight.list = render::RibbonList(std::span(tight.points).first(4), tight.shapes);
     check(!push_ribbon(tight.list, tight.draws, 0, pair, {}, look) && tight.list.shapes().size() == 1 &&

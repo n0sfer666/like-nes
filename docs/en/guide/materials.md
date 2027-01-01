@@ -153,7 +153,7 @@ expected ones. In a game, pass the runs to `QuadRenderer::draw` inside your rend
 
 ## Shapes
 
-The same effect can paint a shape: a baked mesh or a live field. Add a fifth field, `shapes`, to the
+The same effect can paint a shape: a baked mesh, a live field or a [ribbon](ribbons.md#your-own-effect). Add a fifth field, `shapes`, to the
 material:
 
 ```text
@@ -171,9 +171,10 @@ functions give on a shape:
 |---|---|
 | `sprite_color(s)` | the paint of the shape at this point: a color, a gradient or a texel |
 | `sprite_at(s, off)` | the paint `off` away; transparent outside the bounding box of the shape |
-| `s.tint` | white for a color and a gradient, the tint for a texture |
+| `s.tint` | white for a color and a gradient, the tint for a texture; on a ribbon, multiplied by the color of its profile |
 | `s.cell` | the bounding box of the shape; for a texture, its rectangle in texels |
 | `aux_at(s)` | the second texture, repeated from the corner of `s.cell` |
+| `s.path` | on a ribbon, the distance along the path and from its middle line, in units of the ribbon; zeros on everything else |
 
 Without a texture, `off` and `s.texel` are in units of the shape, before its scale, so the second
 texture grows together with the shape. With a texture `s.texel` is not rounded, and it leaves `s.cell`
@@ -210,5 +211,5 @@ and parameters before each `push`.
 - An effect draws only inside the sprite's cell. An outline needs a transparent margin in the art
   at least as wide as the outline.
 - A material has at most eight parameter values: two colors, or one color and four scalars.
-- The engine uses the prefixes `quad_`, `shape_`, `mesh_` and `field_` in effect modules, and its types
-  start with `Quad`, `Shape`, `Mesh` and `Field`. Do not start your own names with them.
+- The engine uses the prefixes `quad_`, `shape_`, `mesh_`, `field_` and `ribbon_` in effect modules, and its types
+  start with `Quad`, `Shape`, `Mesh`, `Field` and `Ribbon`. Do not start your own names with them.

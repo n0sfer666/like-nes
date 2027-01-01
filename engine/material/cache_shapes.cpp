@@ -24,7 +24,7 @@ void Cache::warm_up_shapes() {
     for (const ShaderDiag& d : shapes_.diags())
         std::fprintf(stderr, "%s\n[material] a shape pipeline is refused: falling back\n", format_diag(d).c_str());
     created_ += shapes_.created();
-    fallbacks_ += static_cast<uint32_t>(wanted.size()) * 2 - shapes_.created();
+    fallbacks_ += (static_cast<uint32_t>(wanted.size()) - shapes_.count()) * SHAPE_KINDS;
 }
 
 const ShapePipelines* Cache::ready_shapes(uint32_t material) const {

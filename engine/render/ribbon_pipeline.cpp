@@ -40,7 +40,7 @@ WGPUBindGroupLayout make_ribbon_layout(WGPUDevice device, RibbonBuild build) {
 
 WGPURenderPipeline make_ribbon_pipeline(WGPUDevice device, const PassFormat& target, const ShapeStages& stages,
                                         WGPUBindGroupLayout texture, WGPUBindGroupLayout ribbon) {
-    return make_shape_pipeline(device, target, {stages, texture, ribbon, {}});
+    return make_shape_pipeline(device, target, {stages, texture, ribbon, {}, false});
 }
 
 WGPURenderPipeline make_segment_pipeline(WGPUDevice device, const PassFormat& target, const ShapeStages& stages,
@@ -62,7 +62,7 @@ WGPURenderPipeline make_segment_pipeline(WGPUDevice device, const PassFormat& ta
     segments.stepMode = WGPUVertexStepMode_Instance;
     segments.attributeCount = std::size(attributes);
     segments.attributes = attributes;
-    return make_shape_pipeline(device, target, {stages, texture, ribbon, {&segments, 1}});
+    return make_shape_pipeline(device, target, {stages, texture, ribbon, {&segments, 1}, false});
 }
 
 WGPURenderPipeline make_plain_ribbon_pipeline(WGPUDevice device, const PassFormat& target, RibbonBuild build,
@@ -71,7 +71,8 @@ WGPURenderPipeline make_plain_ribbon_pipeline(WGPUDevice device, const PassForma
     const std::string vertex = cpu ? RIBBON_SEGMENT_WGSL : std::string(RIBBON_PLACE_WGSL) + RIBBON_VERTEX_WGSL;
     return make_plain_shapes(
         device, target,
-        {std::string(RIBBON_SHAPE_WGSL) + RIBBON_OUT_WGSL + vertex + RIBBON_COVER_WGSL + RIBBON_FRAGMENT_WGSL,
+        {std::string(RIBBON_SHAPE_WGSL) + RIBBON_OUT_WGSL + vertex + RIBBON_COVER_WGSL + RIBBON_SPOT_WGSL +
+             RIBBON_FRAGMENT_WGSL,
          cpu ? "ribbon_segment_vertex" : "ribbon_vertex", "ribbon_fragment", texture, ribbon,
          cpu ? make_segment_pipeline : make_ribbon_pipeline});
 }

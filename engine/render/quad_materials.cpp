@@ -19,6 +19,15 @@ bool accepts(const mat::Table& table, uint32_t row, const mat::TextureRow& wante
     return false;
 }
 
+WGPURenderPipeline pipeline_of(const mat::ShapePipelines& pipes, DrawKind kind, RibbonBuild build) {
+    switch (kind) {
+        case DrawKind::Meshes: return pipes.mesh;
+        case DrawKind::Fields: return pipes.field;
+        case DrawKind::Ribbons: return build == RibbonBuild::Cpu ? pipes.segment : pipes.ribbon;
+        default: return nullptr;
+    }
+}
+
 } // namespace
 
 QuadMaterials::Set::~Set() {
@@ -167,12 +176,14 @@ const mat::ShapePipelines* QuadMaterials::shapes(uint32_t material) const {
     return set ? set->cache.ready_shapes(material - set->rows->first) : nullptr;
 }
 
-bool QuadMaterials::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const {
+bool QuadMaterials::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
+                                RibbonBuild build) const {
     const mat::ShapePipelines* pipes = shapes(material);
-    if (pipes == nullptr || kind == DrawKind::Quads) return false;
+    WGPURenderPipeline pipeline = pipes ? pipeline_of(*pipes, kind, build) : nullptr;
+    if (pipeline == nullptr) return false;
     const Set* set = set_of(material);
     const uint32_t row = material - set->rows->first;
-    wgpuRenderPassEncoderSetPipeline(pass, kind == DrawKind::Meshes ? pipes->mesh : pipes->field);
+    wgpuRenderPassEncoderSetPipeline(pass, pipeline);
     wgpuRenderPassEncoderSetBindGroup(pass, 2, set->aux[set->aux_of[row]].group, 0, nullptr);
     return true;
 }

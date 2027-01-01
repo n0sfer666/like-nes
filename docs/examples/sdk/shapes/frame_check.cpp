@@ -30,9 +30,14 @@ constexpr Patch TRAIL[] = {{285, 15, 291, 17, LEAF}, {306, 46, 311, 52, LEAF},
                            {271, 46, 274, 52, EMPTY}, {300, 58, 316, 64, EMPTY}};
 constexpr Patch RING[] = {{287, 31, 289, 33, GOLD}, {287, 51, 289, 53, GOLD}, {277, 41, 279, 43, GOLD},
                           {297, 41, 299, 43, GOLD}, {281, 35, 283, 37, GOLD}, {284, 38, 292, 46, EMPTY}};
+constexpr Patch ROPE[] = {{329, 5, 335, 11, GOLD}, {345, 5, 351, 11, GOLD}, {361, 5, 367, 11, GOLD},
+                          {337, 5, 343, 11, EMPTY}, {353, 5, 359, 11, EMPTY}};
+constexpr Patch PLATE[] = {{339, 27, 365, 29, ROSE}, {339, 51, 365, 53, ROSE}, {339, 27, 341, 53, ROSE},
+                           {363, 27, 365, 53, ROSE}, {343, 31, 361, 49, EMPTY}};
 constexpr Check CHECKS[] = {
     {"circle", CIRCLE}, {"merged drops", DROPS}, {"badge", BADGE}, {"wave", WAVES}, {"line above the wave", LINE},
-    {"ribbon along a curve", TRAIL}, {"closed ribbon", RING}};
+    {"ribbon along a curve", TRAIL}, {"closed ribbon", RING}, {"dashes along a ribbon", ROPE},
+    {"stroke of a shape", PLATE}};
 
 bool matches(const uint8_t* pixel, uint32_t color) {
     for (uint32_t i = 0; i < 4; ++i)

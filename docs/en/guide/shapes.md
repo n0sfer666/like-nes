@@ -155,7 +155,7 @@ return lists.meshes.push(lists.draws, FRONT, badge, {.at = {160, 32}}, look.fill
 ```
 <!-- /snippet -->
 
-A mesh has no stroke. To paint a shape with your own effect, mark the material with `shapes`, see
+A mesh has no stroke of its own: bake one with `stroke`, see [Ribbons](ribbons.md#ribbons-from-a-file). To paint a shape with your own effect, mark the material with `shapes`, see
 [Materials](materials.md#shapes).
 
 ## Draw the frame

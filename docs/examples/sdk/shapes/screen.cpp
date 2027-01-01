@@ -3,22 +3,12 @@
 #include <cstdio>
 #include <string>
 
-#include "bundle_lookup.hpp"
-#include "hash.hpp"
 #include "platform_fs.hpp"
 #include "scene.hpp"
 #include "shape_meshes.hpp"
 
 bool Bundle::open(const char* name) {
     return file.open(platform::exe_dir() + "/" + name) && view.open(file.data(), file.size(), false);
-}
-
-template <typename Table>
-bool Bundle::table(std::string_view name, Table& out) const {
-    const uint8_t* data = nullptr;
-    std::size_t size = 0;
-    return asset::raw_table(view, asset::fnv1a(name.data(), name.size()), data, size) == asset::LookupFault::Ok &&
-           out.open(data, size);
 }
 
 Screen::~Screen() {

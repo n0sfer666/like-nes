@@ -4,12 +4,10 @@
 #include <limits>
 
 #include "field_batch.hpp"
+#include "golden_device.hpp"
 #include "gpu_wait.hpp"
 #include "ribbon_batch.hpp"
 #include "ribbon_golden.hpp"
-
-extern "C" const char* __lsan_default_suppressions();
-extern "C" const char* __lsan_default_suppressions() { return "leak:Device*create_bind_group_layout"; }
 
 namespace ribbon_golden {
 namespace {
@@ -23,30 +21,6 @@ void check(bool ok, const char* what) {
     if (ok) return;
     std::printf("ribbon-golden: FAIL: %s\n", what);
     ++fails;
-}
-
-WGPUDevice limited_device(WGPUAdapter adapter, uint32_t storage_buffers) {
-    WGPUSupportedLimits have = {};
-    if (!wgpuAdapterGetLimits(adapter, &have)) return nullptr;
-    WGPURequiredLimits want = {};
-    want.limits = have.limits;
-    want.limits.maxStorageBuffersPerShaderStage = storage_buffers;
-    WGPUDeviceDescriptor d = {};
-    d.requiredLimits = &want;
-    WGPUDevice device = nullptr;
-    wgpuAdapterRequestDevice(
-        adapter, &d,
-        [](WGPURequestDeviceStatus, WGPUDevice made, char const*, void* to) { *static_cast<WGPUDevice*>(to) = made; },
-        &device);
-    if (device == nullptr) return nullptr;
-    wgpuDeviceSetUncapturedErrorCallback(
-        device,
-        [](WGPUErrorType, char const* message, void*) {
-            std::printf("ribbon-golden: uncaptured: %s\n", message);
-            ++uncaptured;
-        },
-        nullptr);
-    return device;
 }
 
 struct Tried {
@@ -101,8 +75,9 @@ void check_capacity(const GpuContext& gpu) {
 } // namespace
 
 int check_limits(GpuContext& gpu) {
-    const std::array devices{limited_device(gpu.adapter, 2), limited_device(gpu.adapter, 1),
-                             limited_device(gpu.adapter, 0)};
+    const std::array devices{golden_device::limited(gpu.adapter, 2, uncaptured),
+                             golden_device::limited(gpu.adapter, 1, uncaptured),
+                             golden_device::limited(gpu.adapter, 0, uncaptured)};
     const Tried two = try_ribbons(devices[0]), one = try_ribbons(devices[1]), none = try_ribbons(devices[2]);
     for (WGPUDevice device : devices)
         if (device != nullptr) wgpuDeviceRelease(device);

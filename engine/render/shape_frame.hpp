@@ -23,6 +23,7 @@ public:
     WGPUBindGroup blank() const { return blank_group_; }
     WGPUBindGroup texture_group(const QuadRenderer& textures, uint32_t texture) const;
     uint32_t untextured(const DrawList& draws, DrawKind kind, const QuadRenderer& textures) const;
+    uint32_t unshaded(const DrawList& draws, DrawKind kind, const QuadRenderer& materials) const;
     void shutdown();
 
 private:

@@ -105,8 +105,9 @@ bool QuadRenderer::draws_shapes(uint32_t material) const {
     return materials_ && materials_->shapes(material) != nullptr;
 }
 
-bool QuadRenderer::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const {
-    return materials_ && materials_->bind_shapes(pass, kind, material);
+bool QuadRenderer::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
+                               RibbonBuild build) const {
+    return materials_ && materials_->bind_shapes(pass, kind, material, build);
 }
 
 mat::Cache* QuadRenderer::material_cache(uint32_t material) {

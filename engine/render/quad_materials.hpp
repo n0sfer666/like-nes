@@ -12,6 +12,7 @@
 #include "material_set.hpp"
 #include "material_source.hpp"
 #include "pass_format.hpp"
+#include "ribbon_types.hpp"
 
 namespace render {
 
@@ -27,7 +28,8 @@ public:
     bool upload(std::span<const QuadParams> params);
     bool bind(WGPURenderPassEncoder pass, const QuadRun& run) const;
     const mat::ShapePipelines* shapes(uint32_t material) const;
-    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const;
+    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
+                     RibbonBuild build = RibbonBuild::Auto) const;
     mat::Cache* cache(uint32_t material);
     const mat::Cache* cache(uint32_t material) const;
 

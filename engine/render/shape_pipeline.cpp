@@ -61,7 +61,7 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& targ
     rp.layout = layout;
     rp.vertex.module = stages.module;
     rp.vertex.entryPoint = stages.vertex;
-    rp.vertex.bufferCount = program.buffers.size() + (effect ? 1 : 0);
+    rp.vertex.bufferCount = program.buffers.size() + (effect && program.effect_buffer ? 1 : 0);
     rp.vertex.buffers = buffers.data();
     rp.primitive.topology = WGPUPrimitiveTopology_TriangleList;
     rp.primitive.cullMode = WGPUCullMode_None;

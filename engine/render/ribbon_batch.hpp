@@ -30,6 +30,7 @@ public:
     uint32_t culled() const { return culled_; }
     uint32_t pipelines_created() const { return pipelines_; }
     uint32_t untextured() const { return untextured_; }
+    uint32_t unshaded() const { return unshaded_; }
     void shutdown();
 
 private:
@@ -54,6 +55,7 @@ private:
     uint32_t uploaded_ = 0;
     uint32_t culled_ = 0;
     uint32_t untextured_ = 0;
+    uint32_t unshaded_ = 0;
     uint32_t pipelines_ = 0;
 };
 

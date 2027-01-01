@@ -25,7 +25,7 @@ void test_refusals() {
         check(!f.push(std::vector<Point>{{0, 0}, p}), "a broken point is refused");
     const Point far[] = {{-3e38f, 0}, {3e38f, 0}};
     check(!f.push(far), "a path longer than a float is refused");
-    check(!f.list.push(f.draws, 0, CORNER, {}, wide(), {1}), "a game effect is refused");
+    check(!f.list.push(f.draws, 0, CORNER, {}, wide(), {1, {{0, NONE}}}), "a broken parameter of an effect is refused");
     refuse(f, [](RibbonStyle& s) { s.fill = paint_none(); }, "no paint is refused");
     refuse(f, [](RibbonStyle& s) { s.fill = paint_gradient({NONE, 0}, 1, {9, 0}, 2); }, "a broken paint is refused");
     refuse(f, [](RibbonStyle& s) { s.width = 3e38f, s.profile = HUGE_STOPS; }, "a width past a float is refused");
@@ -43,6 +43,20 @@ void test_refusals() {
           std::span<const RibbonStop>(thin), std::span<const RibbonStop>(lost), std::span<const RibbonStop>(blur)})
         refuse(f, [&](RibbonStyle& s) { s.profile = stops; }, "a broken profile is refused");
     check(f.untouched() && f.list.rejected() == 29 && f.list.dropped() == 0, "a refusal leaves no trace");
+}
+
+void test_effect() {
+    Frame f;
+    const ShapeMaterial dye{3, {{1, 2, 3, 4, 5, 6, 7, 8}}};
+    check(f.push(CORNER) && f.list.push(f.draws, 0, CORNER, {}, wide(), dye), "a ribbon takes a game effect");
+    const RibbonShape &plain = f.list.shapes()[0], &dyed = f.list.shapes()[1];
+    bool kept = true;
+    for (uint32_t i = 0; i < 8; ++i) kept = kept && dyed.params[i] == dye.params.value[i] && plain.params[i] == 0;
+    check(kept, "the parameters lie in the ribbon itself");
+    check(near(dyed.box[0], 0) && near(dyed.box[1], -4) && near(dyed.box[2], 34) && near(dyed.box[3], 44),
+          "and the box of the whole ribbon with them");
+    DrawRun runs[2];
+    check(f.draws.build(runs) == 2 && runs[0].range.material == NO_MATERIAL && runs[1].range.material == 3, "an effect is a run of its own");
 }
 
 void test_nothing() {
@@ -128,6 +142,7 @@ void test_room() {
 int main() {
     std::printf("ribbon list: refusals, order and room\n");
     test_refusals();
+    test_effect();
     test_nothing();
     test_paths();
     test_vanishing();

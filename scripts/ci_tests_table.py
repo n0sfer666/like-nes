@@ -23,6 +23,7 @@ EXTRA = (
     "framework_mesh_golden",
     "framework_middle_golden",
     "framework_pass_golden",
+    "framework_ribbon_effect_golden",
     "framework_ribbon_golden",
     "framework_shape_effect_golden",
     "framework_rotation_golden",
@@ -99,6 +100,13 @@ CASES = {
     "framework_shape_effect_golden": (Case(want=(
         "shape-effect-golden: PASS", "unorm: keep: 0 mismatched", "srgb: keep: 0 mismatched",
         "unorm: dye: 0 mismatched", "srgb: dye: 0 mismatched")),),
+    "framework_ribbon_effect_golden": (Case(want=(
+        "ribbon-effect-golden: PASS", "builds: way: 0 mismatched", "builds: box: 0 mismatched",
+        "unorm: keep: 0 mismatched", "srgb: keep: 0 mismatched", "unorm: dye: 0 mismatched", "srgb: dye: 0 mismatched",
+        "unorm on cpu: keep: 0 mismatched", "srgb on cpu: keep: 0 mismatched",
+        "unorm on cpu: dye: 0 mismatched", "srgb on cpu: dye: 0 mismatched",
+        "path: a ring: 0 wrong", "path on cpu: a ring: 0 wrong", "box: 0 wrong", "box on cpu: 0 wrong",
+        "one storage buffer: 0 uncaptured errors")),),
     "framework_ribbon_golden": (Case(want=(
         "ribbon-golden: PASS", "ribbon-golden: unorm: 0 mismatched", "ribbon-golden: srgb: 0 mismatched",
         "ribbon-golden: unorm on cpu: 0 mismatched", "ribbon-golden: srgb on cpu: 0 mismatched",

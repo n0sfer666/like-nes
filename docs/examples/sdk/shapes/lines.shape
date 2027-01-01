@@ -1,0 +1,15 @@
+recipe|rope|solid|ffcc00
+material|dash
+width|8
+
+recipe|rim|solid|e04060
+width|4
+join|round
+
+scale|1|4
+ribbon|rope|rope
+path|M-24 0H24
+
+shape|plate|nonzero
+stroke|rim
+path|M-12 -12H12V12H-12Z

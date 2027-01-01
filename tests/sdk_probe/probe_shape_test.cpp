@@ -4,15 +4,12 @@
 #include <string>
 #include <vector>
 
-#include "bundle_lookup.hpp"
 #include "draw_runs.hpp"
 #include "field_make.hpp"
 #include "gpu.hpp"
-#include "hash.hpp"
 #include "material_set.hpp"
 #include "platform_args.hpp"
-#include "platform_fs.hpp"
-#include "platform_io.hpp"
+#include "probe_bundle.hpp"
 #include "probe_offscreen.hpp"
 #include "recipe_book.hpp"
 #include "shape_meshes.hpp"
@@ -32,24 +29,8 @@ bool check(bool ok, const std::string& what) {
     return false;
 }
 
-struct Bundle {
-    platform::MappedFile file;
-    asset::BundleView view;
-
-    bool open(const char* name) {
-        return file.open(platform::exe_dir() + "/" + name) && view.open(file.data(), file.size(), false);
-    }
-    template <typename Table>
-    bool table(std::string_view name, Table& out) const {
-        const uint8_t* data = nullptr;
-        std::size_t size = 0;
-        return asset::raw_table(view, asset::fnv1a(name.data(), name.size()), data, size) == asset::LookupFault::Ok &&
-               out.open(data, size);
-    }
-};
-
 struct Screen {
-    Bundle art, effects;
+    probe::Bundle art, effects;
     gr::ShapeTable shapes;
     gr::RecipeTable recipes;
     gr::RecipeBook book;

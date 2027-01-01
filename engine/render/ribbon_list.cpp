@@ -5,6 +5,7 @@
 #include <iterator>
 #include <limits>
 
+#include "ribbon_bounds.hpp"
 #include "shape_check.hpp"
 
 namespace render {
@@ -144,7 +145,7 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
 
 bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, const ShapePlace& place,
                       const RibbonStyle& style, const ShapeMaterial& material) {
-    if (!path_finite(path) || !place_valid(place) || !style_valid(style) || material.material != NO_MATERIAL) {
+    if (!path_finite(path) || !place_valid(place) || !style_valid(style) || !material_valid(material)) {
         ++rejected_;
         return false;
     }
@@ -173,8 +174,13 @@ bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, co
         return false;
     }
     const uint32_t texture = style.fill.kind == PaintKind::Texture ? style.fill.texture : ANY_TEXTURE;
-    if (!draws.push(DrawKind::Ribbons, layer, {count_, 1, texture, NO_MATERIAL, 0})) return false;
-    shapes_[count_++] = shape_of(style, place, laid, placed_);
+    if (!draws.push(DrawKind::Ribbons, layer, {count_, 1, texture, material.material, count_})) return false;
+    RibbonShape& shape = shapes_[count_++];
+    shape = shape_of(style, place, laid, placed_);
+    if (material.material != NO_MATERIAL) {
+        fill_ribbon_box(shape, points_.subspan(placed_, laid.count));
+        std::ranges::copy(material.params.value, shape.params);
+    }
     coincident_ += laid.coincident;
     placed_ += laid.count;
     return true;

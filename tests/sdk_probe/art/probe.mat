@@ -1,2 +1,5 @@
 material | swap | fs_swap | alpha | shapes
 param | amount | scalar | fraction | 1
+
+material | way | fs_way | alpha | shapes
+param | split | scalar | pixels | 20

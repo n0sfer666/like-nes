@@ -95,8 +95,7 @@ keeps its width and color.
 ### When a ribbon is not drawn
 
 - `push` returns `false` and `rejected()` grows: a wrong value, such as a negative width, more than four
-  stops or `from` greater than `to`. Materials with your own effects do not work with ribbons yet and are
-  rejected too.
+  stops or `from` greater than `to`.
 - `push` returns `false` and `dropped()` grows: no room in the arrays. If the draw list is full,
   `draws.dropped()` counts the ribbon instead.
 - `push` returns `true`, but there is nothing to draw: the width is zero, `from` equals `to`, or all the
@@ -144,6 +143,128 @@ Both functions return `false` in two cases:
   to the buffer.
 
 The buffer must not overlap the input points.
+
+## Ribbons from a file
+
+A line that does not change can be drawn in a vector editor and baked, like a shape. Its look is stored next
+to it as a recipe:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.shape -->
+```text
+recipe|rope|solid|ffcc00
+material|dash
+width|8
+
+recipe|rim|solid|e04060
+width|4
+join|round
+
+scale|1|4
+ribbon|rope|rope
+path|M-24 0H24
+
+shape|plate|nonzero
+stroke|rim
+path|M-12 -12H12V12H-12Z
+```
+<!-- /snippet -->
+
+`ribbon|<name>|<recipe>` starts a ribbon, and the `path` lines under it are its contours. A contour with `Z`
+at the end is closed, one without `Z` is open. Every contour is a separate line with its own ends.
+
+`stroke|<recipe>` under a `shape` bakes the outline of that shape, one per shape. The line runs along the
+border, half of its width on each side. Find it by the name of the shape.
+
+The line `width` makes a recipe a ribbon recipe, so it is required. A ribbon recipe cannot fill a shape,
+and a recipe without `width` cannot paint a ribbon: the baker refuses both and names the place. The other
+lines are optional:
+
+| Line | What it sets |
+|---|---|
+| `width\|8` | the full width, in units of the ribbon |
+| `join\|miter\|4`, `join\|bevel`, `join\|round` | corners; the number is the longest sharp corner |
+| `cap\|butt`, `cap\|square`, `cap\|round` | ends |
+| `profile\|visible\|0,0.25\|1,1,ff0000` | the profile: `visible` or `whole`, then up to four stops `place,width` or `place,width,color` |
+
+Put `scale|<min>|<max>` above the first ribbon or shape. The other lines of a recipe are described in
+[Materials](materials.md#shapes), the way to bake in [Shapes](shapes.md#a-baked-shape).
+
+The recipe `rope` names a material, so there are two bundles, one for the lines and one for the effects:
+
+<!-- snippet: docs/examples/sdk/shapes/CMakeLists.txt#lines -->
+```cmake
+like_nes_bake(sdk_shapes MANIFEST lines.manifest OUT lines.bundle)
+like_nes_bake_materials(sdk_shapes MATERIALS lines.mat EFFECTS lines.wgsl OUT effects.bundle)
+```
+<!-- /snippet -->
+
+Load the tables of ribbons and recipes. `Bundle` is the same as in [Shapes](shapes.md#a-baked-shape):
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#load -->
+```cpp
+framework::graphics::RecipeTable table;
+if (!bundle.open("lines.bundle") || !effects.open("effects.bundle")) return false;
+if (!bundle.table("ribbons", ribbons) || !bundle.table("recipes", table)) return false;
+if (!quads.add_materials(effects.view, materials)) return false;
+const render::MaterialSet* const sets[] = {&materials};
+std::string error;
+if (!recipes.load(table, {.textures = {}, .materials = sets, .shapes = nullptr, .ribbons = &ribbons}, error)) {
+    std::printf("%s\n", error.c_str());
+    return false;
+}
+```
+<!-- /snippet -->
+
+To draw, find the ribbon by name, take its look from the recipe and call `push_ribbon`:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#push -->
+```cpp
+const framework::graphics::RibbonView ribbon = ribbons.find(name);
+if (ribbon.row == nullptr) return false;
+const render::FieldBounds box = framework::graphics::ribbon_box(*ribbon.row);
+const framework::graphics::RibbonLook look = recipes.ribbon_look(ribbon.row->recipe, box);
+return framework::graphics::push_ribbon(list, draws, BACK, ribbon, place, look);
+```
+<!-- /snippet -->
+
+The ribbon and the outline of the shape are drawn the same way:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#names -->
+```cpp
+return push(list, draws, "rope", {.at = {352, 8}}) && push(list, draws, "plate", {.at = {352, 40}});
+```
+<!-- /snippet -->
+
+`push_ribbon` copies the points into your `RibbonList`, so leave room for them: one place in the array of
+ribbons for each contour. If it returns `false`, some of the contours may be in the list already.
+
+`look.style` is a `RibbonStyle`. Change its color, `from` and `to` before the call, if you need to.
+
+**Take the look again after every `load` of the recipe book.** `RibbonLook` points at the profile stops inside
+the book, and `load` replaces them. The simplest way is to take it every frame, as above.
+
+## Your own effect
+
+A material marked with `shapes` paints ribbons too, see [Materials](materials.md#shapes). Name it in the recipe
+with `material`, as `rope` does above, or pass `render::ShapeMaterial` as the last argument of `push`.
+
+On a ribbon the effect also knows its place along the line. `s.path.x` is the distance from the start of the
+path, `s.path.y` is the distance from the middle line, both in units of the ribbon. Dashes take one line:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.wgsl#dash -->
+```wgsl
+fn fs_dash(s: Sprite) -> vec4f {
+    let place = fract((s.path.x + s.p0.y) / s.p0.x);
+    return sprite_color(s) * step(place, 0.5);
+}
+```
+<!-- /snippet -->
+
+The distance is counted from the start of the whole path, even if `from` hides its beginning: the dashes stay
+in place while the ribbon draws itself. To move them, change the parameter `shift` every frame. `s.path.y` is
+positive on the right, if you look along the path.
+
+Ribbons whose material has no mark are not drawn, `unshaded()` of the renderer counts them.
 
 ## Draw the frame
 

@@ -28,7 +28,11 @@ PipelineKey pipeline_key(const char* entry, uint8_t blend);
 struct ShapePipelines {
     WGPURenderPipeline mesh = nullptr;
     WGPURenderPipeline field = nullptr;
+    WGPURenderPipeline ribbon = nullptr;
+    WGPURenderPipeline segment = nullptr;
 };
+
+inline constexpr uint32_t SHAPE_KINDS = 3;
 
 struct ShapeRequest {
     const char* entry = "";
@@ -51,7 +55,8 @@ public:
 
     bool empty() const { return entries_.empty(); }
     const ShapePipelines* find(const PipelineKey& key) const;
-    uint32_t created() const { return static_cast<uint32_t>(entries_.size()) * 2; }
+    uint32_t count() const { return static_cast<uint32_t>(entries_.size()); }
+    uint32_t created() const;
     const std::vector<ShaderDiag>& diags() const { return diags_; }
 
 private:

@@ -1,4 +1,4 @@
-<!-- en-sha256: e26b01d288c01165e2fb499e10cee7288112a334acb26859c4ad27f75a46f1dd -->
+<!-- en-sha256: 2239e8cd7dc3dd87fd26cc0369ef21f94df08acdd586d11bc2aedcd248c0851d -->
 
 # Ленты
 
@@ -95,8 +95,7 @@ return list.push(draws, BACK, std::span(path).first(count), {.at = {288, 32}}, s
 ### Когда лента не рисуется
 
 - `push` вернул `false`, выросло `rejected()`: негодное значение, например отрицательная толщина, больше
-  четырёх точек профиля или `from` больше `to`. Материалы со своими эффектами с лентами пока не работают и
-  тоже получают отказ.
+  четырёх точек профиля или `from` больше `to`.
 - `push` вернул `false`, выросло `dropped()`: не хватило места в массивах. Если полон список отрисовки,
   ленту считает `draws.dropped()`.
 - `push` вернул `true`, но рисовать нечего: толщина равна нулю, `from` равно `to` или все точки совпали.
@@ -142,6 +141,128 @@ return list.push(draws, BACK, std::span(path).first(count), {.at = {288, 42}}, s
 - `count` больше 0: буфер мал, а `count` — нужный размер. В буфер ничего не записано.
 
 Буфер не должен пересекаться с входными точками.
+
+## Ленты из файла
+
+Линию, которая не меняется, можно нарисовать в векторном редакторе и испечь, как фигуру. Её вид хранится
+рядом, в рецепте:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.shape -->
+```text
+recipe|rope|solid|ffcc00
+material|dash
+width|8
+
+recipe|rim|solid|e04060
+width|4
+join|round
+
+scale|1|4
+ribbon|rope|rope
+path|M-24 0H24
+
+shape|plate|nonzero
+stroke|rim
+path|M-12 -12H12V12H-12Z
+```
+<!-- /snippet -->
+
+`ribbon|<имя>|<рецепт>` начинает ленту, строки `path` под ней — её контуры. Контур с `Z` в конце замкнут, без
+`Z` — открыт. Каждый контур — отдельная линия со своими концами.
+
+`stroke|<рецепт>` под `shape` печёт обводку этой фигуры, одну на фигуру. Линия идёт по границе: половина
+толщины внутри, половина снаружи. Ищите обводку по имени фигуры.
+
+Строка `width` делает рецепт ленточным, поэтому она обязательна. Ленточным рецептом нельзя залить фигуру, а
+рецептом без `width` — покрасить ленту: в обоих случаях бейк откажет и назовёт место. Остальные строки — по
+желанию:
+
+| Строка | Что задаёт |
+|---|---|
+| `width\|8` | полную толщину в единицах ленты |
+| `join\|miter\|4`, `join\|bevel`, `join\|round` | углы; число — наибольшая длина острого угла |
+| `cap\|butt`, `cap\|square`, `cap\|round` | концы |
+| `profile\|visible\|0,0.25\|1,1,ff0000` | профиль: `visible` или `whole`, затем до четырёх точек `место,толщина` или `место,толщина,цвет` |
+
+`scale|<min>|<max>` поставьте выше первой ленты или фигуры. Остальные строки рецепта описаны в
+[Материалах](materials.md#фигуры), сам бейк — в [Фигурах](shapes.md#испечённая-фигура).
+
+Рецепт `rope` называет материал, поэтому бандлов два: с линиями и с эффектами.
+
+<!-- snippet: docs/examples/sdk/shapes/CMakeLists.txt#lines -->
+```cmake
+like_nes_bake(sdk_shapes MANIFEST lines.manifest OUT lines.bundle)
+like_nes_bake_materials(sdk_shapes MATERIALS lines.mat EFFECTS lines.wgsl OUT effects.bundle)
+```
+<!-- /snippet -->
+
+Загрузите таблицы лент и рецептов. `Bundle` тот же, что в [Фигурах](shapes.md#испечённая-фигура):
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#load -->
+```cpp
+framework::graphics::RecipeTable table;
+if (!bundle.open("lines.bundle") || !effects.open("effects.bundle")) return false;
+if (!bundle.table("ribbons", ribbons) || !bundle.table("recipes", table)) return false;
+if (!quads.add_materials(effects.view, materials)) return false;
+const render::MaterialSet* const sets[] = {&materials};
+std::string error;
+if (!recipes.load(table, {.textures = {}, .materials = sets, .shapes = nullptr, .ribbons = &ribbons}, error)) {
+    std::printf("%s\n", error.c_str());
+    return false;
+}
+```
+<!-- /snippet -->
+
+Чтобы нарисовать ленту, найдите её по имени, возьмите вид из рецепта и вызовите `push_ribbon`:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#push -->
+```cpp
+const framework::graphics::RibbonView ribbon = ribbons.find(name);
+if (ribbon.row == nullptr) return false;
+const render::FieldBounds box = framework::graphics::ribbon_box(*ribbon.row);
+const framework::graphics::RibbonLook look = recipes.ribbon_look(ribbon.row->recipe, box);
+return framework::graphics::push_ribbon(list, draws, BACK, ribbon, place, look);
+```
+<!-- /snippet -->
+
+Лента и обводка фигуры рисуются одинаково:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.cpp#names -->
+```cpp
+return push(list, draws, "rope", {.at = {352, 8}}) && push(list, draws, "plate", {.at = {352, 40}});
+```
+<!-- /snippet -->
+
+`push_ribbon` копирует точки в ваш `RibbonList`, поэтому оставьте для них место; в массиве лент каждый контур
+занимает одну запись. Если функция вернула `false`, часть контуров могла уже попасть в список.
+
+`look.style` — это `RibbonStyle`. Цвет, `from` и `to` при необходимости меняйте перед вызовом.
+
+**Берите вид заново после каждого `load` книги рецептов.** `RibbonLook` указывает на точки профиля внутри
+книги, а `load` их заменяет. Проще всего брать вид каждый кадр, как в примере.
+
+## Свой эффект
+
+Материал с пометкой `shapes` красит и ленты, см. [Материалы](materials.md#фигуры). Назовите его в рецепте
+строкой `material`, как у `rope` выше, или передайте `render::ShapeMaterial` последним аргументом `push`.
+
+На ленте эффект знает ещё и своё место вдоль линии. `s.path.x` — расстояние от начала пути, `s.path.y` —
+расстояние от средней линии, оба в единицах ленты. Пунктир получается одной строкой:
+
+<!-- snippet: docs/examples/sdk/shapes/lines.wgsl#dash -->
+```wgsl
+fn fs_dash(s: Sprite) -> vec4f {
+    let place = fract((s.path.x + s.p0.y) / s.p0.x);
+    return sprite_color(s) * step(place, 0.5);
+}
+```
+<!-- /snippet -->
+
+Расстояние считается от начала всего пути, даже если `from` скрывает его начало: пока лента рисует себя,
+штрихи стоят на месте. Чтобы их сдвигать, меняйте параметр `shift` каждый кадр. `s.path.y` положителен
+справа, если смотреть по ходу пути.
+
+Ленты с материалом без пометки не рисуются, их считает `unshaded()` рендера.
 
 ## Нарисовать кадр
 

@@ -83,8 +83,8 @@ int check_warm(GpuContext& gpu, const mesh_golden::Baked& baked) {
                 COUNT * 2, drawn, FRAMES, allocs, pipelines, red(px));
     ok = expect(drawn == FRAMES * 4, "a kind and a material of one layer are one draw") && ok;
     ok = expect(allocs == 0, "feeding, sorting and recording a warm frame allocate nothing") && ok;
-    ok = expect(cache != nullptr && pipelines == 25 && cache->pipelines_created() == pipelines,
-                "loading builds a quad, a mesh and a field pipeline per effect and a frame builds none") && ok;
+    ok = expect(cache != nullptr && pipelines == 41 && cache->pipelines_created() == pipelines,
+                "loading builds a quad, a mesh, a field and two ribbon pipelines per effect and a frame builds none") && ok;
     return expect(red(px) == COUNT, "the parameters stay with their shapes through the sort") && ok ? 0 : 1;
 }
 

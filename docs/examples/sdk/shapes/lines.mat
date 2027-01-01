@@ -1,0 +1,3 @@
+material | dash | fs_dash | alpha | shapes
+param | period | scalar | pixels | 16
+param | shift | scalar | pixels | 0

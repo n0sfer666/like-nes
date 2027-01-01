@@ -1,6 +1,7 @@
 #include "shape_set.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <utility>
 
@@ -12,6 +13,10 @@
 #include "mesh_wgsl.hpp"
 #include "pipeline.hpp"
 #include "quad_gpu.hpp"
+#include "ribbon_cover_wgsl.hpp"
+#include "ribbon_layout.hpp"
+#include "ribbon_segment_wgsl.hpp"
+#include "ribbon_wgsl.hpp"
 #include "shape_effect_wgsl.hpp"
 #include "wgpu_error.hpp"
 
@@ -20,12 +25,17 @@ namespace {
 
 std::string prologue(WGPUTextureFormat target) {
     return render::shape_source(target) + render::FIELD_DISTANCE_WGSL + render::FIELD_SHAPE_WGSL + render::MESH_WGSL +
-           render::SHAPE_EFFECT_WGSL + render::MESH_EFFECT_WGSL + render::FIELD_EFFECT_WGSL;
+           render::SHAPE_EFFECT_WGSL + render::MESH_EFFECT_WGSL + render::FIELD_EFFECT_WGSL +
+           render::RIBBON_SHAPE_WGSL + render::RIBBON_OUT_WGSL + render::RIBBON_SEGMENT_WGSL +
+           render::RIBBON_PLACE_WGSL + render::RIBBON_VERTEX_WGSL + render::RIBBON_COVER_WGSL +
+           render::RIBBON_SPOT_WGSL + render::RIBBON_EFFECT_WGSL;
 }
 
 std::string mesh_entry(const std::string& entry) { return "mesh_entry_" + entry; }
 
 std::string field_entry(const std::string& entry) { return "field_entry_" + entry; }
+
+std::string ribbon_entry(const std::string& entry) { return "ribbon_entry_" + entry; }
 
 const detail::EntryWrapper WRAPPERS[] = {
     [](const std::string& entry) {
@@ -35,35 +45,51 @@ const detail::EntryWrapper WRAPPERS[] = {
     [](const std::string& entry) {
         return "@fragment fn " + field_entry(entry) +
                "(in: FieldEffectOut) -> @location(0) vec4<f32> { return field_result(" + entry + "(field_sprite(in)), in); }";
+    },
+    [](const std::string& entry) {
+        return "@fragment fn " + ribbon_entry(entry) +
+               "(in: RibbonOut) -> @location(0) vec4<f32> { return ribbon_result(" + entry + "(ribbon_sprite(in)), in); }";
     }};
 
 struct Layouts {
     explicit Layouts(WGPUDevice device)
         : texture(render::make_quad_layout(device)), mesh(render::make_mesh_layout(device)),
-          field(render::make_field_layout(device)), aux(detail::make_aux_layout(device)) {}
+          field(render::make_field_layout(device)),
+          ribbon(render::accepted_ribbon_layout(device, render::RibbonBuild::Auto)),
+          segment(render::accepted_ribbon_layout(device, render::RibbonBuild::Cpu)), aux(detail::make_aux_layout(device)) {}
     Layouts(const Layouts&) = delete;
     Layouts& operator=(const Layouts&) = delete;
     ~Layouts() {
-        for (WGPUBindGroupLayout l : {texture, mesh, field, aux})
+        for (WGPUBindGroupLayout l : {texture, mesh, field, ribbon, segment, aux})
             if (l) wgpuBindGroupLayoutRelease(l);
     }
-    WGPUBindGroupLayout texture, mesh, field, aux;
+    WGPUBindGroupLayout texture, mesh, field, ribbon, segment, aux;
 };
 
+std::array<WGPURenderPipeline, 4> all(const ShapePipelines& p) { return {p.mesh, p.field, p.ribbon, p.segment}; }
+
 void release(const ShapePipelines& p) {
-    for (WGPURenderPipeline pipe : {p.mesh, p.field})
+    for (WGPURenderPipeline pipe : all(p))
         if (pipe) wgpuRenderPipelineRelease(pipe);
 }
 
-ShapePipelines make_pair(WGPUDevice device, const render::PassFormat& target, const Layouts& layouts, WGPUShaderModule module,
-                         const ShapeRequest& request) {
-    const std::string mesh = mesh_entry(request.entry), field = field_entry(request.entry);
+ShapePipelines make_pipelines(WGPUDevice device, const render::PassFormat& target, const Layouts& layouts,
+                              WGPUShaderModule module, const ShapeRequest& request) {
+    const std::string mesh = mesh_entry(request.entry), field = field_entry(request.entry),
+                      ribbon = ribbon_entry(request.entry);
     render::ShapeStages stages{module, "mesh_effect_vertex", mesh.c_str(), detail::blend_state(request.blend), layouts.aux};
     ShapePipelines out;
     out.mesh = render::make_mesh_pipeline(device, target, stages, layouts.texture, layouts.mesh);
     stages.vertex = "field_effect_vertex";
     stages.fragment = field.c_str();
     out.field = render::make_field_pipeline(device, target, stages, layouts.texture, layouts.field);
+    stages.fragment = ribbon.c_str();
+    stages.vertex = "ribbon_vertex";
+    if (layouts.ribbon)
+        out.ribbon = render::make_ribbon_pipeline(device, target, stages, layouts.texture, layouts.ribbon);
+    stages.vertex = "ribbon_segment_vertex";
+    if (layouts.segment)
+        out.segment = render::make_segment_pipeline(device, target, stages, layouts.texture, layouts.segment);
     return out;
 }
 
@@ -110,7 +136,7 @@ bool ShapeSet::build(WGPUDevice device, const render::PassFormat& target, std::s
             continue;
         }
         detail::error_scope_begin(device);
-        const ShapePipelines pipes = make_pair(device, target, layouts, module, r);
+        const ShapePipelines pipes = make_pipelines(device, target, layouts, module, r);
         const std::string error = detail::error_scope_end(device);
         if (error.empty() && pipes.mesh && pipes.field) {
             entries_.push_back({pipeline_key(r.entry, r.blend), pipes});
@@ -121,6 +147,13 @@ bool ShapeSet::build(WGPUDevice device, const render::PassFormat& target, std::s
     }
     wgpuShaderModuleRelease(module);
     return diags_.empty();
+}
+
+uint32_t ShapeSet::created() const {
+    uint32_t count = 0;
+    for (const Entry& e : entries_)
+        for (WGPURenderPipeline pipe : all(e.pipes)) count += pipe != nullptr ? 1 : 0;
+    return count;
 }
 
 void ShapeSet::clear() {

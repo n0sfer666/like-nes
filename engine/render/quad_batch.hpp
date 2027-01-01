@@ -9,6 +9,7 @@
 #include "draw_list.hpp"
 #include "pass_format.hpp"
 #include "quad_types.hpp"
+#include "ribbon_types.hpp"
 
 // Квады слоёв и спрайтов из RGBA8-текстур (спека #24, В5б). Геометрия — в экранных пикселях от
 // левого верхнего угла, источник — прямоугольник текселей; тексель берётся `textureLoad`, а не
@@ -52,7 +53,8 @@ public:
     bool add_materials(const asset::BundleView& own, MaterialSet& out,
                        const asset::BundleView* library = nullptr);
     bool draws_shapes(uint32_t material) const;
-    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material) const;
+    bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
+                     RibbonBuild build = RibbonBuild::Auto) const;
     mat::Cache* material_cache(uint32_t material);
     const mat::Cache* material_cache(uint32_t material) const;
     bool upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h,
