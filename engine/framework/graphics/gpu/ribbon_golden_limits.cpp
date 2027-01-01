@@ -61,6 +61,7 @@ Tried try_ribbons(WGPUDevice device) {
         tried.ready = renderer.init(device, queue, FORMAT, 4, 16);
         tried.on_cpu = renderer.built_on_cpu();
     }
+    wgpuQueueSubmit(queue, 0, nullptr);
     check(render::wait_idle(device), "the device goes idle");
     wgpuQueueRelease(queue);
     return tried;
