@@ -34,7 +34,7 @@ set(LIKE_NES_SDK_HEADERS
   render/pass_format.hpp render/mesh_middles.hpp
   render/mesh_types.hpp render/shape_effects.hpp render/shape_effect_types.hpp render/shape_frame.hpp
   render/shape_material.hpp
-  render/ribbon_batch.hpp render/ribbon_list.hpp render/ribbon_segments.hpp render/ribbon_types.hpp
+  render/ribbon_batch.hpp render/ribbon_curves.hpp render/ribbon_list.hpp render/ribbon_segments.hpp render/ribbon_types.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp
   framework/core/stage.hpp framework/core/text_fields.hpp framework/core/utf8_decode.hpp
   framework/core/credits_format.hpp framework/core/credits_read.hpp framework/core/credits_bake.hpp

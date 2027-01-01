@@ -18,7 +18,7 @@ add_library(render_core STATIC
   quad_batch.cpp quad_pipeline.cpp quad_materials.cpp quad_trims.cpp material_set.cpp material_bundle.cpp
   field_make.cpp field_shape.cpp field_list.cpp draw_list.cpp field_batch.cpp draw_runs.cpp
   shape_check.cpp shape_effects.cpp shape_frame.cpp mesh_list.cpp mesh_middles.cpp mesh_batch.cpp
-  ribbon_list.cpp ribbon_segments.cpp ribbon_batch.cpp
+  ribbon_list.cpp ribbon_curves.cpp ribbon_segments.cpp ribbon_batch.cpp
   pass_times.cpp tick_slot.cpp tick_scale.cpp pass_timer.cpp frame_copy.cpp game_pass.cpp draw_frame.cpp)
 target_include_directories(render_core SYSTEM PUBLIC ${stb_SOURCE_DIR})   # stb — сторонний, не варнить
 target_link_libraries(render_core PUBLIC render_types render_shape_gpu material_gpu asset_view engine_core webgpu render_surface)
@@ -115,7 +115,7 @@ target_link_libraries(material_hot_reload PRIVATE render_core material_hot mater
 target_copy_webgpu_binaries(material_hot_reload)
 reproducible_rpath(material_hot_reload)
 
-foreach(test draw_list field_list mesh_list ribbon_list ribbon_shape ribbon_segments)
+foreach(test draw_list field_list mesh_list ribbon_list ribbon_shape ribbon_segments ribbon_curves)
   add_executable(render_${test}_test ${test}_test.cpp)
   target_link_libraries(render_${test}_test PRIVATE render_core)
   target_copy_webgpu_binaries(render_${test}_test)
