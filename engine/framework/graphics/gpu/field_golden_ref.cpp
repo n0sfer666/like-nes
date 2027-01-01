@@ -5,28 +5,28 @@
 #include "field_golden.hpp"
 
 namespace field_golden {
-namespace {
-
-constexpr double DOUBT = 0.01;
-
-struct Color {
-    double c[3] = {};
-    double a = 0;
-};
 
 Color scaled(const Color& v, double by) { return {{v.c[0] * by, v.c[1] * by, v.c[2] * by}, v.a * by}; }
 Color sum(const Color& a, const Color& b) {
     return {{a.c[0] + b.c[0], a.c[1] + b.c[1], a.c[2] + b.c[2]}, a.a + b.a};
 }
 
+namespace {
+
 double byte_at(uint32_t rgba, uint32_t channel) { return (rgba >> (24 - 8 * channel) & 255u) / 255.0; }
 
-Color unpacked(uint32_t rgba, bool keep_encoded = false) {
+} // namespace
+
+Color unpacked(uint32_t rgba, bool keep_encoded) {
     Color v{{}, byte_at(rgba, 3)};
     for (uint32_t i = 0; i < 3; ++i)
         v.c[i] = (keep_encoded ? byte_at(rgba, i) : decoded(byte_at(rgba, i))) * v.a;
     return v;
 }
+
+namespace {
+
+constexpr double DOUBT = 0.01;
 
 Spot local_of(const render::ShapePlace& p, double x, double y, bool mirrored) {
     const double dy = mirrored ? -double{p.dir.y} : double{p.dir.y};
@@ -55,16 +55,6 @@ Color textured(const render::ShapePaint& p, Spot at) {
     Color out{{}, px[3] / 255.0 * tint_a};
     for (uint32_t i = 0; i < 3; ++i) out.c[i] = decoded(px[i] / 255.0) * decoded(byte_at(p.rgba, i)) * tint_a;
     return out;
-}
-
-Color painted(const render::ShapePaint& p, Spot at, Rule rule) {
-    switch (p.kind) {
-        case render::PaintKind::None: break;
-        case render::PaintKind::Solid: return unpacked(p.rgba);
-        case render::PaintKind::Gradient: return gradient(p, at, rule == Rule::EncodedGradient);
-        case render::PaintKind::Texture: return textured(p, at);
-    }
-    return {};
 }
 
 Spot merged(const Shape& s, const double* d, Rule rule) {
@@ -96,6 +86,18 @@ Color shade(const Shape& s, const double* distances, Spot at, Rule rule, bool& c
     return scaled(sum(scaled(line, edge), fill), field.y);
 }
 
+} // namespace
+
+Color painted(const render::ShapePaint& p, Spot at, Rule rule) {
+    switch (p.kind) {
+        case render::PaintKind::None: break;
+        case render::PaintKind::Solid: return unpacked(p.rgba);
+        case render::PaintKind::Gradient: return gradient(p, at, rule == Rule::EncodedGradient);
+        case render::PaintKind::Texture: return textured(p, at);
+    }
+    return {};
+}
+
 void blend(uint8_t* px, const Color& over, bool srgb) {
     if (over.a <= 0) return;
     for (uint32_t i = 0; i < 3; ++i) {
@@ -106,8 +108,6 @@ void blend(uint8_t* px, const Color& over, bool srgb) {
     }
     px[3] = static_cast<uint8_t>(std::lround((over.a + px[3] / 255.0 * (1 - over.a)) * 255));
 }
-
-} // namespace
 
 double encoded(double v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * std::pow(v, 1 / 2.4) - 0.055; }
 double decoded(double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); }

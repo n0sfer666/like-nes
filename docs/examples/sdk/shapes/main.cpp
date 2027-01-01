@@ -2,6 +2,7 @@
 
 #include "frame_check.hpp"
 #include "platform_args.hpp"
+#include "ribbons.hpp"
 #include "scene.hpp"
 #include "target.hpp"
 #include "wave.hpp"
@@ -17,7 +18,8 @@ bool draw(const GpuContext& gpu) {
     // docs:end(format)
     Screen screen;
     Lists lists;
-    if (!screen.start(gpu, format) || !screen.load()) return false;
+    Ribbons ribbons;
+    if (!screen.start(gpu, format) || !screen.load() || !ribbons.start(gpu, format)) return false;
     const Target target(gpu, format, WIDTH, HEIGHT);
 
     // docs:begin(passes)
@@ -35,18 +37,18 @@ bool draw(const GpuContext& gpu) {
 
     render::FrameCount count;
     for (uint32_t frame = 0; frame < FRAMES; ++frame) {
-        if (!fill(lists, screen, 0)) return false;
+        if (!fill(lists, screen, 0) || !ribbons.fill(lists.draws)) return false;
         const std::span<const render::DrawRun> runs = close(lists, screen);
-        if (runs.empty()) return false;
+        if (runs.empty() || !ribbons.upload(lists.draws, screen.quads)) return false;
         // docs:begin(frame)
         timer.begin_frame();
         target.submit([&](WGPUCommandEncoder encoder) {
-            const render::FrameDraws draws = {screen.quads, screen.fields, screen.meshes, runs};
+            const render::FrameDraws draws = {screen.quads, screen.fields, screen.meshes, runs, &ribbons.renderer};
             count = render::draw_frame(encoder, target.frame(), draws, passes, copy, &timer);
         });
         timer.end_frame();
         // docs:end(frame)
-        if (count.passes != 1 || count.skipped != 0) return false;
+        if (count.passes != 1 || count.skipped != 0 || count.ribbons_skipped != 0) return false;
     }
     const bool ok = picture_matches(target.read());
     timer.begin_frame();

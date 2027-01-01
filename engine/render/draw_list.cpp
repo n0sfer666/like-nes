@@ -21,6 +21,10 @@ DrawBreak between(const DrawRun& run, const DrawItem& item, const QuadRun& next)
     return run.range.first + run.range.count == next.first && params ? DrawBreak::First : DrawBreak::Range;
 }
 
+bool reordered(DrawKind kind) {
+    return kind == DrawKind::Fields || kind == DrawKind::Meshes || kind == DrawKind::Ribbons;
+}
+
 } // namespace
 
 const char* draw_break_name(DrawBreak cause) {
@@ -68,7 +72,7 @@ uint32_t DrawList::build(std::span<DrawRun> out) {
     for (uint32_t i = 0; i < count_; ++i) {
         const DrawItem& item = drawn(i);
         QuadRun next = item.range;
-        if (item.kind == DrawKind::Fields || item.kind == DrawKind::Meshes) {
+        if (reordered(item.kind)) {
             uint32_t& placed = ordered[static_cast<uint32_t>(item.kind)];
             next.first = next.params = placed;
             placed += next.count;

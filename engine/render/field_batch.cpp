@@ -13,13 +13,15 @@ bool FieldRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& t
                          uint32_t shape_capacity, uint32_t field_capacity) {
     shutdown();
     if (device == nullptr || queue == nullptr || shape_capacity == 0 || field_capacity == 0) return false;
+    const uint64_t cell_bytes = uint64_t{field_capacity} * sizeof(FieldCell);
+    const uint64_t shape_bytes = uint64_t{shape_capacity} * sizeof(ShapeInstance);
+    if (!storage_fits(device, cell_bytes) || !vertices_fit(device, shape_bytes)) return false;
     queue_ = queue;
     field_capacity_ = field_capacity;
     ordered_.resize(shape_capacity);
     field_layout_ = make_field_layout(device);
-    const uint64_t cell_bytes = uint64_t{field_capacity} * sizeof(FieldCell);
     cells_ = make_buffer(device, WGPUBufferUsage_Storage, cell_bytes);
-    shapes_ = make_buffer(device, WGPUBufferUsage_Vertex, uint64_t{shape_capacity} * sizeof(ShapeInstance));
+    shapes_ = make_buffer(device, WGPUBufferUsage_Vertex, shape_bytes);
     if (!frame_.init(device, queue) || !effects_.init(device, queue, shape_capacity) ||
         !field_layout_ || !cells_ || !shapes_) return false;
     const WGPUBindGroupEntry own[2] = {buffer_entry(0, frame_.screen(), SCREEN_BYTES),

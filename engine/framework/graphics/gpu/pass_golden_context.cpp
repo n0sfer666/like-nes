@@ -34,6 +34,27 @@ bool empty_lists(const Canvas& canvas, const Scene& scene, render::FrameCopy& co
     return expect(!cleared.empty() && lit == 0, "an empty list clears the frame") && ok;
 }
 
+bool lost_ribbons(const Canvas& canvas, const Scene& scene, render::FrameCopy& copy) {
+    const render::DrawRun runs[] = {{{0, 3}, render::DrawKind::Ribbons},
+                                    {{0, 1}, render::DrawKind::Passes},
+                                    {{3, 2}, render::DrawKind::Ribbons}};
+    const render::RibbonRenderer idle;
+    render::FrameDraws draws = draws_of(scene);
+    draws.runs = runs;
+    const auto count = [&](const render::RibbonRenderer* ribbons) {
+        draws.ribbons = ribbons;
+        render::FrameCount out;
+        canvas.submit([&](WGPUCommandEncoder encoder) {
+            out = render::draw_frame(encoder, canvas.target(), draws, {}, copy);
+        });
+        return out;
+    };
+    const render::FrameCount none = count(nullptr), held = count(&idle);
+    bool ok = expect(none.ribbons_skipped == 5 && none.draws == 0, "ribbons without a renderer are counted");
+    ok = expect(none.skipped == 1, "apart from the passes") && ok;
+    return expect(held.ribbons_skipped == 0, "a renderer at hand skips no ribbon") && ok;
+}
+
 } // namespace
 
 int check_context(GpuContext& gpu, const mesh_golden::Baked& baked) {
@@ -111,6 +132,7 @@ int check_skips(GpuContext& gpu, const mesh_golden::Baked& baked) {
         render::draw_runs(pass, d.quads, d.fields, d.meshes, d.runs, {}, &skipped);
     }, SIDE, SIDE, field_golden::CLEAR);
     ok = expect(skipped == 4 && !flat.empty(), "draw_runs counts the passes it cannot call") && ok;
+    ok = lost_ribbons(canvas, *scene, copy) && ok;
     std::printf("pass-golden: skips: %u counted\n",
                 lost.count.skipped + warm.count.skipped + count.skipped + refused.skipped + skipped);
     return ok ? 0 : 1;

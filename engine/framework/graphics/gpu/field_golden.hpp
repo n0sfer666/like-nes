@@ -64,6 +64,17 @@ struct Reference {
 std::vector<Distances> measure(const std::vector<Shape>& shapes, bool mirrored = false);
 Reference reference(const std::vector<Shape>& shapes, const std::vector<Distances>& distances, Rule rule,
                     bool srgb);
+
+struct Color {
+    double c[3] = {};
+    double a = 0;
+};
+
+Color scaled(const Color& v, double by);
+Color sum(const Color& a, const Color& b);
+Color unpacked(uint32_t rgba, bool keep_encoded = false);
+Color painted(const render::ShapePaint& p, Spot at, Rule rule);
+void blend(uint8_t* px, const Color& over, bool srgb);
 double encoded(double linear);
 double decoded(double stored);
 

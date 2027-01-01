@@ -23,17 +23,11 @@ struct FrameTarget {
     DrawArea area{};
 };
 
-struct FrameDraws {
-    const QuadRenderer& quads;
-    const FieldRenderer& fields;
-    const MeshRenderer& meshes;
-    std::span<const DrawRun> runs;
-};
-
 struct FrameCount {
     uint32_t draws = 0;
     uint32_t passes = 0;
     uint32_t skipped = 0;
+    uint32_t ribbons_skipped = 0;
 };
 
 FrameCount draw_frame(WGPUCommandEncoder encoder, const FrameTarget& target, const FrameDraws& draws,

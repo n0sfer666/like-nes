@@ -1,0 +1,11 @@
+#pragma once
+#include <span>
+
+#include "ribbon_types.hpp"
+
+namespace render {
+
+float ribbon_margin(const RibbonShape& shape);
+bool ribbon_off_screen(const RibbonShape& shape, std::span<const RibbonPoint> path, float screen_w, float screen_h);
+
+} // namespace render

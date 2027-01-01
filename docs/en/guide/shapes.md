@@ -7,18 +7,19 @@ between the layers and see how long each pass takes on the GPU. The complete pro
 [docs/examples/sdk/shapes](../../examples/sdk/shapes/). It draws a frame without a window and checks
 its pixels.
 
-There are two kinds of shape:
+There are three kinds of shape:
 
 | Kind | Where it comes from | Use it for |
 |---|---|---|
-| field | built in code on every frame | things that change: health bars, trails, blobs that merge |
+| field | built in code on every frame | things that change: health bars, blobs that merge |
 | mesh | an outline in a `.shape` file, baked | icons and complex outlines with holes |
+| ribbon | a path of points, built on every frame | trails, ropes, lines; they have [a page of their own](ribbons.md) |
 
-Both are smooth at any scale and rotation.
+All of them are smooth at any scale and rotation.
 
 ## Set up
 
-Create the three renderers once. `format` is the format of the target, described under
+Create the renderers once. `format` is the format of the target, described under
 [Depth](#depth). The numbers are capacities. Give each renderer at least the
 capacity of its list: if the list holds more, `upload` returns `false` and none of its shapes are drawn.
 
@@ -173,13 +174,14 @@ return std::span<const render::DrawRun>(lists.runs).first(count);
 The size passed to `upload` is the size of the area you draw into, in pixels. Sprites go into the
 same list as `DrawKind::Quads` runs, and `QuadRenderer::upload` sends them.
 
-`draw_frame` opens and closes the render passes itself:
+`draw_frame` opens and closes the render passes itself. The last field of `FrameDraws` is for
+[ribbons](ribbons.md), leave it out if you have none:
 
 <!-- snippet: docs/examples/sdk/shapes/main.cpp#frame -->
 ```cpp
 timer.begin_frame();
 target.submit([&](WGPUCommandEncoder encoder) {
-    const render::FrameDraws draws = {screen.quads, screen.fields, screen.meshes, runs};
+    const render::FrameDraws draws = {screen.quads, screen.fields, screen.meshes, runs, &ribbons.renderer};
     count = render::draw_frame(encoder, target.frame(), draws, passes, copy, &timer);
 });
 timer.end_frame();
@@ -208,7 +210,7 @@ back, so the GPU does not paint pixels that will be covered. The picture stays t
 off when large baked shapes overlap; measure it on your scene with the
 [timer](#how-long-a-pass-takes).
 
-Give the depth format to all three renderers:
+Give the depth format to all renderers:
 
 <!-- snippet: docs/examples/sdk/shapes/main.cpp#format -->
 ```cpp

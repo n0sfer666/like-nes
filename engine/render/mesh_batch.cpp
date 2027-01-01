@@ -18,11 +18,6 @@ bool part_valid(const MeshPart& p, std::span<const MeshVertex> vertices, std::sp
                                [&](uint16_t i) { return i < p.vertex_count; });
 }
 
-bool fits(WGPUDevice device, uint64_t bytes) {
-    WGPUSupportedLimits limits = {};
-    return wgpuDeviceGetLimits(device, &limits) && bytes <= limits.limits.maxBufferSize;
-}
-
 } // namespace
 
 MeshRenderer::~MeshRenderer() { shutdown(); }
@@ -55,7 +50,7 @@ bool MeshRenderer::load(std::span<const MeshVertex> vertices, std::span<const ui
     std::vector<uint16_t> even(indices.begin(), indices.end());
     even.resize(indices.size() + indices.size() % 2);
     const uint64_t vertex_bytes = vertices.size_bytes(), index_bytes = even.size() * sizeof(uint16_t);
-    if (!fits(device_, std::max(vertex_bytes, index_bytes))) return false;
+    if (!vertices_fit(device_, std::max(vertex_bytes, index_bytes))) return false;
     WGPUBuffer corners = make_buffer(device_, WGPUBufferUsage_Vertex, vertex_bytes);
     WGPUBuffer order = make_buffer(device_, WGPUBufferUsage_Index, index_bytes);
     if (!corners || !order) {
