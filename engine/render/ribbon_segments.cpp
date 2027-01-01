@@ -101,7 +101,7 @@ void build_ribbon_segments(const RibbonShape& shape, uint32_t id, std::span<cons
     for (int k = 0; k < count; ++k) {
         const RibbonArm prev = ring[k - 1], own = ring[k], next = ring[k + 1];
         RibbonSegment& s = to[static_cast<std::size_t>(k)];
-        s = {.at_prev = prev.at, .at_own = own.at, .at_next = next.at, .dir_past = ring[k + 2].dir,
+        s = RibbonSegment{.at_prev = prev.at, .at_own = own.at, .at_next = next.at, .dir_past = ring[k + 2].dir,
              .dir_prev = prev.dir, .dir_own = own.dir, .dir_next = next.dir,
              .prev = prev.reach, .own = own.reach, .next = next.reach,
              .inner = {prev.inner, own.inner, next.inner}, .ribbon = id,

@@ -119,7 +119,7 @@ void thinning() {
           "a middle thicker than a pixel gets no extra corners");
     const double a = 0.3, c = std::cos(a), z = std::sin(a);
     std::string leaning;
-    for (const Spot p : {Spot{0, 0}, Spot{40, -1}, Spot{40, 1}})
+    for (const Spot& p : {Spot{0, 0}, Spot{40, -1}, Spot{40, 1}})
         leaning += (leaning.empty() ? "M" : "L") + std::to_string(p.first * c - p.second * z) + " " +
                    std::to_string(p.first * z + p.second * c);
     check(thick_at(drawn("leaning", "nonzero", leaning + "Z", 40), 0, 0).high < 0.01f, "a turned needle thins to nothing");
