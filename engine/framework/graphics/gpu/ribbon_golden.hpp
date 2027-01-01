@@ -67,6 +67,7 @@ std::vector<double> profile_cuts(const Ribbon& ribbon, const Outline& outline, R
 Outline outline(const Ribbon& ribbon, Rule rule);
 Reference reference(const std::vector<Ribbon>& ribbons, Rule rule, bool srgb);
 int check_load(GpuContext& gpu, render::RibbonBuild build);
+int check_cull(GpuContext& gpu, render::RibbonBuild build);
 int check_limits(GpuContext& gpu);
 
 } // namespace ribbon_golden

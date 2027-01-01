@@ -3,6 +3,7 @@
 #include <span>
 
 #include "quad_batch.hpp"
+#include "ribbon_bounds.hpp"
 #include "ribbon_pipeline.hpp"
 #include "shape_gpu.hpp"
 #include "wgpu_error.hpp"
@@ -34,6 +35,7 @@ bool RibbonRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& 
     if (!points_fit || !storage_fits(device, shape_bytes)) return false;
     queue_ = queue;
     ordered_.resize(ribbon_capacity);
+    starts_.resize(std::size_t{ribbon_capacity} + 1);
     path_.resize(point_capacity);
     arms_.resize(cpu ? point_capacity : 0);
     segments_.resize(cpu ? point_capacity : 0);
@@ -57,61 +59,70 @@ bool RibbonRenderer::make_group_layout(WGPUDevice device, RibbonBuild build) {
     return layout_ != nullptr;
 }
 
-void RibbonRenderer::build_segments(uint32_t taken) {
-    for (uint32_t i = 0; i < taken; ++i) {
+void RibbonRenderer::build_segments() {
+    for (uint32_t i = 0; i < uploaded_; ++i) {
         const RibbonShape& r = ordered_[i];
         build_ribbon_segments(r, i, std::span(path_).subspan(r.first, r.count), std::span(arms_).first(r.count),
                               std::span(segments_).subspan(r.first, r.count));
     }
 }
 
-bool RibbonRenderer::order_points(const RibbonList& ribbons, uint32_t taken, uint32_t& placed) {
+bool RibbonRenderer::keep_visible(const RibbonList& ribbons, uint32_t taken, float screen_w, float screen_h) {
     const std::span<const RibbonPoint> from = ribbons.points();
-    placed = 0;
+    uint32_t asked = 0, placed = 0, kept = 0;
     for (uint32_t i = 0; i < taken; ++i) {
-        RibbonShape& r = ordered_[i];
-        if (r.first > from.size() || r.count > from.size() - r.first || r.count > path_.size() - placed) return false;
+        RibbonShape r = ordered_[i];
+        if (r.first > from.size() || r.count > from.size() - r.first || r.count > path_.size() - asked) return false;
+        asked += r.count;
+        starts_[i] = placed;
+        const std::span<const RibbonPoint> path = from.subspan(r.first, r.count);
+        if (ribbon_off_screen(r, path, screen_w, screen_h)) continue;
         for (uint32_t k = 0; k < r.count; ++k) {
-            path_[placed + k] = from[r.first + k];
-            path_[placed + k].ribbon = i;
+            path_[placed + k] = path[k];
+            path_[placed + k].ribbon = kept;
         }
         r.first = placed;
         placed += r.count;
+        ordered_[kept++] = r;
     }
+    starts_[taken] = placed;
+    slots_ = taken;
+    uploaded_ = kept;
+    culled_ = taken - kept;
     return true;
 }
 
 bool RibbonRenderer::upload(const RibbonList& ribbons, const DrawList& draws, const QuadRenderer& textures,
                             uint32_t screen_w, uint32_t screen_h) {
-    uploaded_ = untextured_ = 0;
+    slots_ = uploaded_ = culled_ = untextured_ = 0;
     if (pipeline_ == nullptr || !draws.built() || screen_w == 0 || screen_h == 0) return false;
-    uint32_t taken = 0, placed = 0;
+    uint32_t taken = 0;
     if (!in_draw_order(draws, DrawKind::Ribbons, ribbons.shapes(), std::span(ordered_), taken)) return false;
-    if (!order_points(ribbons, taken, placed)) return false;
+    if (!keep_visible(ribbons, taken, static_cast<float>(screen_w), static_cast<float>(screen_h))) return false;
     untextured_ = frame_.untextured(draws, DrawKind::Ribbons, textures);
-    if (taken == 0) return true;
+    if (uploaded_ == 0) return true;
+    const std::size_t placed = starts_[slots_];
     frame_.resize(screen_w, screen_h);
     if (built_on_cpu()) {
-        build_segments(taken);
-        wgpuQueueWriteBuffer(queue_, points_, 0, segments_.data(), std::size_t{placed} * sizeof(RibbonSegment));
+        build_segments();
+        wgpuQueueWriteBuffer(queue_, points_, 0, segments_.data(), placed * sizeof(RibbonSegment));
     } else {
-        wgpuQueueWriteBuffer(queue_, points_, 0, path_.data(), std::size_t{placed} * sizeof(RibbonPoint));
+        wgpuQueueWriteBuffer(queue_, points_, 0, path_.data(), placed * sizeof(RibbonPoint));
     }
-    wgpuQueueWriteBuffer(queue_, shapes_, 0, ordered_.data(), std::size_t{taken} * sizeof(RibbonShape));
-    uploaded_ = taken;
+    wgpuQueueWriteBuffer(queue_, shapes_, 0, ordered_.data(), std::size_t{uploaded_} * sizeof(RibbonShape));
     return true;
 }
 
 uint32_t RibbonRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const {
-    if (run.count == 0 || run.first > uploaded_ || run.count > uploaded_ - run.first) return 0;
+    if (run.count == 0 || run.first > slots_ || run.count > slots_ - run.first) return 0;
     if (run.material != NO_MATERIAL) return 0;
-    const RibbonShape& first = ordered_[run.first];
-    const RibbonShape& last = ordered_[run.first + run.count - 1];
+    const uint32_t first = starts_[run.first], count = starts_[run.first + run.count] - first;
+    if (count == 0) return 0;
     wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
     wgpuRenderPassEncoderSetBindGroup(pass, 0, frame_.texture_group(textures, run.texture), 0, nullptr);
     wgpuRenderPassEncoderSetBindGroup(pass, 1, group_, 0, nullptr);
     if (built_on_cpu()) wgpuRenderPassEncoderSetVertexBuffer(pass, 0, points_, 0, WGPU_WHOLE_SIZE);
-    wgpuRenderPassEncoderDraw(pass, 6, last.first + last.count - first.first, 0, first.first);
+    wgpuRenderPassEncoderDraw(pass, 6, count, 0, first);
     return 1;
 }
 
@@ -128,11 +139,12 @@ void RibbonRenderer::shutdown() {
     layout_ = nullptr;
     queue_ = nullptr;
     ordered_.clear();
+    starts_.clear();
     path_.clear();
     arms_.clear();
     segments_.clear();
     build_ = RibbonBuild::Auto;
-    uploaded_ = untextured_ = pipelines_ = 0;
+    slots_ = uploaded_ = culled_ = untextured_ = pipelines_ = 0;
 }
 
 } // namespace render

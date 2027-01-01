@@ -71,8 +71,8 @@ target_compile_definitions(framework_mesh_golden PRIVATE FRAMEWORK_ALLOC_PROBE_T
 
 add_executable(framework_ribbon_golden
   ribbon_golden_main.cpp ribbon_golden_scene.cpp ribbon_golden_profile.cpp ribbon_golden_outline.cpp
-  ribbon_golden_ref.cpp ribbon_golden_load.cpp ribbon_golden_limits.cpp field_golden_scene.cpp
-  field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
+  ribbon_golden_ref.cpp ribbon_golden_load.cpp ribbon_golden_limits.cpp ribbon_golden_cull.cpp ribbon_golden_cull_scene.cpp
+  field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
 target_link_libraries(framework_ribbon_golden PRIVATE framework_graphics_gpu framework_alloc_probe_control webgpu)
 target_include_directories(framework_ribbon_golden PRIVATE
   $<TARGET_PROPERTY:platform_core,INTERFACE_INCLUDE_DIRECTORIES>)
