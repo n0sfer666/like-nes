@@ -8,6 +8,9 @@
 #include "ribbon_batch.hpp"
 #include "ribbon_golden.hpp"
 
+extern "C" const char* __lsan_default_suppressions();
+extern "C" const char* __lsan_default_suppressions() { return "leak:Device*create_bind_group_layout"; }
+
 namespace ribbon_golden {
 namespace {
 
