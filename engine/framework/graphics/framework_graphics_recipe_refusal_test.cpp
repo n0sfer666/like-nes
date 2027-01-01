@@ -21,8 +21,9 @@ void check(bool ok, const std::string& what) {
 void refused(const std::string& text, const std::string& want) {
     std::vector<ShapeSrc> shapes;
     std::vector<RecipeSrc> recipes;
+    std::vector<RibbonSrc> ribbons;
     std::string error;
-    const bool ok = import_shapes("a.shape", text, shapes, recipes, error);
+    const bool ok = import_shapes("a.shape", text, shapes, recipes, ribbons, error);
     check(!ok && error == "a.shape:" + want, "wanted '" + want + "', got '" + (ok ? "a bake" : error) + "'");
 }
 
@@ -65,7 +66,7 @@ void options() {
     refused(plain + "material|a b\n", "2: material name 'a b' must be letters, digits, '_', '-' or '.'");
     refused(plain + "# again\n" + plain, "3: recipe 'r' is already declared on line 1");
     refused("scale|1|1\nshape|a|evenodd\npath|M0 0H1V1Z\n" + plain + "path|M0 0H1V1Z\n",
-            "5: path belongs to a shape, declare one above it");
+            "5: path belongs to a shape or a ribbon, declare one above it");
     refused("scale|1|1\nshape|a|evenodd\n" + plain, "2: shape 'a' has no path");
     refused("scale|1|1\nshape|a|evenodd|r|x\n", "2: shape takes 2 or 3 fields: shape|<name>|<evenodd or nonzero>|<recipe>");
 }

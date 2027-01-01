@@ -32,9 +32,10 @@ struct Book {
 bool read(const std::string& text, Book& out) {
     std::vector<gr::ShapeSrc> shapes;
     std::vector<gr::RecipeSrc> recipes;
+    std::vector<gr::RibbonSrc> ribbons;
     std::vector<uint8_t> section;
     std::string error;
-    if (!gr::import_shapes("look.shape", text, shapes, recipes, error)) return expect(false, error.c_str());
+    if (!gr::import_shapes("look.shape", text, shapes, recipes, ribbons, error)) return expect(false, error.c_str());
     if (!gr::bake_shapes(shapes, section, error, recipes)) return expect(false, error.c_str());
     out.shape_bytes.take(section);
     if (!out.shapes.open(out.shape_bytes.bytes.data(), section.size())) return false;

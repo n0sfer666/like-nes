@@ -21,8 +21,9 @@ void check(bool ok, const std::string& what) {
 void refused(const std::string& text, const std::string& want) {
     std::vector<ShapeSrc> out;
     std::vector<RecipeSrc> recipes;
+    std::vector<RibbonSrc> ribbons;
     std::string error;
-    const bool ok = import_shapes("art/a.shape", text, out, recipes, error);
+    const bool ok = import_shapes("art/a.shape", text, out, recipes, ribbons, error);
     check(!ok && error == want, "wanted '" + want + "', got '" + (ok ? "a bake" : error) + "'");
 }
 
@@ -54,14 +55,14 @@ void paths() {
 }
 
 void records() {
-    refused("", "art/a.shape:0: the file declares no shape and no recipe");
+    refused("", "art/a.shape:0: the file declares no shape, ribbon or recipe");
     refused("shape|a|nonzero\n", "art/a.shape:1: scale|<smallest>|<largest> must come before the first shape");
     refused("scale|2|1\n", "art/a.shape:1: scale takes two positive numbers, the smallest first");
     refused("scale|0|1\n", "art/a.shape:1: scale takes two positive numbers, the smallest first");
     refused("scale|32768|32768\n", "art/a.shape:1: scale takes plain decimals up to 32767, without an exponent");
     refused("scale|2e-05|1\n", "art/a.shape:1: scale takes plain decimals up to 32767, without an exponent");
     refused("scale|1|1\nscale|1|1\n", "art/a.shape:2: the scale is already set");
-    refused("scale|1|1\npath|M 0 0 Z\n", "art/a.shape:2: path belongs to a shape, declare one above it");
+    refused("scale|1|1\npath|M 0 0 Z\n", "art/a.shape:2: path belongs to a shape or a ribbon, declare one above it");
     refused("scale|1|1\nshape|a|odd\n", "art/a.shape:2: fill rule 'odd' is not known, use evenodd or nonzero");
     refused("scale|1|1\nshape|a b|evenodd\n",
             "art/a.shape:2: shape name 'a b' must be letters, digits, '_', '-' or '.'");
@@ -69,8 +70,8 @@ void records() {
     refused("scale|1|1\nshape|a|evenodd\n", "art/a.shape:2: shape 'a' has no path");
     refused("scale|1|1\nshape|a|evenodd\npath|M0 0H1V1Z\nshape|a|evenodd\n",
             "art/a.shape:4: shape 'a' is already declared on line 2");
-    refused("scale|1|1\nfill|red\n", "art/a.shape:2: unknown record 'fill'; the known ones are scale, shape, path, "
-            "recipe, material, edge");
+    refused("scale|1|1\nfill|red\n", "art/a.shape:2: unknown record 'fill'; the known ones are scale, shape, ribbon, "
+            "path, stroke, recipe, material, edge, width, join, cap, profile");
     refused("scale|1|64\nshape|a|evenodd\npath|M0 0H65V1H0Z\n",
             "art/a.shape:2: shape 'a': the shape is over 4096 pixels a side at its largest scale at (65.000, 1.000)");
     refused("scale|1|1\nshape|a|evenodd\npath|M0 0H9V9H0Z M0 0H9V9H0Z\n",

@@ -8,10 +8,6 @@
 namespace framework::graphics::outline {
 namespace {
 
-float coordinate(const Grid& grid, int64_t origin, int64_t steps) {
-    return static_cast<float>(std::ldexp(static_cast<double>(origin), -16) + grid.units(steps));
-}
-
 struct Placed {
     uint32_t outer = 0;
     uint32_t outer_last = 0;

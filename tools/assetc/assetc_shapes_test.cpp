@@ -9,6 +9,7 @@
 #include "platform_fs.hpp"
 #include "platform_process.hpp"
 #include "recipe_read.hpp"
+#include "ribbon_read.hpp"
 #include "shape_read.hpp"
 
 using namespace asset;
@@ -81,6 +82,25 @@ void dressed(const std::string& root) {
           "recipes without a shape make one section: " + b.error);
 }
 
+void lined(const std::string& root) {
+    manifest::Bake b;
+    const std::string ships = "scale|1|2\nshape|hull|evenodd\nstroke|cord\npath|M0 0H8V8H0Z\n";
+    const std::string rocks = "recipe|cord|solid|806040\nwidth|2\nscale|1|8\nribbon|rope|cord\npath|M0 0H8V8\n";
+    check(bake(root, ships, rocks, b), "a stroke and a ribbon bake: " + b.error);
+    if (b.assets.size() != 3) return check(false, "shapes, ribbons and recipes make three sections");
+    framework::graphics::RibbonTable t;
+    check(b.assets[1].guid == bakers::guid_of("ribbons") &&
+              t.open(b.assets[1].payload.data(), b.assets[1].payload.size()) && t.count() == 2,
+          "the section named ribbons holds both files");
+    const framework::graphics::RibbonView hull = t.find("hull"), rope = t.find("rope");
+    check(hull.row != nullptr && hull.lines[0].closed == 1 && hull.row->max_scale == 2 && rope.row != nullptr &&
+              rope.lines[0].closed == 0 && rope.row->max_scale == 8,
+          "the stroke goes by the name of its shape");
+    check(bake(root, "scale|1|2\nribbon|rope|cord\npath|M0 0H8\n", "recipe|cord|solid|806040\nwidth|2\n", b) &&
+              b.assets.size() == 2,
+          "a ribbon needs no shape: " + b.error);
+}
+
 void refused(const std::string& root, const std::string& ships, const std::string& rocks, const std::string& want) {
     manifest::Bake b;
     const bool ok = bake(root, ships, rocks, b);
@@ -99,7 +119,19 @@ void refusals(const std::string& root) {
             "2: " + root + "/art/rocks.shape:3: shape 'pebble' names recipe 'zinc', which no .shape file declares");
     refused(root, SHIPS, tin + "edge|blunt\n",
             "2: " + root + "/art/rocks.shape:2: edge 'blunt' is not known, use soft or hard");
-    refused(root, SHIPS, "", "2: " + root + "/art/rocks.shape:0: the file declares no shape and no recipe");
+    const std::string rope = "scale|1|2\nribbon|hull|tin\npath|M0 0H8\n";
+    refused(root, SHIPS, rope,
+            "2: " + root + "/art/rocks.shape: ribbon 'hull' is already declared in " + root + "/art/ships.shape");
+    refused(root, rope, tin,
+            "1: " + root + "/art/ships.shape:2: ribbon 'hull' names recipe 'tin', which has no width and fills only shapes");
+    refused(root, "scale|1|2\nshape|hull|evenodd\npath|M0 0H8V8H0Z\nstroke|zinc\n", tin,
+            "1: " + root + "/art/ships.shape:4: the stroke of shape 'hull' names recipe 'zinc', which no .shape file declares");
+    refused(root, "scale|1|2\nshape|hull|evenodd|tin\npath|M0 0H8V8H0Z\n", tin + "width|2\n",
+            "1: " + root + "/art/ships.shape:2: shape 'hull' names recipe 'tin', which has a width and draws only ribbons "
+            "and strokes");
+    refused(root, "scale|1|2\nribbon|far|cord\npath|M0 32000H100\n", "recipe|cord|solid|808080\nwidth|0.001\n",
+            "1: " + root + "/art/ships.shape:2: ribbon 'far' is thinner than a float can hold at this place");
+    refused(root, SHIPS, "", "2: " + root + "/art/rocks.shape:0: the file declares no shape, ribbon or recipe");
 }
 
 } // namespace
@@ -113,6 +145,7 @@ int main(int argc, char** argv) {
     }
     baked(root);
     dressed(root);
+    lined(root);
     refusals(root);
     for (const char* f : {"/art/ships.shape", "/art/rocks.shape", "/game.manifest"}) platform::remove_file(root + f);
     std::printf("assetc-shapes: %s - %d cases\n", failures == 0 ? "PASS" : "FAIL", cases);

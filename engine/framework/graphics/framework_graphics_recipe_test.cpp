@@ -13,7 +13,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0x00b8964bd44a2ead;
+constexpr uint64_t GOLDEN = 0xeaa117e9f20815fe;
 
 int failures = 0;
 int cases = 0;
@@ -35,12 +35,13 @@ const char* const BOOK = "recipe|steel|gradient|0,0|c0d0e0|0.25,1|20304080\nedge
 struct Baked {
     std::vector<ShapeSrc> shapes;
     std::vector<RecipeSrc> recipes;
+    std::vector<RibbonSrc> ribbons;
     std::vector<uint8_t> shape_bytes, recipe_bytes;
 };
 
 bool bake(Baked& out) {
     std::string error;
-    const bool ok = import_shapes("a.shape", BOOK, out.shapes, out.recipes, error) &&
+    const bool ok = import_shapes("a.shape", BOOK, out.shapes, out.recipes, out.ribbons, error) &&
                     bake_shapes(out.shapes, out.shape_bytes, error, out.recipes) &&
                     bake_recipes(out.recipes, out.recipe_bytes, error);
     check(ok, "the book bakes: " + error);
@@ -82,7 +83,7 @@ void baked() {
           "a shape names a recipe declared below it, or none");
     std::vector<uint8_t> out;
     std::string error;
-    check(!bake_shapes(b.shapes, out, error) && error == "shape 'hull' names recipe 'bark', which nothing declares", error);
+    check(!bake_shapes(b.shapes, out, error) && error == "shape 'hull' names recipe 'bark', which no .shape file declares", error);
     uint64_t hash = framework::physics::FNV_OFFSET;
     framework::physics::mix_bytes(hash, b.recipe_bytes.data(), b.recipe_bytes.size());
     std::printf("  recipes section: %zu bytes, hash = 0x%016llx\n", b.recipe_bytes.size(),

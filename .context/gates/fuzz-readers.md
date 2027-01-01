@@ -10,7 +10,7 @@
 ```
 
 Каталог именно `build-full`, а не `build`: число целей зависит от `IDE_POC`, и в конфигурации без
-сцены IDE прогон честно печатает `targets=25`. Команда, не называющая каталог, проверяла бы ту
+сцены IDE прогон честно печатает `targets=26`. Команда, не называющая каталог, проверяла бы ту
 конфигурацию, которая случайно лежит рядом. ОЖИДАЕМЫЙ хвост вывода блокирующего прогона — строка
 на цель и итог; вакуумная цель (ни одного принятого мутанта) роняет прогон сама:
 
@@ -23,10 +23,11 @@
 [fuzz] tune-section: cases=16000 accepts=288
 [fuzz] tune-text: cases=16000 accepts=442
 [fuzz] shape-section: cases=16000 accepts=1776
-[fuzz] recipe-section: cases=16000 accepts=855
-[fuzz] shape-text: cases=16000 accepts=151
-[fuzz] trim-section: cases=16000 accepts=1181
-[fuzz] PASS targets=26 seeds=8 cases=416000 accepts=32390
+[fuzz] recipe-section: cases=16000 accepts=713
+[fuzz] ribbon-section: cases=16000 accepts=1946
+[fuzz] shape-text: cases=16000 accepts=145
+[fuzz] trim-section: cases=16000 accepts=1206
+[fuzz] PASS targets=27 seeds=8 cases=432000 accepts=34213
 ```
 
 Гейт 9 аудита #21. Предмет — не «читатель отвергает мусор», а **что он делает, пока отвергает**:
@@ -169,12 +170,13 @@
   тоже содержит это слово и про выход за границу не говорит ничего — голый греп зеленел бы на нём.
   Классов два, потому что аннотации контейнеров libc++/MSVC STL дают `container-overflow` там, где
   голый буфер дал бы `heap-buffer-overflow`.
-- **Число целей закреплено в `scripts/preflight_build_rules.sh`** (`targets=26`, а под
-  `-DIDE_POC=OFF` остаётся `targets=25` без сцены). Тюнинг добавляет `tune-section` и
+- **Число целей закреплено в `scripts/preflight_build_rules.sh`** (`targets=27`, а под
+  `-DIDE_POC=OFF` остаётся `targets=26` без сцены). Тюнинг добавляет `tune-section` и
   `tune-text` в конец списка. Первая цель использует секцию LNTU от штатного пекаря,
   вторая мутирует исходный текст. Обе обходят значения, диапазоны, шаги и строки.
   Фигуры добавляют `shape-section` (секция LNSH) и `shape-text` (текст `.shape`: разбор, сетка,
   запись и чтение обратно). Рецепты фигур добавляют `recipe-section` (секция LNRC), а `shape-text` разбирает и их записи.
+  Ленты и обводка добавляют `ribbon-section` (секция LNRB); `shape-text` печёт и их.
   Обрезка спрайтов добавляет `trim-section` (секция LNTR) последней.
   Семя текста принимается редко (~0,7 %): большинство мутаций ломает
   синтаксис пути. Геометрию на случайных фигурах судит `framework_graphics_shape_mesh_test`.

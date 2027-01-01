@@ -43,7 +43,8 @@ std::string book() {
 bool bake(const std::string& text, std::vector<ShapeSrc>& out, std::string& error) {
     out.clear();
     std::vector<RecipeSrc> recipes;
-    return import_shapes("art/a.shape", text, out, recipes, error);
+    std::vector<RibbonSrc> ribbons;
+    return import_shapes("art/a.shape", text, out, recipes, ribbons, error);
 }
 
 double area(const ShapeSrc& s) {

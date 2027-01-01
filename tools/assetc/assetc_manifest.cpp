@@ -42,7 +42,7 @@ bool table_fail(std::string& error, const std::string& message) {
 
 bool reserved(const std::string& name) {
     return name == "tilemap" || name == "visual" || name == "objects" || name == "clips" || name == "fonts" ||
-           name == "shapes" || name == "recipes" || name == "trims";
+           name == "shapes" || name == "recipes" || name == "ribbons" || name == "trims";
 }
 
 bool record(const std::vector<std::string>& f, uint32_t line, std::span<const Kind> kinds, Record& rec,

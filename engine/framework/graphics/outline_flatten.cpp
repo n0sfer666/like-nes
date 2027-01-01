@@ -51,6 +51,17 @@ int64_t apart(Pt a, Pt b, Pt p) {
     return std::abs(cross(along, p - a)) / std::max<int64_t>(1, root(length));
 }
 
+std::size_t farthest(const Loop& loop) {
+    std::size_t far = 0;
+    int64_t best = 0;
+    for (std::size_t i = 1; i < loop.size(); ++i)
+        if (const int64_t d = dot(loop[i] - loop[0], loop[i] - loop[0]); d > best) {
+            best = d;
+            far = i;
+        }
+    return far;
+}
+
 } // namespace
 
 int64_t root(int64_t square) {
@@ -80,6 +91,10 @@ Pt Grid::raw(Pt grid) const {
 
 double Grid::units(int64_t steps) const { return std::ldexp(static_cast<double>(steps), -shift - 16); }
 
+float coordinate(const Grid& grid, int64_t origin, int64_t steps) {
+    return static_cast<float>(std::ldexp(static_cast<double>(origin), -16) + grid.units(steps));
+}
+
 bool make_grid(const Outline& shape, const Scale& scale, Grid& out, Fault& fault) {
     Pt low = shape.contours.front().start;
     Pt high = low;
@@ -91,11 +106,11 @@ bool make_grid(const Outline& shape, const Scale& scale, Grid& out, Fault& fault
             }
     const int64_t extent = std::max(high.x - low.x, high.y - low.y);
     if (extent == 0) {
-        fault = {"every point of the shape is the same", low, true, shape.line};
+        fault = {"every point of the " + shape.noun + " is the same", low, true, shape.line};
         return false;
     }
     if (extent > ((MAX_PIXELS << 32) / scale.largest)) {
-        fault = {"the shape is over " + std::to_string(MAX_PIXELS) + " pixels a side at its largest scale", high, true,
+        fault = {"the " + shape.noun + " is over " + std::to_string(MAX_PIXELS) + " pixels a side at its largest scale", high, true,
                  shape.line};
         return false;
     }
@@ -128,23 +143,18 @@ bool flatten(const Contour& contour, const Grid& grid, Loop& out, Fault& fault) 
             if (p != out.back()) out.push_back(p);
         }
     }
-    while (out.size() > 1 && out.back() == out.front()) out.pop_back();
+    while (contour.closed && out.size() > 1 && out.back() == out.front()) out.pop_back();
     return true;
 }
 
-bool simplify(Loop& loop, int64_t tolerance) {
-    if (loop.size() < 3) return false;
+bool simplify(Loop& loop, int64_t tolerance, bool closed) {
+    const std::size_t least = closed ? 3 : 2;
+    if (loop.size() < least) return false;
     const std::size_t n = loop.size();
-    std::size_t far = 0;
-    int64_t best = 0;
-    for (std::size_t i = 1; i < n; ++i)
-        if (const int64_t d = dot(loop[i] - loop[0], loop[i] - loop[0]); d > best) {
-            best = d;
-            far = i;
-        }
+    const std::size_t far = closed ? farthest(loop) : n - 1;
     std::vector<uint8_t> keep(n, 0);
     keep[0] = keep[far] = 1;
-    std::vector<std::pair<std::size_t, std::size_t>> spans{{0, far}, {far, n}};
+    std::vector<std::pair<std::size_t, std::size_t>> spans{{0, far}, {far, closed ? n : far}};
     while (!spans.empty()) {
         const auto [from, to] = spans.back();
         spans.pop_back();
@@ -166,7 +176,7 @@ bool simplify(Loop& loop, int64_t tolerance) {
     for (std::size_t i = 0; i < n; ++i)
         if (keep[i] != 0) left.push_back(loop[i]);
     loop = std::move(left);
-    return loop.size() >= 3;
+    return loop.size() >= least;
 }
 
 } // namespace framework::graphics::outline

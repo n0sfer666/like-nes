@@ -81,6 +81,7 @@ set(LIKE_NES_SDK_HEADERS
   framework/graphics/clip_read.hpp framework/graphics/clip_bake.hpp
   framework/graphics/shape_format.hpp framework/graphics/shape_read.hpp framework/graphics/shape_bake.hpp
   framework/graphics/recipe_format.hpp framework/graphics/recipe_read.hpp framework/graphics/recipe_bake.hpp
+  framework/graphics/ribbon_format.hpp framework/graphics/ribbon_read.hpp framework/graphics/ribbon_bake.hpp
   framework/graphics/gpu/recipe_book.hpp
   framework/graphics/trim_format.hpp framework/graphics/trim_read.hpp
   framework/graphics/gpu/trim_meshes.hpp

@@ -5,6 +5,7 @@
 
 #include "fuzz_target.hpp"
 #include "recipe_read.hpp"
+#include "ribbon_read.hpp"
 #include "shape_import.hpp"
 #include "shape_read.hpp"
 #include "trim_bake.hpp"
@@ -22,20 +23,28 @@ constexpr std::string_view TEXT = "scale|0.5|4\n"
                                   "edge|hard\n"
                                   "recipe|plain|solid|ff8000\n"
                                   "shape|star|nonzero|steel\n"
+                                  "stroke|cord\n"
                                   "path|M 50 -5e1 L 79.4 40.5 2.4 -15.5 97.6 -15.5 20.6 40.5 Z\n"
                                   "shape|ring|evenodd\n"
-                                  "path|M0 0H20V20H0Z M5,5 C5 9 9 15 15 15 Q 15 5 5 5Z\n";
+                                  "path|M0 0H20V20H0Z M5,5 C5 9 9 15 15 15 Q 15 5 5 5Z\n"
+                                  "recipe|cord|solid|806040\n"
+                                  "width|2.5\njoin|miter|3\ncap|round\n"
+                                  "profile|whole|0,0.25|0.5,1,ffcc00|1,0.25\n"
+                                  "ribbon|rope|cord\n"
+                                  "path|M0 0C10 0 10 20 20 20 M0 40H20V60Z\n";
 
 struct Imported {
-    std::vector<uint8_t> shapes, recipes;
+    std::vector<uint8_t> shapes, recipes, ribbons;
 };
 
 bool import(std::string_view text, Imported& out) {
     std::vector<gr::ShapeSrc> shapes;
     std::vector<gr::RecipeSrc> recipes;
+    std::vector<gr::RibbonSrc> ribbons;
     std::string error;
-    if (!gr::import_shapes("fuzz.shape", text, shapes, recipes, error)) return false;
+    if (!gr::import_shapes("fuzz.shape", text, shapes, recipes, ribbons, error)) return false;
     if (!shapes.empty() && !gr::bake_shapes(shapes, out.shapes, error, recipes)) return false;
+    if (!ribbons.empty() && !gr::bake_ribbons(ribbons, out.ribbons, error, recipes)) return false;
     return recipes.empty() || gr::bake_recipes(recipes, out.recipes, error);
 }
 
@@ -49,6 +58,12 @@ std::vector<uint8_t> seed_recipes() {
     Imported out;
     import(TEXT, out);
     return out.recipes;
+}
+
+std::vector<uint8_t> seed_ribbons() {
+    Imported out;
+    import(TEXT, out);
+    return out.ribbons;
 }
 
 std::vector<uint8_t> seed_text() { return {TEXT.begin(), TEXT.end()}; }
@@ -77,6 +92,24 @@ bool read_recipes(const uint8_t* data, std::size_t size) {
         consume_str(t.texture(i));
         consume_str(t.material(i));
         consume(t.index_of(t.name(i)) == i && t.row(i)->soft != 0);
+        const gr::RecipeRibbon& line = t.row(i)->ribbon;
+        for (uint32_t s = 0; s < line.stop_count; ++s) consume(line.stops[s].width > line.width);
+    }
+    return true;
+}
+
+bool read_ribbons(const uint8_t* data, std::size_t size) {
+    gr::RibbonTable t;
+    if (!t.open(data, size)) return false;
+    for (uint32_t i = 0; i < t.count(); ++i) {
+        consume_str(t.name(i));
+        const gr::RibbonView v = t.find(t.name(i));
+        std::size_t first = 0;
+        for (const gr::RibbonLine& line : v.lines) {
+            for (const gr::RibbonDot& p : v.points.subspan(first, line.point_count)) consume(p.x > p.y);
+            first += line.point_count;
+        }
+        consume(first == v.points.size());
     }
     return true;
 }
@@ -114,11 +147,13 @@ bool read_text(const uint8_t* data, std::size_t size) {
     Imported out;
     if (!import({reinterpret_cast<const char*>(data), size}, out)) return false;
     return (out.shapes.empty() || read_section(out.shapes.data(), out.shapes.size())) &&
-           (out.recipes.empty() || read_recipes(out.recipes.data(), out.recipes.size()));
+           (out.recipes.empty() || read_recipes(out.recipes.data(), out.recipes.size())) &&
+           (out.ribbons.empty() || read_ribbons(out.ribbons.data(), out.ribbons.size()));
 }
 
 const Target TARGETS[] = {{"shape-section", seed_section, read_section},
                           {"recipe-section", seed_recipes, read_recipes},
+                          {"ribbon-section", seed_ribbons, read_ribbons},
                           {"shape-text", seed_text, read_text},
                           {"trim-section", seed_trims, read_trims}};
 

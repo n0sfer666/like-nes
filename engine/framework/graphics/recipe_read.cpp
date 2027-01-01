@@ -9,6 +9,8 @@
 namespace framework::graphics {
 namespace {
 
+constexpr float RECIPE_LIMIT = 32768;
+
 bool zero(std::span<const float> values) {
     return std::ranges::all_of(values, [](float v) { return v == 0; });
 }
@@ -18,9 +20,13 @@ bool shares(std::span<const float> values) {
 }
 
 bool texels_ok(std::span<const float, 4> t) {
-    if (!std::ranges::all_of(t, [](float v) { return v >= 0 && v <= 32768; })) return false;
+    if (!std::ranges::all_of(t, [](float v) { return v >= 0 && v <= RECIPE_LIMIT; })) return false;
     return t[2] >= 1 && t[3] >= 1;
 }
+
+bool within(float v, float low, float high) { return v >= low && v <= high; }
+
+bool stop_empty(const RecipeStop& s) { return s.at == 0 && s.width == 0 && s.rgba == 0; }
 
 } // namespace
 
@@ -36,6 +42,24 @@ bool recipe_paint_ok(const RecipeRow& r) {
     return false;
 }
 
+bool recipe_ribbon_ok(const RecipeRibbon& r) {
+    const std::span<const RecipeStop> stops(r.stops);
+    if (r.stop_count > stops.size() || !std::ranges::all_of(stops.subspan(r.stop_count), stop_empty)) return false;
+    if (r.width == 0) return r.join == 0 && r.miter == 0 && r.cap == 0 && r.along == 0 && r.stop_count == 0;
+    if (!within(r.width, 0, RECIPE_LIMIT) || !within(r.miter, 1, RECIPE_LIMIT)) return false;
+    if (r.join > static_cast<uint32_t>(RecipeJoin::Round) || r.cap > static_cast<uint32_t>(RecipeCap::Round) ||
+        r.along > static_cast<uint32_t>(RecipeAlong::Whole))
+        return false;
+    float last = 0;
+    bool visible = r.stop_count == 0;
+    for (const RecipeStop& s : stops.first(r.stop_count)) {
+        if (!within(s.at, last, 1) || !within(s.width, 0, RECIPE_LIMIT)) return false;
+        last = s.at;
+        visible = visible || s.width > 0;
+    }
+    return visible;
+}
+
 bool RecipeTable::open(const void* data, std::size_t size) {
     *this = RecipeTable{};
     core::SectionView v;
@@ -48,7 +72,9 @@ bool RecipeTable::open(const void* data, std::size_t size) {
     std::set<std::size_t> taken;
     for (const RecipeRow& r : rows) {
         const auto name = ranks.find(r.name_offset);
-        if (name == ranks.end() || !taken.insert(name->second).second || !recipe_paint_ok(r)) return false;
+        if (name == ranks.end() || !taken.insert(name->second).second || !recipe_paint_ok(r) ||
+            !recipe_ribbon_ok(r.ribbon))
+            return false;
         if (r.material_offset != 0 && !ranks.contains(r.material_offset)) return false;
         const bool textured = static_cast<RecipePaint>(r.paint) == RecipePaint::Texture;
         if (textured ? !ranks.contains(r.texture_offset) : r.texture_offset != 0) return false;
