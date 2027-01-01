@@ -68,12 +68,11 @@ std::vector<RibbonDot> line(const RibbonView& v, std::size_t index) {
     return {cut.begin(), cut.end()};
 }
 
-bool holds(const std::vector<RibbonDot>& points, std::vector<std::pair<float, float>> want) {
-    std::vector<std::pair<float, float>> got;
-    for (const RibbonDot& p : points) got.emplace_back(p.x, p.y);
-    std::ranges::sort(got);
-    std::ranges::sort(want);
-    return got == want;
+bool holds(std::vector<RibbonDot> got, std::vector<RibbonDot> want) {
+    const auto place = [](const RibbonDot& p) { return std::pair(p.x, p.y); };
+    std::ranges::sort(got, {}, place);
+    std::ranges::sort(want, {}, place);
+    return std::ranges::equal(got, want, {}, place, place);
 }
 
 void rope(const RibbonView& v) {
