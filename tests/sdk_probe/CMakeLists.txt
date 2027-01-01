@@ -48,3 +48,8 @@ like_nes_add_game(probe_shape_test)
 like_nes_bake_materials(probe_shape_test MATERIALS art/probe.mat EFFECTS art/probe.wgsl OUT effects.bundle)
 add_dependencies(probe_shape_test sdk_probe)
 add_test(NAME probe_shape COMMAND probe_shape_test)
+
+add_executable(probe_ribbon_test probe_ribbon_test.cpp probe_offscreen.cpp)
+target_link_libraries(probe_ribbon_test PRIVATE like-nes::engine)
+like_nes_add_game(probe_ribbon_test)
+add_test(NAME probe_ribbon COMMAND probe_ribbon_test)
