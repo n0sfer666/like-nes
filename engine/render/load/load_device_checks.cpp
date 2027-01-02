@@ -8,7 +8,6 @@
 #include "load_device.hpp"
 #include "load_measure.hpp"
 #include "load_overdraw.hpp"
-#include "load_prices.hpp"
 #include "load_scene.hpp"
 
 namespace renderload::checks {
@@ -83,10 +82,10 @@ void overdraw_follows_rotation(const GpuContext& gpu) {
     check(area > 5940.0 && area < 6060.0, "a slanted quad keeps its area");
 }
 
-void scene_is_timed(const Device& device) {
+void scene_is_timed(const Device& device, SceneContent content) {
     Scene scene;
-    check(scene.init(device.gpu, W, H), "the scene starts");
-    check(scene.lights() == 5, "the scene has five lights");
+    check(scene.init(device.gpu, W, H, content), "the scene starts");
+    check(scene.lights() == SCENE_LIGHTS, "the scene has five lights");
     PassTimer timer;
     if (device.timestamps)
         check(timer.init(device.gpu.device, device.gpu.queue,
@@ -123,15 +122,6 @@ void scene_is_timed(const Device& device) {
         check(m.frame.size() + m.dropped == 5, "every frame is measured or counted as dropped");
         check(m.frame.percentile(50) > 0, "the frame takes time");
     }
-}
-
-void prices_are_measured(const Device& device) {
-    if (!device.timestamps) return;
-    PassTimer timer;
-    check(timer.init(device.gpu.device, device.gpu.queue, PRICE_PASSES), "the price timer starts");
-    std::vector<Price> prices;
-    check(measure_prices(device.gpu, {W, H, 2, 1, timer}, prices) && prices.size() == 5,
-          "every price is measured");
 }
 
 void lost_frames_are_counted(const Device& device) {
@@ -183,7 +173,10 @@ void device_checks() {
         std::printf("  adapter: %s\n", describe(device.info).c_str());
         overdraw_matches_cpu(device.gpu);
         overdraw_follows_rotation(device.gpu);
-        scene_is_timed(device);
+        scene_is_timed(device, SceneContent::Base);
+        scene_is_timed(device, SceneContent::WithShapes);
+        shapes_are_drawn(device.gpu);
+        effects_are_timed(device.gpu);
         prices_are_measured(device);
         lost_frames_are_counted(device);
         surface_keeps_the_colors(device.gpu);

@@ -144,9 +144,10 @@ add_library(render_load_core STATIC
   load/load_adapter.cpp load/load_device.cpp load/load_times.cpp
   load/load_measure.cpp load/load_gpu.cpp load/load_fullscreen.cpp load/load_blur.cpp
   load/load_quads.cpp load/load_overdraw.cpp load/load_scene.cpp load/load_mesh.cpp
-  load/load_prices.cpp load/load_report.cpp)
+  load/load_prices.cpp load/load_report.cpp load/load_effects.cpp load/load_shapes.cpp
+  load/load_shape_prices.cpp)
 target_include_directories(render_load_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/load)
-target_link_libraries(render_load_core PUBLIC light_render light_bake render_core webgpu)
+target_link_libraries(render_load_core PUBLIC light_render light_bake render_core webgpu PRIVATE material_bake)
 
 add_executable(render_load load/load_main.cpp load/load_window.cpp)
 target_link_libraries(render_load PRIVATE render_load_core webgpu glfw3webgpu)
@@ -154,7 +155,8 @@ target_copy_webgpu_binaries(render_load)
 reproducible_rpath(render_load)
 
 add_executable(render_load_test load/render_load_test.cpp load/load_logic_checks.cpp
-  load/load_device_checks.cpp load/load_surface_checks.cpp)
+  load/load_device_checks.cpp load/load_surface_checks.cpp load/load_shape_checks.cpp
+  load/load_price_checks.cpp)
 target_link_libraries(render_load_test PRIVATE render_load_core webgpu)
 target_copy_webgpu_binaries(render_load_test)
 reproducible_rpath(render_load_test)

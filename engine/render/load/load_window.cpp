@@ -108,18 +108,23 @@ int run_on(GLFWwindow* window, Device& device, const std::string& adapter, uint3
                      static_cast<uint32_t>(fb_h)};
     spec.format = configure_surface(spec.surface, device.gpu.adapter, device.gpu.device, spec.width,
                                     spec.height);
-    std::printf("[load] window: scene %ux%u, surface %ux%u, keep it visible\n", w, h, spec.width,
+    std::printf("[load] window: scene with shapes %ux%u, surface %ux%u, keep it visible\n", w, h, spec.width,
                 spec.height);
 
     Scene scene;
     Fullscreen blit;
     Pace pace;
-    if (!scene.init(device.gpu, w, h) ||
-        !blit.init(device.gpu, present_fs_wgsl(spec.format), 1, 0, spec.format))
+    if (!scene.init(device.gpu, w, h, SceneContent::WithShapes) ||
+        !blit.init(device.gpu, present_fs_wgsl(spec.format), 1, 0, spec.format)) {
+        std::fprintf(stderr, "[load] the scene with shapes could not be started\n");
         return 1;
+    }
     const WGPUTextureView source[] = {scene.output().view.get()};
     const Group group = blit.bind(source, nullptr);
-    if (!group || !run_frames(window, device, spec, scene, blit, group.get(), pace)) return 1;
+    if (!group || !run_frames(window, device, spec, scene, blit, group.get(), pace)) {
+        std::fprintf(stderr, "[load] the scene with shapes could not be drawn\n");
+        return 1;
+    }
     return print_pace(pace) && device.errors.load() == 0 ? 0 : 1;
 }
 

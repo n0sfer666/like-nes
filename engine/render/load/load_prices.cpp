@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <functional>
 
 #include "load_measure.hpp"
 #include "load_mesh.hpp"
@@ -12,31 +11,6 @@ namespace renderload {
 namespace {
 
 constexpr uint32_t INSTANCES_MAX = 80000;
-using Counts = std::array<uint32_t, 3>;
-using DrawCount = std::function<void(WGPUCommandEncoder, PassTimer&, uint32_t)>;
-
-struct Workload {
-    const char* label;
-    Counts counts;
-    double units_per_count;
-    DrawCount draw;
-};
-
-bool price(const GpuContext& gpu, const PriceRequest& request, const Workload& work,
-           std::vector<Price>& out) {
-    std::array<DrawFrame, 3> draws;
-    for (size_t i = 0; i < draws.size(); ++i)
-        draws[i] = [&gpu, &work, count = work.counts[i]](PassTimer& t) {
-            submit(gpu, [&](WGPUCommandEncoder enc) { work.draw(enc, t, count); });
-        };
-    std::vector<Measured> measured;
-    if (!measure_in_turn(request.timer, draws, request.timer.ns_per_tick(), request.frames, measured)) return false;
-    std::array<LoadPoint, 3> points;
-    for (size_t i = 0; i < points.size(); ++i)
-        points[i] = LoadPoint{work.counts[i] * work.units_per_count, measured[i].frame.percentile(50)};
-    add_round(out, work.label, points);
-    return true;
-}
 
 bool price_layers(const GpuContext& gpu, const PriceRequest& r, WGPUTextureFormat format,
                   const char* label, std::vector<Price>& out) {
@@ -118,15 +92,6 @@ bool price_blur(const GpuContext& gpu, const PriceRequest& r, std::vector<Price>
                  }}, out);
 }
 
-bool price_round(const GpuContext& gpu, const PriceRequest& request, std::vector<Price>& out) {
-    return price_layers(gpu, request, WGPUTextureFormat_RGBA8Unorm,
-                        "1 megapixel of a layer, rgba8", out) &&
-           price_layers(gpu, request, WGPUTextureFormat_RGBA16Float,
-                        "1 megapixel of a layer, rgba16f", out) &&
-           price_instances(gpu, request, out) && price_vertices(gpu, request, out) &&
-           price_blur(gpu, request, out);
-}
-
 } // namespace
 
 void add_round(std::vector<Price>& prices, const std::string& label,
@@ -140,9 +105,35 @@ void add_round(std::vector<Price>& prices, const std::string& label,
     it->fit_error = std::max(it->fit_error, fit_error(points));
 }
 
-bool measure_prices(const GpuContext& gpu, const PriceRequest& request, std::vector<Price>& out) {
+bool price(const GpuContext& gpu, const PriceRequest& request, const Workload& work,
+           std::vector<Price>& out) {
+    std::array<DrawFrame, 3> draws;
+    for (size_t i = 0; i < draws.size(); ++i)
+        draws[i] = [&gpu, &work, count = work.counts[i]](PassTimer& t) {
+            submit(gpu, [&](WGPUCommandEncoder enc) { work.draw(enc, t, count); });
+        };
+    std::vector<Measured> measured;
+    if (!measure_in_turn(request.timer, draws, request.timer.ns_per_tick(), request.frames, measured)) return false;
+    std::array<LoadPoint, 3> points;
+    for (size_t i = 0; i < points.size(); ++i)
+        points[i] = LoadPoint{work.counts[i] * work.units_per_count, measured[i].frame.percentile(50)};
+    add_round(out, work.label, points);
+    return true;
+}
+
+bool price_scene_parts(const GpuContext& gpu, const PriceRequest& request, std::vector<Price>& out) {
+    return price_layers(gpu, request, WGPUTextureFormat_RGBA8Unorm,
+                        "1 megapixel of a layer, rgba8", out) &&
+           price_layers(gpu, request, WGPUTextureFormat_RGBA16Float,
+                        "1 megapixel of a layer, rgba16f", out) &&
+           price_instances(gpu, request, out) && price_vertices(gpu, request, out) &&
+           price_blur(gpu, request, out);
+}
+
+bool measure_rounds(const GpuContext& gpu, const PriceRequest& request, PriceRound round,
+                    std::vector<Price>& out) {
     bool ok = true;
-    for (uint32_t i = 0; ok && i < request.rounds; ++i) ok = price_round(gpu, request, out);
+    for (uint32_t i = 0; ok && i < request.rounds; ++i) ok = round(gpu, request, out);
     return ok && request.rounds > 0;
 }
 

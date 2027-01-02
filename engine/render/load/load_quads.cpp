@@ -11,14 +11,6 @@ constexpr uint32_t ATLAS_CELLS = 8, SPRITE_SIZE = 64;
 constexpr uint32_t SCROLL_RANGE = 128;
 constexpr std::array<uint32_t, NEAR_LAYERS> NEAR_HEIGHT_PERCENT = {100, 100, 70, 50, 40, 30};
 
-uint32_t mix(uint32_t v) {
-    v ^= v >> 16;
-    v *= 0x7feb352du;
-    v ^= v >> 15;
-    v *= 0x846ca68bu;
-    return v ^ (v >> 16);
-}
-
 bool add_noise(render::QuadRenderer& quads, uint32_t w, uint32_t h, uint32_t seed) {
     std::vector<uint8_t> texels(size_t{4} * w * h);
     for (uint32_t y = 0; y < h; ++y) {
@@ -50,6 +42,14 @@ render::Quad sprite_quad(uint32_t index, uint32_t w, uint32_t h, uint32_t tick) 
 }
 
 } // namespace
+
+uint32_t mix(uint32_t v) {
+    v ^= v >> 16;
+    v *= 0x7feb352du;
+    v ^= v >> 15;
+    v *= 0x846ca68bu;
+    return v ^ (v >> 16);
+}
 
 render::Quad layer_quad(uint32_t w, uint32_t h, uint32_t scroll) {
     render::Quad q;

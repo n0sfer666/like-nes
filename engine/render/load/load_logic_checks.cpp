@@ -111,7 +111,7 @@ void report_never_invents_a_time() {
         add_round(prices, "flat", {LoadPoint{0, 1}, LoadPoint{1, 1}, LoadPoint{2, ms < 0.3 ? 1.0 : 2.0}});
     }
     check(prices.size() == 2 && prices[0].rounds.size() == 3, "rounds of one price stay together");
-    const std::string list = prices_text(prices);
+    const std::string list = prices_text("price list", prices);
     check(has(list, "not measurable") && !has(list, "0.0000"), "a price without a slope has no number");
     check(has(list, "0.2500  from 0.2000 to 0.5000"), "a price shows its spread");
 
@@ -126,10 +126,20 @@ void report_never_invents_a_time() {
         fast.passes[0].add(10.0);
         fast.frame.add(10.0);
     }
-    const std::string text = passes_text(names, slow);
+    const std::string text = passes_text("scene with shapes", names, slow);
     check(has(text, "light") && has(text, "10.000") && has(text, "20.000"), "pass rows");
-    check(has(text, "missed"), "two slow frames in a hundred miss the target");
-    check(has(passes_text(names, fast), ": met"), "a steady frame meets the target");
+    check(has(text, "at p99, scene with shapes: missed"), "two slow frames in a hundred miss the target");
+    check(has(passes_text("scene with shapes", names, fast), ": met"), "a steady frame meets the target");
+
+    EffectTimes effects;
+    for (const double ms : {10.0, 20.0, 90.0}) effects.sprites.add(ms);
+    for (const double ms : {30.0, 40.0, 70.0}) effects.shapes.add(ms);
+    for (const double ms : {1.0, 2.0, 3.0}) effects.shapes_again.add(ms);
+    for (const double ms : {21.0, 22.0, 23.0}) effects.next.add(ms);
+    const std::string loading = effects_text(effects);
+    check(has(loading, "20.000    90.000") && has(loading, "40.000    70.000") &&
+              has(loading, " 2.000     3.000") && has(loading, "22.000    23.000"),
+          "loading shows the median and the slowest effect");
 }
 
 void overdraw_is_summarized() {

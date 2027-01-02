@@ -48,11 +48,15 @@ bool Scene::init_light(const GpuContext& gpu) {
     return light_.init(gpu.device, gpu.queue, table, FRAME_FORMAT, aspect);
 }
 
-bool Scene::init(const GpuContext& gpu, uint32_t w, uint32_t h) {
+bool Scene::init(const GpuContext& gpu, uint32_t w, uint32_t h, SceneContent content) {
     w_ = w;
     h_ = h;
     if (!quads_.init(gpu.device, gpu.queue, FRAME_FORMAT, SCENE_QUADS)) return false;
     if (!add_scene_textures(quads_) || !init_light(gpu)) return false;
+    if (content == SceneContent::WithShapes) {
+        shapes_ = std::make_unique<Shapes>(SCENE_SHAPES);
+        if (!shapes_->init(gpu, quads_, FRAME_FORMAT)) return false;
+    }
     for (Target* t : {&far_, &near_, &lit_, &output_}) {
         *t = make_target(gpu.device, w, h, FRAME_FORMAT);
         if (!*t) return false;
@@ -73,7 +77,9 @@ bool Scene::init(const GpuContext& gpu, uint32_t w, uint32_t h) {
 bool Scene::draw(WGPUCommandEncoder enc, PassTimer& timer, uint32_t tick) {
     const SceneQuads scene = build_scene_quads(w_, h_, tick);
     if (!quads_.upload(scene.quads, w_, h_)) return false;
+    if (shapes_ && !shapes_->upload(quads_, SCENE_SHAPES, Dressing::Half, {w_, h_, tick})) return false;
     size_t drawn = 0;
+    bool shapes_drawn = true;
     render_pass(enc, far_.view.get(), timer.stamp(), [&](WGPURenderPassEncoder pass) {
         drawn += quads_.draw(pass, scene.far_runs);
     });
@@ -81,13 +87,14 @@ bool Scene::draw(WGPUCommandEncoder enc, PassTimer& timer, uint32_t tick) {
     render_pass(enc, near_.view.get(), timer.stamp(), [&](WGPURenderPassEncoder pass) {
         copy_.draw(pass, far_group_.get());
         drawn += quads_.draw(pass, scene.near_runs);
+        if (shapes_) shapes_drawn = shapes_->draw(pass, quads_);
     });
     light_.run(enc, lit_.view.get(), near_.view.get(), nullptr, nullptr, timer.stamp());
     glow_blur_.draw(enc, timer);
     render_pass(enc, output_.view.get(), timer.stamp(), [&](WGPURenderPassEncoder pass) {
         composite_.draw(pass, composite_group_.get());
     });
-    return drawn == scene.far_runs.size() + scene.near_runs.size();
+    return shapes_drawn && drawn == scene.far_runs.size() + scene.near_runs.size();
 }
 
 } // namespace renderload

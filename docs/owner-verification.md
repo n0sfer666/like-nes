@@ -4537,7 +4537,9 @@ The [procedure and the code](https://github.com/n0sfer666/like-nes/tree/b8780b8/
 <!-- gate: open | Снять прейскурант и ровность 60 кадров/с на Intel UHD 620 под Windows и Linux, имя карты обязано быть в отчёте. -->
 
 `render_load` draws a 1920×1080 load scene (10 layers, 1,500 sprites, five lights, two blurs). It
-prints the video card, the GPU time of every pass, the overdraw and the price list. The laptop has
+draws the same scene again with 300 ribbons, 300 fields and 500 meshes, half of them with an effect of a game. It prints
+the video card, the GPU time of every pass of both scenes, the time to load effects, the overdraw
+and the price list. The laptop has
 two cards, so name the Intel one. A report that names the MX150 is not accepted. Plug the laptop in
 and close other programs that draw. Step by step in Russian: [`gate9-uhd620.md`](gate9-uhd620.md).
 
@@ -4558,14 +4560,24 @@ On Windows, build with `scripts\win-dev.bat build`. Run the same three `render_l
    asked for. If the name matches no card or several, the program lists the cards and stops.
 2. `GPU clock` is a positive number of nanoseconds per tick. If the report says
    `GPU time: not supported`, send it as it is: that is a result.
-3. The table has eight passes and `whole frame`, then `target 16.6 ms at p99: met` or `missed`.
+3. The old scene, its prices and the overdraw come first, then everything about shapes: a failure there leaves the first
+   part complete. There are two tables, `scene without shapes` and `scene with shapes`. Each has eight passes
+   and `whole frame`, then `target 16.6 ms at p99, scene …: met` or `missed`. The shapes are in the pass `near layers, sprites`.
+   Compare `light` and `glow blur` of the two tables first: shapes do not change them, so if they differ, the card
+   changed its clock speed, and the cost of shapes is read from the price list.
    `missed` is a valid result: send it, and gate 9 stays open.
-4. The price list has five lines: the median of three rounds, then `from … to …`. If the largest
-   value is more than 1.5 times the smallest, or `line fit off by` is above 20%, the card was changing
-   its clock speed: repeat the run and send both reports. If the report says that the GPU clock is not
-   steady, send it as it is.
-5. `--window` opens the scene for 30 to 40 seconds. Keep the window visible. It prints the frame
-   interval at p50 and p99 and the number of missed 60 Hz frames. Look for visible stutter.
+4. `loading effects of a game` has four lines: the first effect for sprites only, the first one for sprites and shapes,
+   each next one, and the first one again. There is no limit yet. `the first effect of the run` is a separate line.
+   Only in the very first run on a backend does it include building the spare shaders of the engine: later the driver
+   takes them from its cache, so keep the first report. `this card did not accept the effect` is a defect: send the
+   whole text.
+5. `price list` has five lines and `price list of shapes` has six: the median of three rounds, then `from … to …`. If
+   the largest value is more than 1.5 times the smallest, or `line fit off by` is above 20%, the card was changing its
+   clock speed: repeat the run and send both reports. If the report says that the GPU clock is not steady, send it as it
+   is.
+6. `--window` opens the scene with shapes for 30 to 40 seconds, up to two minutes on a slow card. Keep the window
+   visible. It prints the frame interval at p50 and p99 and the number of missed 60 Hz frames. Look for visible stutter
+   and for broken ribbons, fields or meshes.
 
 Send back the complete text of every run, `overdraw.png` and the commit.
 

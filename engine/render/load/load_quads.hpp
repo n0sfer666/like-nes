@@ -17,6 +17,7 @@ struct SceneQuads {
     std::vector<render::QuadRun> near_runs;
 };
 
+uint32_t mix(uint32_t v);
 SceneQuads build_scene_quads(uint32_t w, uint32_t h, uint32_t tick);
 render::Quad layer_quad(uint32_t w, uint32_t h, uint32_t scroll);
 bool add_layer_texture(render::QuadRenderer& quads, uint32_t seed);
