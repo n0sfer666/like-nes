@@ -26,7 +26,8 @@ inline ShapeSrc drawn(const std::string& name, const std::string& rule, const st
     std::string error;
     const std::string text = "scale|" + scale + "\nshape|" + name + "|" + rule + "\npath|" + path + "\n";
     std::vector<framework::graphics::RecipeSrc> recipes;
-    if (!import_shapes("a.shape", text, out, recipes, error) || out.size() != 1) {
+    std::vector<framework::graphics::RibbonSrc> ribbons;
+    if (!import_shapes("a.shape", text, out, recipes, ribbons, error) || out.size() != 1) {
         check(false, name + ": " + error);
         return {};
     }

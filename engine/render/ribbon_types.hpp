@@ -50,8 +50,10 @@ struct RibbonShape {
     uint32_t flags = 0, rgba = 0, rgba_end = 0, first = 0;
     uint32_t count = 0;
     float reach = 0, fade = 1, pad = 0;
+    float box[4] = {};
+    float params[8] = {};
 };
-static_assert(sizeof(RibbonShape) == 160);
+static_assert(sizeof(RibbonShape) == 208);
 
 inline constexpr uint32_t RIBBON_CLOSED = 8;
 inline constexpr uint32_t RIBBON_GRAIN = 16;

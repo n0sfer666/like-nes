@@ -3,3 +3,4 @@ tune|layout|tuning/layout.tune
 texture|probe_sheet|pixel|art/probe.png|trim
 clips|probe|sheet|art/probe.sheet
 shapes|badge|art/badge.shape
+shapes|lines|art/lines.shape

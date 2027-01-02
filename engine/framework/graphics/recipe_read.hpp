@@ -27,5 +27,6 @@ private:
 };
 
 bool recipe_paint_ok(const RecipeRow& row);
+bool recipe_ribbon_ok(const RecipeRibbon& ribbon);
 
 } // namespace framework::graphics

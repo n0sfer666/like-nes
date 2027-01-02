@@ -5,6 +5,7 @@
 #include <iterator>
 #include <limits>
 
+#include "ribbon_bounds.hpp"
 #include "shape_check.hpp"
 
 namespace render {
@@ -44,18 +45,29 @@ bool tinted(std::span<const RibbonStop> stops) {
     return std::ranges::any_of(stops, [&](const RibbonStop& s) { return s.rgba != stops.front().rgba; });
 }
 
-float step(const RibbonPoint& a, Point b) { return std::hypot(b.x - a.x, b.y - a.y); }
-
-bool lengthless(std::span<const Point> path, float scale) {
-    return std::ranges::none_of(path, [&](Point p) {
-        return std::hypot(p.x - path.front().x, p.y - path.front().y) * scale >= LEAST_STEP;
-    });
+bool path_finite(const RibbonPath& path) {
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        const Point p = path[i];
+        if (!std::isfinite(p.x) || !std::isfinite(p.y)) return false;
+    }
+    return true;
 }
 
-Laid lay(std::span<const Point> path, float scale, bool closed, std::span<RibbonPoint> to) {
+float step(const RibbonPoint& a, Point b) { return std::hypot(b.x - a.x, b.y - a.y); }
+
+bool lengthless(const RibbonPath& path, float scale) {
+    for (std::size_t i = 1; i < path.size(); ++i) {
+        const Point first = path[0], p = path[i];
+        if (std::hypot(p.x - first.x, p.y - first.y) * scale >= LEAST_STEP) return false;
+    }
+    return true;
+}
+
+Laid lay(const RibbonPath& path, float scale, bool closed, std::span<RibbonPoint> to) {
     Laid laid;
     bool wrapped = false;
-    for (const Point& p : path) {
+    for (std::size_t i = 0; i < path.size(); ++i) {
+        const Point p = path[i];
         const float moved = laid.count == 0 ? 0 : step(to[wrapped ? 0 : laid.count - 1], p);
         if (laid.count != 0 && moved * scale < LEAST_STEP) {
             ++laid.coincident;
@@ -131,10 +143,9 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
 
 } // namespace
 
-bool RibbonList::push(DrawList& draws, int16_t layer, std::span<const Point> path, const ShapePlace& place,
+bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, const ShapePlace& place,
                       const RibbonStyle& style, const ShapeMaterial& material) {
-    const bool finite = std::ranges::all_of(path, [](Point p) { return std::isfinite(p.x) && std::isfinite(p.y); });
-    if (!finite || !place_valid(place) || !style_valid(style) || material.material != NO_MATERIAL) {
+    if (!path_finite(path) || !place_valid(place) || !style_valid(style) || !material_valid(material)) {
         ++rejected_;
         return false;
     }
@@ -163,8 +174,13 @@ bool RibbonList::push(DrawList& draws, int16_t layer, std::span<const Point> pat
         return false;
     }
     const uint32_t texture = style.fill.kind == PaintKind::Texture ? style.fill.texture : ANY_TEXTURE;
-    if (!draws.push(DrawKind::Ribbons, layer, {count_, 1, texture, NO_MATERIAL, 0})) return false;
-    shapes_[count_++] = shape_of(style, place, laid, placed_);
+    if (!draws.push(DrawKind::Ribbons, layer, {count_, 1, texture, material.material, count_})) return false;
+    RibbonShape& shape = shapes_[count_++];
+    shape = shape_of(style, place, laid, placed_);
+    if (material.material != NO_MATERIAL) {
+        fill_ribbon_box(shape, points_.subspan(placed_, laid.count));
+        std::ranges::copy(material.params.value, shape.params);
+    }
     coincident_ += laid.coincident;
     placed_ += laid.count;
     return true;

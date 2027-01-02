@@ -15,9 +15,10 @@ bool expect(bool ok, const char* what) {
 bool bake(const std::string& book, Baked& out) {
     std::vector<framework::graphics::ShapeSrc> shapes;
     std::vector<framework::graphics::RecipeSrc> recipes;
+    std::vector<framework::graphics::RibbonSrc> ribbons;
     std::vector<uint8_t> section;
     std::string error;
-    if (!framework::graphics::import_shapes("sheet.shape", book, shapes, recipes, error) ||
+    if (!framework::graphics::import_shapes("sheet.shape", book, shapes, recipes, ribbons, error) ||
         !framework::graphics::bake_shapes(shapes, section, error)) {
         std::printf("mesh-golden: %s\n", error.c_str());
         return false;

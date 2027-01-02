@@ -1,3 +1,5 @@
+#include <vector>
+
 #include "ribbon_test_frame.hpp"
 
 namespace {
@@ -19,11 +21,11 @@ void test_refusals() {
     Frame f;
     const ShapePlace places[] = {{{NONE, 0}}, {{}, {1, 1}}, {{}, {1, 0}, 0}};
     for (const ShapePlace& p : places) check(!f.push(CORNER, wide(), p), "a broken place is refused");
-    const Point broken[] = {{0, 0}, {ENDLESS, 0}};
-    check(!f.push(broken), "a broken point is refused");
+    for (const Point p : {Point{ENDLESS, 0}, Point{0, ENDLESS}, Point{NONE, 0}, Point{0, NONE}})
+        check(!f.push(std::vector<Point>{{0, 0}, p}), "a broken point is refused");
     const Point far[] = {{-3e38f, 0}, {3e38f, 0}};
     check(!f.push(far), "a path longer than a float is refused");
-    check(!f.list.push(f.draws, 0, CORNER, {}, wide(), {1}), "a game effect is refused");
+    check(!f.list.push(f.draws, 0, CORNER, {}, wide(), {1, {{0, NONE}}}), "a broken parameter of an effect is refused");
     refuse(f, [](RibbonStyle& s) { s.fill = paint_none(); }, "no paint is refused");
     refuse(f, [](RibbonStyle& s) { s.fill = paint_gradient({NONE, 0}, 1, {9, 0}, 2); }, "a broken paint is refused");
     refuse(f, [](RibbonStyle& s) { s.width = 3e38f, s.profile = HUGE_STOPS; }, "a width past a float is refused");
@@ -40,7 +42,21 @@ void test_refusals() {
          {std::span<const RibbonStop>(many), std::span<const RibbonStop>(back), std::span<const RibbonStop>(out),
           std::span<const RibbonStop>(thin), std::span<const RibbonStop>(lost), std::span<const RibbonStop>(blur)})
         refuse(f, [&](RibbonStyle& s) { s.profile = stops; }, "a broken profile is refused");
-    check(f.untouched() && f.list.rejected() == 26 && f.list.dropped() == 0, "a refusal leaves no trace");
+    check(f.untouched() && f.list.rejected() == 29 && f.list.dropped() == 0, "a refusal leaves no trace");
+}
+
+void test_effect() {
+    Frame f;
+    const ShapeMaterial dye{3, {{1, 2, 3, 4, 5, 6, 7, 8}}};
+    check(f.push(CORNER) && f.list.push(f.draws, 0, CORNER, {}, wide(), dye), "a ribbon takes a game effect");
+    const RibbonShape &plain = f.list.shapes()[0], &dyed = f.list.shapes()[1];
+    bool kept = true;
+    for (uint32_t i = 0; i < 8; ++i) kept = kept && dyed.params[i] == dye.params.value[i] && plain.params[i] == 0;
+    check(kept, "the parameters lie in the ribbon itself");
+    check(near(dyed.box[0], 0) && near(dyed.box[1], -4) && near(dyed.box[2], 34) && near(dyed.box[3], 44),
+          "and the box of the whole ribbon with them");
+    DrawRun runs[2];
+    check(f.draws.build(runs) == 2 && runs[0].range.material == NO_MATERIAL && runs[1].range.material == 3, "an effect is a run of its own");
 }
 
 void test_nothing() {
@@ -55,6 +71,15 @@ void test_nothing() {
     s.along = RibbonProfile::Whole;
     check(f.push(CORNER, s), "whatever the profile is bound to");
     check(f.untouched() && f.list.rejected() == 0 && f.list.dropped() == 0, "and nothing is stored");
+}
+
+void test_paths() {
+    Frame f;
+    const std::vector<Point> many(CORNER, CORNER + 3);
+    check(f.list.push(f.draws, 0, {many.data(), many.size()}, {}, wide()) && f.list.push(f.draws, 0, many, {}, wide()) &&
+              f.list.points().size() == 6 && f.list.points()[2].y == 40 && f.list.points()[5].y == 40,
+          "a path is a range or a pointer with a count");
+    check(f.list.push(f.draws, 0, {}, {}, wide()) && f.list.shapes().size() == 2, "and may be empty");
 }
 
 void test_vanishing() {
@@ -117,7 +142,9 @@ void test_room() {
 int main() {
     std::printf("ribbon list: refusals, order and room\n");
     test_refusals();
+    test_effect();
     test_nothing();
+    test_paths();
     test_vanishing();
     test_order();
     test_room();

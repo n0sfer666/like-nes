@@ -5,10 +5,32 @@
 namespace framework::graphics {
 
 inline constexpr uint8_t RECIPE_MAGIC[4] = {'L', 'N', 'R', 'C'};
-inline constexpr uint32_t RECIPE_VERSION = 1;
+inline constexpr uint32_t RECIPE_VERSION = 2;
 inline constexpr uint32_t NO_RECIPE = 0xffffffffu;
+inline constexpr uint32_t MAX_RECIPE_STOPS = 4;
 
 enum class RecipePaint : uint32_t { Solid = 1, Gradient = 2, Texture = 3 };
+enum class RecipeJoin : uint32_t { Miter, Bevel, Round };
+enum class RecipeCap : uint32_t { Butt, Square, Round };
+enum class RecipeAlong : uint32_t { Visible, Whole };
+
+struct RecipeStop {
+    float at;
+    float width;
+    uint32_t rgba;
+};
+
+struct RecipeRibbon {
+    float width;
+    uint32_t join;
+    float miter;
+    uint32_t cap;
+    uint32_t along;
+    uint32_t stop_count;
+    RecipeStop stops[MAX_RECIPE_STOPS];
+};
+static_assert(sizeof(RecipeRibbon) == 72 && offsetof(RecipeRibbon, stops) == 24,
+              "RecipeRibbon layout pinned (zero-parse ABI)");
 
 struct RecipeRow {
     uint32_t name_offset;
@@ -20,7 +42,9 @@ struct RecipeRow {
     uint32_t rgba_end;
     float axis[4];
     float texels[4];
+    RecipeRibbon ribbon;
 };
-static_assert(sizeof(RecipeRow) == 60 && offsetof(RecipeRow, axis) == 28, "RecipeRow layout pinned (zero-parse ABI)");
+static_assert(sizeof(RecipeRow) == 132 && offsetof(RecipeRow, axis) == 28 && offsetof(RecipeRow, ribbon) == 60,
+              "RecipeRow layout pinned (zero-parse ABI)");
 
 } // namespace framework::graphics

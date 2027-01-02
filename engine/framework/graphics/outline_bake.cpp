@@ -24,7 +24,7 @@ bool collect(const Outline& shape, const Grid& grid, std::vector<Edge>& edges, S
 
 } // namespace
 
-bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault& fault) {
+bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault& fault, RibbonSrc* stroke) {
     out = ShapeSrc{};
     out.name = shape.name;
     out.min_scale = static_cast<float>(std::ldexp(static_cast<double>(scale.smallest), -16));
@@ -45,6 +45,7 @@ bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault
         return false;
     }
     if (!build_mesh(loops, grid, out, fault)) return false;
+    if (stroke != nullptr && !trace_stroke(loops, grid, *stroke, fault)) return false;
     if (out.min_x < out.max_x && out.min_y < out.max_y) return true;
     fault = {"the shape is thinner than a float can hold at this place", shape.contours.front().start, true, shape.line};
     return false;

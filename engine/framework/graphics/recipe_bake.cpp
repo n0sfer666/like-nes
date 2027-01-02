@@ -19,6 +19,7 @@ RecipeRow row_of(const RecipeSrc& s) {
     r.rgba_end = s.rgba_end;
     std::ranges::copy(s.axis, r.axis);
     std::ranges::copy(s.texels, r.texels);
+    r.ribbon = s.ribbon;
     return r;
 }
 
@@ -30,6 +31,7 @@ std::string refusal(const RecipeSrc& s, const RecipeRow& row) {
     }
     if (s.texture.empty() == (s.paint == RecipePaint::Texture) || !recipe_paint_ok(row))
         return "recipe '" + s.name + "' has a paint the reader would refuse";
+    if (!recipe_ribbon_ok(row.ribbon)) return "recipe '" + s.name + "' has a line the reader would refuse";
     return {};
 }
 
@@ -38,6 +40,16 @@ std::string refusal(const RecipeSrc& s, const RecipeRow& row) {
 uint32_t recipe_index(std::span<const RecipeSrc> recipes, const std::string& name) {
     const auto at = std::ranges::find(recipes, name, &RecipeSrc::name);
     return at == recipes.end() ? NO_RECIPE : static_cast<uint32_t>(std::distance(recipes.begin(), at));
+}
+
+std::string recipe_misfit(std::span<const RecipeSrc> recipes, const std::string& name, RecipeUse use) {
+    const uint32_t at = recipe_index(recipes, name);
+    const std::string head = "names recipe '" + name + "', which ";
+    if (at == NO_RECIPE) return head + "no .shape file declares";
+    const bool drawn = recipes[at].ribbon.width > 0;
+    if (drawn && use == RecipeUse::Fill) return head + "has a width and draws only ribbons and strokes";
+    if (!drawn && use == RecipeUse::Ribbon) return head + "has no width and fills only shapes";
+    return {};
 }
 
 bool bake_recipes(std::span<const RecipeSrc> recipes, std::vector<uint8_t>& out, std::string& error) {

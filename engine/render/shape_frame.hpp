@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "draw_list.hpp"
+#include "ribbon_types.hpp"
 
 namespace render {
 
@@ -23,6 +24,7 @@ public:
     WGPUBindGroup blank() const { return blank_group_; }
     WGPUBindGroup texture_group(const QuadRenderer& textures, uint32_t texture) const;
     uint32_t untextured(const DrawList& draws, DrawKind kind, const QuadRenderer& textures) const;
+    uint32_t unshaded(const DrawList& draws, DrawKind kind, const QuadRenderer& materials, RibbonBuild build) const;
     void shutdown();
 
 private:

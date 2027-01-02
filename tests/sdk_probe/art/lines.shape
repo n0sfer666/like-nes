@@ -1,0 +1,16 @@
+recipe|track|solid|ffffff
+material|way
+width|8
+join|round
+
+recipe|rim|gradient|0,0|ff0000|1,0|0000ff
+material|swap
+width|4
+
+scale|1|4
+ribbon|hook|track
+path|M-12 -8H12V8
+
+shape|plate|nonzero
+stroke|rim
+path|M-8 -8H8V8H-8Z

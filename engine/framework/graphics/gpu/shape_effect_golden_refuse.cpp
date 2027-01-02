@@ -68,7 +68,8 @@ int check_fallback(GpuContext& gpu, const mesh_golden::Baked& baked) {
     if (!expect(open(s, gpu, baked, set), "the stage of the fallback is ready")) return 1;
     const render::ShapeMaterial gone = use(set, "gone");
     const mat::Cache* cache = s.quads.material_cache(gone.material);
-    bool ok = expect(cache != nullptr && cache->fallbacks() == 3, "a missing effect falls back for quads, meshes and fields");
+    bool ok = expect(cache != nullptr && cache->fallbacks() == 4,
+                     "a missing effect falls back for quads, meshes, fields and ribbons");
     ok = expect(push(s, baked.table.index_of("box"), gone) && both(picture(gpu, s, SIDE, SIDE), 0xff00ff),
                 "and is seen on shapes") && ok;
     ok = expect(push(s, baked.table.index_of("box"), use(set, "keep")) && both(picture(gpu, s, SIDE, SIDE), 0xffffff),

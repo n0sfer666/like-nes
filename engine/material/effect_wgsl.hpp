@@ -52,11 +52,12 @@ struct Sprite {
     tint: vec4<f32>,
     p0: vec4<f32>,
     p1: vec4<f32>,
+    path: vec2<f32>,
 };
 
 fn quad_sprite(in: QuadOut) -> Sprite {
     let texel = quad_pixel_texel(in.pos.xy, in.axes, in.middle, in.texel);
-    return Sprite(quad_cell_texel(in.cell, texel), in.cell, in.tint, in.p0, in.p1);
+    return Sprite(quad_cell_texel(in.cell, texel), in.cell, in.tint, in.p0, in.p1, vec2<f32>(0.0));
 }
 
 fn sprite_at(s: Sprite, offset: vec2<f32>) -> vec4<f32> {

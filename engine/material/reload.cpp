@@ -73,7 +73,7 @@ bool Cache::reload(const char* wgsl, const std::string& file, ShaderDiag& diag) 
         staged.push_back(Staged{key, p});
     }
     ShapeSet shapes;
-    if (ok && !shapes.build(device_, target_, shape_requests(*table_), wgsl, file)) {
+    if (ok && !shapes.build(device_, target_, shape_requests(*table_), wgsl, file, {&ribbons_, 1})) {
         diag = shapes.diags().front();
         ok = false;
     }

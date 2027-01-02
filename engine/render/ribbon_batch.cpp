@@ -4,22 +4,11 @@
 
 #include "quad_batch.hpp"
 #include "ribbon_bounds.hpp"
+#include "ribbon_layout.hpp"
 #include "ribbon_pipeline.hpp"
 #include "shape_gpu.hpp"
-#include "wgpu_error.hpp"
 
 namespace render {
-namespace {
-
-WGPUBindGroupLayout accepted_layout(WGPUDevice device, RibbonBuild build) {
-    mat::detail::error_scope_begin(device);
-    WGPUBindGroupLayout layout = make_ribbon_layout(device, build);
-    if (mat::detail::error_scope_end(device).empty()) return layout;
-    if (layout) wgpuBindGroupLayoutRelease(layout);
-    return nullptr;
-}
-
-} // namespace
 
 RibbonRenderer::~RibbonRenderer() { shutdown(); }
 
@@ -52,10 +41,10 @@ bool RibbonRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& 
 
 bool RibbonRenderer::make_group_layout(WGPUDevice device, RibbonBuild build) {
     build_ = build;
-    layout_ = accepted_layout(device, build_);
+    layout_ = accepted_ribbon_layout(device, build_);
     if (layout_ || build_ == RibbonBuild::Cpu) return layout_ != nullptr;
     build_ = RibbonBuild::Cpu;
-    layout_ = accepted_layout(device, build_);
+    layout_ = accepted_ribbon_layout(device, build_);
     return layout_ != nullptr;
 }
 
@@ -94,12 +83,13 @@ bool RibbonRenderer::keep_visible(const RibbonList& ribbons, uint32_t taken, flo
 
 bool RibbonRenderer::upload(const RibbonList& ribbons, const DrawList& draws, const QuadRenderer& textures,
                             uint32_t screen_w, uint32_t screen_h) {
-    slots_ = uploaded_ = culled_ = untextured_ = 0;
+    slots_ = uploaded_ = culled_ = untextured_ = unshaded_ = 0;
     if (pipeline_ == nullptr || !draws.built() || screen_w == 0 || screen_h == 0) return false;
     uint32_t taken = 0;
     if (!in_draw_order(draws, DrawKind::Ribbons, ribbons.shapes(), std::span(ordered_), taken)) return false;
     if (!keep_visible(ribbons, taken, static_cast<float>(screen_w), static_cast<float>(screen_h))) return false;
     untextured_ = frame_.untextured(draws, DrawKind::Ribbons, textures);
+    unshaded_ = frame_.unshaded(draws, DrawKind::Ribbons, textures, build_);
     if (uploaded_ == 0) return true;
     const std::size_t placed = starts_[slots_];
     frame_.resize(screen_w, screen_h);
@@ -115,10 +105,12 @@ bool RibbonRenderer::upload(const RibbonList& ribbons, const DrawList& draws, co
 
 uint32_t RibbonRenderer::draw(WGPURenderPassEncoder pass, const QuadRenderer& textures, const QuadRun& run) const {
     if (run.count == 0 || run.first > slots_ || run.count > slots_ - run.first) return 0;
-    if (run.material != NO_MATERIAL) return 0;
     const uint32_t first = starts_[run.first], count = starts_[run.first + run.count] - first;
     if (count == 0) return 0;
-    wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+    if (run.material == NO_MATERIAL)
+        wgpuRenderPassEncoderSetPipeline(pass, pipeline_);
+    else if (!textures.bind_shapes(pass, DrawKind::Ribbons, run.material, build_))
+        return 0;
     wgpuRenderPassEncoderSetBindGroup(pass, 0, frame_.texture_group(textures, run.texture), 0, nullptr);
     wgpuRenderPassEncoderSetBindGroup(pass, 1, group_, 0, nullptr);
     if (built_on_cpu()) wgpuRenderPassEncoderSetVertexBuffer(pass, 0, points_, 0, WGPU_WHOLE_SIZE);
@@ -144,7 +136,7 @@ void RibbonRenderer::shutdown() {
     arms_.clear();
     segments_.clear();
     build_ = RibbonBuild::Auto;
-    slots_ = uploaded_ = culled_ = untextured_ = pipelines_ = 0;
+    slots_ = uploaded_ = culled_ = untextured_ = unshaded_ = pipelines_ = 0;
 }
 
 } // namespace render

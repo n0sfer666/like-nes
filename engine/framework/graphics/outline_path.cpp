@@ -95,11 +95,17 @@ struct Pen {
 
     void add(const Curve& c, uint32_t line) {
         if (!drawing) {
-            open = Contour{{}, now, line};
+            open = Contour{{}, now, line, true};
             drawing = true;
         }
         open.curves.push_back(c);
         now = c.p[c.order];
+    }
+
+    void finish(bool closed, std::vector<Contour>& out) {
+        open.closed = closed;
+        out.push_back(std::move(open));
+        drawing = false;
     }
 };
 
@@ -121,7 +127,8 @@ std::string unknown(char c) {
 
 } // namespace
 
-bool read_path(std::string_view d, uint32_t line, std::size_t column, std::vector<Contour>& out, std::string& error) {
+bool read_path(std::string_view d, uint32_t line, std::size_t column, Ends ends, std::vector<Contour>& out,
+               std::string& error) {
     Reader r{d, line, column, error};
     Pen pen;
     bool placed = false;
@@ -133,15 +140,17 @@ bool read_path(std::string_view d, uint32_t line, std::size_t column, std::vecto
         if (command == 'Z') {
             if (!pen.drawing) return r.fail(from, "Z closes nothing");
             pen.now = pen.open.start;
-            out.push_back(std::move(pen.open));
-            pen.drawing = false;
+            pen.finish(true, out);
             r.skip();
             continue;
         }
         const uint32_t wanted = numbers_of(command);
         if (wanted == 0) return r.fail(from, unknown(command));
         if (command != 'M' && !placed) return r.fail(from, "the path must start with M");
-        if (command == 'M' && pen.drawing) return r.fail(from, "the contour before this M is not closed with Z");
+        if (command == 'M' && pen.drawing) {
+            if (ends == Ends::Closed) return r.fail(from, "the contour before this M is not closed with Z");
+            pen.finish(false, out);
+        }
         r.skip();
         do {
             int64_t v[6] = {};
@@ -157,7 +166,8 @@ bool read_path(std::string_view d, uint32_t line, std::size_t column, std::vecto
             }
         } while (r.number_next());
     }
-    if (pen.drawing) return r.fail(d.size(), "the last contour is not closed with Z");
+    if (pen.drawing && ends == Ends::Closed) return r.fail(d.size(), "the last contour is not closed with Z");
+    if (pen.drawing) pen.finish(false, out);
     if (out.empty()) return r.fail(0, "the path draws no contour");
     return true;
 }

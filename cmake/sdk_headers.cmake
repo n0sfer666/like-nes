@@ -34,7 +34,7 @@ set(LIKE_NES_SDK_HEADERS
   render/pass_format.hpp render/mesh_middles.hpp
   render/mesh_types.hpp render/shape_effects.hpp render/shape_effect_types.hpp render/shape_frame.hpp
   render/shape_material.hpp
-  render/ribbon_batch.hpp render/ribbon_curves.hpp render/ribbon_list.hpp render/ribbon_segments.hpp render/ribbon_types.hpp
+  render/ribbon_batch.hpp render/ribbon_curves.hpp render/ribbon_list.hpp render/ribbon_path.hpp render/ribbon_segments.hpp render/ribbon_types.hpp
   framework/core/fixmath.hpp framework/core/fixtrig.hpp framework/core/schedule.hpp framework/core/frame_stats.hpp
   framework/core/stage.hpp framework/core/text_fields.hpp framework/core/utf8_decode.hpp
   framework/core/credits_format.hpp framework/core/credits_read.hpp framework/core/credits_bake.hpp
@@ -81,7 +81,8 @@ set(LIKE_NES_SDK_HEADERS
   framework/graphics/clip_read.hpp framework/graphics/clip_bake.hpp
   framework/graphics/shape_format.hpp framework/graphics/shape_read.hpp framework/graphics/shape_bake.hpp
   framework/graphics/recipe_format.hpp framework/graphics/recipe_read.hpp framework/graphics/recipe_bake.hpp
-  framework/graphics/gpu/recipe_book.hpp
+  framework/graphics/ribbon_format.hpp framework/graphics/ribbon_read.hpp framework/graphics/ribbon_bake.hpp
+  framework/graphics/gpu/recipe_book.hpp framework/graphics/gpu/ribbon_lines.hpp
   framework/graphics/trim_format.hpp framework/graphics/trim_read.hpp
   framework/graphics/gpu/trim_meshes.hpp
   framework/graphics/clip_debug.hpp framework/graphics/gpu/cel_quads.hpp

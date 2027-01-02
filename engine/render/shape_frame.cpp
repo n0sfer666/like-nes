@@ -45,6 +45,17 @@ uint32_t ShapeFrame::untextured(const DrawList& draws, DrawKind kind, const Quad
     return count;
 }
 
+uint32_t ShapeFrame::unshaded(const DrawList& draws, DrawKind kind, const QuadRenderer& materials,
+                              RibbonBuild build) const {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < draws.count(); ++i) {
+        const DrawItem& item = draws.drawn(i);
+        if (item.kind != kind || item.range.material == NO_MATERIAL) continue;
+        if (!materials.draws_shapes(kind, item.range.material, build)) count += item.range.count;
+    }
+    return count;
+}
+
 void ShapeFrame::shutdown() {
     if (blank_group_) wgpuBindGroupRelease(blank_group_);
     if (blank_view_) wgpuTextureViewRelease(blank_view_);

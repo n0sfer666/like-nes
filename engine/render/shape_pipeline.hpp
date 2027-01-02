@@ -24,6 +24,7 @@ struct ShapeProgram {
     WGPUBindGroupLayout texture = nullptr;
     WGPUBindGroupLayout own = nullptr;
     std::span<const WGPUVertexBufferLayout> buffers;
+    bool effect_buffer = true;
 };
 
 std::string shape_source(WGPUTextureFormat target);

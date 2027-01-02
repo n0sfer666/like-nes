@@ -3,6 +3,7 @@
 #include <span>
 
 #include "draw_list.hpp"
+#include "ribbon_path.hpp"
 #include "ribbon_types.hpp"
 #include "shape_material.hpp"
 
@@ -13,8 +14,9 @@ public:
     RibbonList(std::span<RibbonPoint> points, std::span<RibbonShape> shapes) : points_(points), shapes_(shapes) {}
 
     void clear() { count_ = placed_ = rejected_ = dropped_ = coincident_ = 0; }
-    bool push(DrawList& draws, int16_t layer, std::span<const Point> path, const ShapePlace& place,
+    bool push(DrawList& draws, int16_t layer, const RibbonPath& path, const ShapePlace& place,
               const RibbonStyle& style, const ShapeMaterial& material = {});
+    void refuse() { ++rejected_; }
 
     std::span<const RibbonShape> shapes() const { return shapes_.first(count_); }
     std::span<const RibbonPoint> points() const { return points_.first(placed_); }

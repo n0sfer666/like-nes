@@ -11,6 +11,7 @@ struct Sprite {
     tint: vec4<f32>,
     p0: vec4<f32>,
     p1: vec4<f32>,
+    path: vec2<f32>,
 };
 struct ShapeEffectIn {
     @location(9) box: vec4<f32>,
@@ -27,8 +28,8 @@ fn shape_sprite(paint: ShapePaint, box: vec4<f32>, local: vec2<f32>, p0: vec4<f3
     shape_drawn = paint;
     shape_box = box;
     let inside = clamp(local, box.xy, box.xy + box.zw);
-    if (!shape_textured()) { return Sprite(inside, box, vec4<f32>(1.0), p0, p1); }
-    return Sprite(shape_texel(paint, inside), paint.texels, quad_tint(paint.rgba.x), p0, p1);
+    if (!shape_textured()) { return Sprite(inside, box, vec4<f32>(1.0), p0, p1, vec2<f32>(0.0)); }
+    return Sprite(shape_texel(paint, inside), paint.texels, quad_tint(paint.rgba.x), p0, p1, vec2<f32>(0.0));
 }
 
 fn sprite_at(s: Sprite, offset: vec2<f32>) -> vec4<f32> {
@@ -118,6 +119,42 @@ fn field_sprite(in: FieldEffectOut) -> Sprite {
 fn field_result(c: vec4<f32>, in: FieldEffectOut) -> vec4<f32> {
     let cover = field_cover(in.local, in.style, in.range);
     return shape_result(cover.line + shape_bounded(c) * cover.fill, in.range.z, in.pos.xy);
+}
+)";
+
+inline constexpr const char* RIBBON_EFFECT_WGSL = R"(
+fn ribbon_bend(rounded: bool, q: vec2<f32>, dir: vec2<f32>, after: vec2<f32>) -> f32 {
+    let side = ribbon_side(dir);
+    let away = select(max(abs(dot(q, side)), abs(dot(q, ribbon_side(after)))), length(q), rounded);
+    return select(away, -away, dot(side, after) > 0.0);
+}
+
+fn ribbon_way(in: RibbonOut, p: vec2<f32>) -> vec2<f32> {
+    let dir = in.dir_a.zw;
+    let q = p - in.at_a.zw;
+    let s = dot(q, dir);
+    let tail = in.own.y >= 0.0;
+    let along = in.own.w + clamp(s, max(in.own.x, 0.0), select(in.own.z, in.own.y, tail));
+    if (tail || s <= in.own.z + RIBBON_SEAM) { return vec2<f32>(along, dot(q, ribbon_side(dir))); }
+    let rounded = ribbon_join_kind(ribbon_shapes[in.id.x].paint.x) == 2u;
+    return vec2<f32>(along, ribbon_bend(rounded, q - dir * in.own.z, dir, in.dir_b.xy));
+}
+
+fn ribbon_sprite(in: RibbonOut) -> Sprite {
+    let id = in.id.x;
+    let scale = ribbon_shapes[id].size.x;
+    let p = ribbon_point(in);
+    let way = ribbon_way(in, p);
+    let tint = ribbon_tint(id, way.x);
+    var s = shape_sprite(ribbon_fill(id), ribbon_shapes[id].box, p / scale, ribbon_shapes[id].p0, ribbon_shapes[id].p1);
+    s.tint = vec4<f32>(to_srgb(to_linear(s.tint.rgb) * tint.rgb / max(tint.a, 1e-6)), s.tint.a * tint.a);
+    s.path = way / scale;
+    return s;
+}
+
+fn ribbon_result(c: vec4<f32>, in: RibbonOut) -> vec4<f32> {
+    let cover = ribbon_spot(in, ribbon_point(in)).cover;
+    return shape_result(shape_bounded(c) * cover, ribbon_grain(in.id.x), in.pos.xy);
 }
 )";
 

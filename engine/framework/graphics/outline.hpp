@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "ribbon_bake.hpp"
 #include "shape_bake.hpp"
 
 namespace framework::graphics::outline {
@@ -37,6 +38,7 @@ struct Contour {
     std::vector<Curve> curves;
     Pt start;
     uint32_t line = 0;
+    bool closed = true;
 };
 
 struct Fault {
@@ -47,8 +49,10 @@ struct Fault {
 };
 
 enum class Rule : uint32_t { EvenOdd, NonZero };
+enum class Ends : uint32_t { Closed, Any };
 
 struct Outline {
+    std::string noun = "shape";
     std::string name;
     Rule rule = Rule::EvenOdd;
     uint32_t line = 0;
@@ -89,10 +93,12 @@ using Ring = std::vector<Node>;
 inline constexpr std::size_t MAX_EDGES = 8192;
 inline constexpr std::size_t MAX_CURVE_POINTS = 16384;
 
-bool read_path(std::string_view d, uint32_t line, std::size_t column, std::vector<Contour>& out, std::string& error);
+bool read_path(std::string_view d, uint32_t line, std::size_t column, Ends ends, std::vector<Contour>& out,
+               std::string& error);
 bool make_grid(const Outline& shape, const Scale& scale, Grid& out, Fault& fault);
 bool flatten(const Contour& contour, const Grid& grid, Loop& out, Fault& fault);
-bool simplify(Loop& loop, int64_t tolerance);
+bool simplify(Loop& loop, int64_t tolerance, bool closed = true);
+float coordinate(const Grid& grid, int64_t origin, int64_t steps);
 bool resolve(std::vector<Edge>& edges, Fault& fault);
 void keep_border(std::vector<Edge>& edges, Rule rule);
 std::vector<Loop> trace(const std::vector<Edge>& border);
@@ -101,6 +107,8 @@ bool clip_ears(const Ring& ring, std::vector<uint32_t>& out);
 void shorten_diagonals(const Ring& ring, std::span<uint32_t> order);
 bool fill(const std::vector<Ring>& rings, std::vector<uint32_t>& out, Pt& stuck);
 bool build_mesh(const std::vector<Loop>& loops, const Grid& grid, ShapeSrc& out, Fault& fault);
-bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault& fault);
+bool bake_outline(const Outline& shape, const Scale& scale, ShapeSrc& out, Fault& fault, RibbonSrc* stroke = nullptr);
+bool bake_line(const Outline& ribbon, const Scale& scale, RibbonSrc& out, Fault& fault);
+bool trace_stroke(const std::vector<Loop>& border, const Grid& grid, RibbonSrc& out, Fault& fault);
 
 } // namespace framework::graphics::outline

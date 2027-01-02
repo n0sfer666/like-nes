@@ -16,7 +16,7 @@ from sdk_consumer_lib import EXE, ROOT, SYSTEM, attempt, capture, check_inventor
 EXAMPLE = ROOT / "docs/examples/sdk"
 CHECKS = ("plain sprite", "scanlines", "melt", "half of the sprite is left", "library dissolve")
 SHAPES = ("circle", "merged drops", "badge", "wave", "line above the wave", "ribbon along a curve",
-          "closed ribbon")
+          "closed ribbon", "dashes along a ribbon", "stroke of a shape")
 BUILD_TIMEOUT = 300
 
 
@@ -107,17 +107,20 @@ def check_broken_effect(source, out):
 def check_shapes(source, out):
     materials = source / "materials"
     shader = (materials / "game.wgsl").read_bytes()
-    (materials / "game.wgsl").write_bytes(shader + b"\nfn mesh_place() {}\n")
-    build(out)
-    marked = edit(materials / "game.mat", b"| fs_scanlines | alpha", b"| fs_scanlines | alpha | shapes")
-    output = build(out, accepted=1)
-    if not re.search(r"game\.wgsl:.*error:.*mesh_place", output):
-        raise RuntimeError(f"the refusal does not name mesh_place\n{output}")
+    marked = (materials / "game.mat").read_bytes()
+    for name in ("mesh_place", "ribbon_way"):
+        (materials / "game.mat").write_bytes(marked)
+        (materials / "game.wgsl").write_bytes(shader + f"\nfn {name}() {{}}\n".encode())
+        build(out)
+        edit(materials / "game.mat", b"| fs_scanlines | alpha", b"| fs_scanlines | alpha | shapes")
+        output = build(out, accepted=1)
+        if not re.search(rf"game\.wgsl:.*error:.*{name}", output):
+            raise RuntimeError(f"the refusal does not name {name}\n{output}")
     (materials / "game.wgsl").write_bytes(shader)
     output = build(out)
     counted = {int(n) for n in re.findall(r"validated 2 material\(s\) in (\d+) pipeline\(s\)", output)}
-    if counted != {8}:
-        raise RuntimeError(f"two targets of two effects, one marked, make 8 pipelines, not {counted}\n{output}")
+    if counted != {12}:
+        raise RuntimeError(f"two targets of two effects, one marked, make 12 pipelines, not {counted}\n{output}")
     (materials / "game.mat").write_bytes(marked)
     print("an effect that breaks shapes alone is refused once marked: ok", flush=True)
 
