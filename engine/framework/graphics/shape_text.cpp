@@ -136,6 +136,9 @@ struct Parser {
         if (in_recipe && !width_wanted_by.empty() && !taken.contains("width"))
             return fail(width_wanted_line, width_wanted_by + " of recipe '" + out.recipes.back().name +
                                                "' needs a width: width|<units>");
+        if (in_recipe && !dots_seen(out.recipes.back().ribbon))
+            return fail(out.recipes.back().line, "a dash of recipe '" + out.recipes.back().name +
+                                                     "' has no length and no cap, set cap round or square");
         if (out.drawn.empty() || !out.drawn.back().outline.contours.empty()) return true;
         const outline::Outline& last = out.drawn.back().outline;
         return fail(last.line, last.noun + " '" + last.name + "' has no path");
@@ -151,7 +154,7 @@ struct Parser {
         if (f[0] == "recipe") return recipe(f);
         if (f[0] == "material" || f[0] == "edge" || ribbon_option(f[0])) return option(f);
         return fail(line, "unknown record '" + f[0] + "'; the known ones are scale, shape, ribbon, path, stroke, recipe, "
-                          "material, edge, width, join, cap, profile");
+                          "material, edge, width, join, cap, profile, pattern");
     }
 };
 

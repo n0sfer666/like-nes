@@ -13,7 +13,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0xeaa117e9f20815fe;
+constexpr uint64_t GOLDEN = 0xd697253c20791273;
 
 int failures = 0;
 int cases = 0;

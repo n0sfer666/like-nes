@@ -6,6 +6,7 @@ join|round
 recipe|rim|gradient|0,0|ff0000|1,0|0000ff
 material|swap
 width|4
+pattern|dash|4|4|2
 
 scale|1|4
 ribbon|hook|track

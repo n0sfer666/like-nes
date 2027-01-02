@@ -14,6 +14,7 @@
 #include "pipeline.hpp"
 #include "quad_gpu.hpp"
 #include "ribbon_cover_wgsl.hpp"
+#include "ribbon_dash_wgsl.hpp"
 #include "ribbon_layout.hpp"
 #include "ribbon_segment_wgsl.hpp"
 #include "ribbon_wgsl.hpp"
@@ -28,7 +29,7 @@ std::string prologue(WGPUTextureFormat target) {
            render::SHAPE_EFFECT_WGSL + render::MESH_EFFECT_WGSL + render::FIELD_EFFECT_WGSL +
            render::RIBBON_SHAPE_WGSL + render::RIBBON_OUT_WGSL + render::RIBBON_SEGMENT_WGSL +
            render::RIBBON_PLACE_WGSL + render::RIBBON_VERTEX_WGSL + render::RIBBON_COVER_WGSL +
-           render::RIBBON_SPOT_WGSL + render::RIBBON_EFFECT_WGSL;
+           render::RIBBON_WAY_WGSL + render::RIBBON_DASH_WGSL + render::RIBBON_SPOT_WGSL + render::RIBBON_EFFECT_WGSL;
 }
 
 std::string mesh_entry(const std::string& entry) { return "mesh_entry_" + entry; }

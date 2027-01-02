@@ -15,12 +15,6 @@ constexpr double SHIFT = 1.0 / 128;
 constexpr int JUMP = 16;
 constexpr double NOWHERE = std::numeric_limits<double>::infinity();
 
-struct Hit {
-    double distance = NOWHERE;
-    double along = 0;
-    std::size_t link = 0;
-};
-
 double distance_to(const Part& part, Spot p) {
     double worst = part.radius > 0 ? length(minus(p, part.origin)) - part.radius : -NOWHERE;
     for (const Edge& e : part.edges) {
@@ -31,13 +25,19 @@ double distance_to(const Part& part, Spot p) {
     return worst;
 }
 
+double away_from(const Part& part, Spot p) {
+    const Spot arm = minus(p, part.origin);
+    if (part.onward == 0 && part.radius > 0) return length(arm);
+    return std::max(std::abs(cross(part.dir, arm)), std::abs(cross(part.next, arm)));
+}
+
 Hit nearest(const Outline& o, std::size_t link, Spot p) {
-    Hit best{NOWHERE, 0, link};
+    Hit best{NOWHERE, 0, 0, 0, link};
     for (const Part& part : o.links[link].parts) {
         const double d = distance_to(part, p);
         if (d >= best.distance) continue;
-        const double walked = part.along_from + dot(minus(p, part.origin), part.dir);
-        best = {d, std::clamp(walked, part.along_from, part.along_to), link};
+        const double walked = part.along_from + part.onward * dot(minus(p, part.origin), part.dir);
+        best = {d, std::clamp(walked, part.along_from, part.along_to), walked, away_from(part, p), link};
     }
     return best;
 }
@@ -67,6 +67,7 @@ std::vector<Hit> layers(const Outline& o, Spot p, bool each) {
 Color shade(const Ribbon& r, const Outline& o, const Hit& hit, Spot p, Rule rule) {
     const bool soft = r.style.soft && rule != Rule::HardEdge;
     double cover = soft ? std::clamp(0.5 - hit.distance, 0.0, 1.0) : (hit.distance < 0 ? 1.0 : 0.0);
+    cover = dashed(r, o, hit, cover, rule);
     if (rule != Rule::NoThinFade) cover *= std::min(raw_half(r, o, hit.along, rule) * 2, 1.0);
     const auto paint = rule == Rule::EncodedGradient ? field_golden::Rule::EncodedGradient : field_golden::Rule::Right;
     Color c = field_golden::painted(r.style.fill, times(p, 1 / double{r.place.scale}), paint);

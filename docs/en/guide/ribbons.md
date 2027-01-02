@@ -75,6 +75,7 @@ down, `dir` turns the ribbon and `scale` enlarges it together with its width.
 | `from`, `to` | the visible part of the path, from 0 to 1 by length |
 | `profile` | width and color along the ribbon, see below |
 | `along` | what the profile is stretched over: `Visible` part (the default) or the `Whole` path |
+| `dash` | dashes: the length, the gap and the shift, see below |
 | `closed` | joins the last point to the first |
 | `soft` | smooth edges, on by default |
 
@@ -92,14 +93,28 @@ Move `to` from 0 to 1 and the ribbon draws itself. With `RibbonProfile::Visible`
 the visible part, so a pointed tail stays pointed. With `RibbonProfile::Whole` every place on the path
 keeps its width and color.
 
+### Dashes
+
+`dash = {8, 4}` breaks the ribbon into dashes of 8 with gaps of 4, in units of the ribbon. A third number shifts
+the pattern: change it every frame and the dashes run along the path. A growing shift moves them towards the start.
+
+- Every dash ends as the ribbon does, by `cap`. `Square` and `Round` make a dash longer by half a width on each
+  side, so leave a gap wider than the ribbon.
+- A dash of zero length with a `Round` cap is a dot, with `Square` it is a square. With `Butt` there is nothing
+  to draw.
+- The pattern starts at the start of the whole path, even if `from` hides it.
+- On a closed ribbon the dash and the gap are stretched or shrunk a little, so that a whole number of them fits
+  and there is no torn dash at the joint.
+- Dashes that come closer than a pixel become one even tone.
+
 ### When a ribbon is not drawn
 
-- `push` returns `false` and `rejected()` grows: a wrong value, such as a negative width, more than four
-  stops or `from` greater than `to`.
+- `push` returns `false` and `rejected()` grows: a wrong value, such as a negative width or dash, more than
+  four stops or `from` greater than `to`.
 - `push` returns `false` and `dropped()` grows: no room in the arrays. If the draw list is full,
   `draws.dropped()` counts the ribbon instead.
-- `push` returns `true`, but there is nothing to draw: the width is zero, `from` equals `to`, or all the
-  points coincide. This is not an error.
+- `push` returns `true`, but there is nothing to draw: the width is zero, `from` equals `to`, all the
+  points coincide, or the dashes have no length and no cap. This is not an error.
 
 Neighboring points closer than 1/256 of a pixel become one; `coincident()` counts the removed ones.
 
@@ -184,6 +199,7 @@ lines are optional:
 | `width\|8` | the full width, in units of the ribbon |
 | `join\|miter\|4`, `join\|bevel`, `join\|round` | corners; the number is the longest sharp corner |
 | `cap\|butt`, `cap\|square`, `cap\|round` | ends |
+| `pattern\|dash\|8\|4`, `pattern\|dash\|8\|4\|2` | dashes: the length, the gap and the shift |
 | `profile\|visible\|0,0.25\|1,1,ff0000` | the profile: `visible` or `whole`, then up to four stops `place,width` or `place,width,color` |
 
 Put `scale|<min>|<max>` above the first ribbon or shape. The other lines of a recipe are described in
@@ -249,7 +265,8 @@ A material marked with `shapes` paints ribbons too, see [Materials](materials.md
 with `material`, as `rope` does above, or pass `render::ShapeMaterial` as the last argument of `push`.
 
 On a ribbon the effect also knows its place along the line. `s.path.x` is the distance from the start of the
-path, `s.path.y` is the distance from the middle line, both in units of the ribbon. Dashes take one line:
+path, `s.path.y` is the distance from the middle line, both in units of the ribbon. Plain dashes need no effect,
+the field `dash` draws them. This one shows how to use the place:
 
 <!-- snippet: docs/examples/sdk/shapes/lines.wgsl#dash -->
 ```wgsl

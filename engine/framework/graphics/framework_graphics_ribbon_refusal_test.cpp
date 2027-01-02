@@ -53,6 +53,23 @@ void options() {
     }
     option("width|1\nprofile|whole|0.5,1|0.4,1\n", "3: stop '0.4,1' lies before the one it follows");
     option("width|1\nprofile|whole|0,0|1,0\n", "3: every stop of the profile has no width");
+    const std::string units = " is not a number from ";
+    option("width|1\npattern\n", "3: pattern '' is not known, use dash");
+    option("width|1\npattern|dots|1\n", "3: pattern 'dots' is not known, use dash");
+    for (const char* few : {"pattern|dash|4", "pattern|dash|4|4|0|0"})
+        option(std::string("width|1\n") + few + "\n",
+               "3: pattern dash takes a dash, a gap and maybe a shift: pattern|dash|<units>|<units>|<units>");
+    for (const char* bad : {"-1", "32768", "long", ""})
+        option(std::string("width|1\npattern|dash|") + bad + "|4\n", std::string("3: dash '") + bad + "'" + units + "0 to 32767");
+    for (const char* bad : {"0", "-1", "32768", ""})
+        option(std::string("width|1\npattern|dash|4|") + bad + "\n",
+               std::string("3: gap '") + bad + "' is not a positive number up to 32767");
+    option("width|1\npattern|dash|4|4|far\n", "3: shift 'far'" + units + "-32767 to 32767");
+    option("width|1\npattern|dash|4|4\npattern|dash|4|4\n", "4: pattern of recipe 'r' is already set");
+    option("pattern|dash|4|4\n", "2: pattern of recipe 'r' needs a width: width|<units>");
+    const std::string dots = "1: a dash of recipe 'r' has no length and no cap, set cap round or square";
+    option("width|1\npattern|dash|0|4\n", dots);
+    option("width|1\npattern|dash|0|4\ncap|butt\nrecipe|s|solid|ffffff\n", dots);
     option("cap|round\njoin|round\n", "2: cap of recipe 'r' needs a width: width|<units>");
     option("join|round\nrecipe|s|solid|ffffff\nwidth|1\n", "2: join of recipe 'r' needs a width: width|<units>");
     refused("width|1\n", "1: width belongs to a recipe, declare one above it");

@@ -99,7 +99,8 @@ fn ribbon_spot(in: RibbonOut, p: vec2<f32>) -> RibbonSpot {
     let behind = select(next.x < own.x, next.x <= own.x, (in.id.y & 2u) != 0u);
     if (before || behind) { return RibbonSpot(own.y, 0.0); }
     let soft = shape_soft(ribbon_shapes[id].paint.x);
-    return RibbonSpot(own.y, shape_coverage(own.x, soft) * ribbon_edge(id, own.y).fade * ribbon_shapes[id].fade);
+    let cover = ribbon_dashed(in, p, shape_coverage(own.x, soft));
+    return RibbonSpot(own.y, cover * ribbon_edge(id, own.y).fade * ribbon_shapes[id].fade);
 }
 
 fn ribbon_fill(id: u32) -> ShapePaint {

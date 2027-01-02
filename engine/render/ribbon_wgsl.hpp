@@ -20,6 +20,7 @@ struct RibbonShape {
     box: vec4<f32>,
     p0: vec4<f32>,
     p1: vec4<f32>,
+    dash: vec4<f32>,
 };
 @group(1) @binding(2) var<storage, read> ribbon_shapes: array<RibbonShape>;
 

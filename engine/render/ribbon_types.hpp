@@ -19,6 +19,10 @@ struct RibbonStop {
     uint32_t rgba = 0xffffffffu;
 };
 
+struct RibbonDash {
+    float length = 0, gap = 0, shift = 0;
+};
+
 struct RibbonStyle {
     ShapePaint fill{};
     float width = 1;
@@ -28,6 +32,7 @@ struct RibbonStyle {
     float from = 0, to = 1;
     std::span<const RibbonStop> profile{};
     RibbonProfile along = RibbonProfile::Visible;
+    RibbonDash dash{};
     bool closed = false;
     bool soft = true;
 };
@@ -52,8 +57,9 @@ struct RibbonShape {
     float reach = 0, fade = 1, pad = 0;
     float box[4] = {};
     float params[8] = {};
+    float dash[4] = {};
 };
-static_assert(sizeof(RibbonShape) == 208);
+static_assert(sizeof(RibbonShape) == 224);
 
 inline constexpr uint32_t RIBBON_CLOSED = 8;
 inline constexpr uint32_t RIBBON_GRAIN = 16;

@@ -76,9 +76,9 @@ CASES = {
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
     "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 58951 bytes, hash = 0x042fad84d2a668d1")),),
-    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 448 bytes, hash = 0xeaa117e9f20815fe")),),
+    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 484 bytes, hash = 0xd697253c20791273")),),
     "framework_graphics_ribbon_import_test": (
-        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0x76226a4781dcd5f0")),
+        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0x135e2d373105fcde")),
     ),
     "framework_graphics_trim_section_test": (Case(want=("PASS", "trims section: 265 bytes, hash = 0x69412c9b98b307d4")),),
     "framework_graphics_path_test": (Case(want=(

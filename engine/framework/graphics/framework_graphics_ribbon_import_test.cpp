@@ -15,7 +15,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0x76226a4781dcd5f0;
+constexpr uint64_t GOLDEN = 0x135e2d373105fcde;
 
 int failures = 0;
 int cases = 0;
@@ -32,9 +32,9 @@ const char* const BOOK = "scale|0.5|4\n"
                          "path|M0 0C40 0 40 80 80 80\n"
                          "path|M10 10H30 M0 100H20V120Z\n"
                          "recipe|cord|gradient|0,0|806040|1,0|c0a080\n"
-                         "cap|round\nprofile|whole|0,0.25|0.5,1.5,ffcc0080 | 1 , 0\nwidth|8\njoin|round\n"
+                         "cap|round\nprofile|whole|0,0.25|0.5,1.5,ffcc0080 | 1 , 0\nwidth|8\njoin|round\npattern|dash|6|4\n"
                          "recipe|ink|solid|000000\nwidth|2.5\n"
-                         "recipe|cut|solid|ffffff\njoin|miter|2\nwidth|1\nprofile|visible|0,1\ncap|square\n"
+                         "recipe|cut|solid|ffffff\njoin|miter|2\nwidth|1\nprofile|visible|0,1\npattern|dash|0| 2.5 |-4\ncap|square\n"
                          "recipe|flat|solid|ffffff\njoin|bevel\nwidth|32767\n"
                          "recipe|paint|solid|112233\n"
                          "shape|cross|nonzero\nstroke|ink\n"
@@ -133,6 +133,9 @@ void looks(const Baked& b) {
           "only a width gives a miter of four and butt caps");
     check(cut.miter == 2 && cut.width == 1 && cut.cap == static_cast<uint32_t>(RecipeCap::Square) && cut.stop_count == 1,
           "a width below the other records keeps them");
+    check(cord.dash.length == 6 && cord.dash.gap == 4 && cord.dash.shift == 0 && cut.dash.length == 0 &&
+              cut.dash.gap == 2.5f && cut.dash.shift == -4 && ink.dash.gap == 0,
+          "dashes, dots with a cap below them, and a whole line");
     check(flat.join == static_cast<uint32_t>(RecipeJoin::Bevel) && flat.width == 32767, "a bevel and the widest line");
     check(t.row(4)->ribbon.width == 0 && t.row(4)->ribbon.miter == 0, "a recipe after a line stays a fill");
 }

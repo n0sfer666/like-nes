@@ -6,6 +6,7 @@
 #include <limits>
 
 #include "ribbon_bounds.hpp"
+#include "ribbon_dash.hpp"
 #include "shape_check.hpp"
 
 namespace render {
@@ -34,7 +35,7 @@ bool profile_valid(std::span<const RibbonStop> stops) {
 bool style_valid(const RibbonStyle& s) {
     return std::isfinite(s.width) && s.width >= 0 && std::isfinite(s.miter) && s.miter >= 1 && s.from >= 0 &&
            s.from <= s.to && s.to <= 1 && s.fill.kind != PaintKind::None && paint_valid(s.fill) &&
-           profile_valid(s.profile);
+           profile_valid(s.profile) && dash_valid(s.dash);
 }
 
 float widest(std::span<const RibbonStop> stops) {
@@ -138,6 +139,7 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
     r.count = laid.count;
     r.reach = r.half * widest(style.profile);
     r.fade = style.cap == RibbonCap::Butt && !endless ? std::min(shown, 1.0f) : 1;
+    fill_ribbon_dash(r, style);
     return r;
 }
 
@@ -154,7 +156,7 @@ bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, co
         ++rejected_;
         return false;
     }
-    if (reach == 0 || style.from == style.to) return true;
+    if (reach == 0 || style.from == style.to || dash_invisible(style)) return true;
     if (lengthless(path, place.scale)) {
         coincident_ += path.empty() ? 0 : static_cast<uint32_t>(path.size() - 1);
         return true;

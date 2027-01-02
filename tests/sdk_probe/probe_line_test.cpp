@@ -101,6 +101,7 @@ void compare(const GpuContext& gpu, render::RibbonBuild build) {
           "and measures the way through the corner");
     check(is(later, 30, 10, 0, 0, 255) && is(later, 34, 24, 255, 0, 0), "a parameter changes in the call");
     check(is(px, 39, 48, 77, 0, 246) && is(px, 56, 48, 246, 0, 77), "the effect paints the stroke across its box");
+    check(is(px, 39, 44, 0, 0, 0) && is(px, 56, 51, 0, 0, 0), "between the dashes of the stroke there is nothing");
     check(is(px, 48, 48, 0, 0, 0) && is(px, 20, 24, 0, 0, 0), "nothing inside the stroke and beside the ribbon");
 }
 

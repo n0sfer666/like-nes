@@ -123,23 +123,6 @@ fn field_result(c: vec4<f32>, in: FieldEffectOut) -> vec4<f32> {
 )";
 
 inline constexpr const char* RIBBON_EFFECT_WGSL = R"(
-fn ribbon_bend(rounded: bool, q: vec2<f32>, dir: vec2<f32>, after: vec2<f32>) -> f32 {
-    let side = ribbon_side(dir);
-    let away = select(max(abs(dot(q, side)), abs(dot(q, ribbon_side(after)))), length(q), rounded);
-    return select(away, -away, dot(side, after) > 0.0);
-}
-
-fn ribbon_way(in: RibbonOut, p: vec2<f32>) -> vec2<f32> {
-    let dir = in.dir_a.zw;
-    let q = p - in.at_a.zw;
-    let s = dot(q, dir);
-    let tail = in.own.y >= 0.0;
-    let along = in.own.w + clamp(s, max(in.own.x, 0.0), select(in.own.z, in.own.y, tail));
-    if (tail || s <= in.own.z + RIBBON_SEAM) { return vec2<f32>(along, dot(q, ribbon_side(dir))); }
-    let rounded = ribbon_join_kind(ribbon_shapes[in.id.x].paint.x) == 2u;
-    return vec2<f32>(along, ribbon_bend(rounded, q - dir * in.own.z, dir, in.dir_b.xy));
-}
-
 fn ribbon_sprite(in: RibbonOut) -> Sprite {
     let id = in.id.x;
     let scale = ribbon_shapes[id].size.x;

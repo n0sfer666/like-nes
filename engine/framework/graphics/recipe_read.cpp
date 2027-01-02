@@ -28,6 +28,13 @@ bool within(float v, float low, float high) { return v >= low && v <= high; }
 
 bool stop_empty(const RecipeStop& s) { return s.at == 0 && s.width == 0 && s.rgba == 0; }
 
+bool dash_ok(const RecipeRibbon& r) {
+    if (r.dash.gap == 0) return r.dash.length == 0 && r.dash.shift == 0;
+    return within(r.dash.length, 0, RECIPE_LIMIT) && within(r.dash.gap, 0, RECIPE_LIMIT) &&
+           within(r.dash.shift, -RECIPE_LIMIT, RECIPE_LIMIT) &&
+           (r.dash.length > 0 || r.cap != static_cast<uint32_t>(RecipeCap::Butt));
+}
+
 } // namespace
 
 bool recipe_paint_ok(const RecipeRow& r) {
@@ -45,10 +52,11 @@ bool recipe_paint_ok(const RecipeRow& r) {
 bool recipe_ribbon_ok(const RecipeRibbon& r) {
     const std::span<const RecipeStop> stops(r.stops);
     if (r.stop_count > stops.size() || !std::ranges::all_of(stops.subspan(r.stop_count), stop_empty)) return false;
-    if (r.width == 0) return r.join == 0 && r.miter == 0 && r.cap == 0 && r.along == 0 && r.stop_count == 0;
+    if (r.width == 0) return r.join == 0 && r.miter == 0 && r.cap == 0 && r.along == 0 && r.stop_count == 0 &&
+                             r.dash.gap == 0 && dash_ok(r);
     if (!within(r.width, 0, RECIPE_LIMIT) || !within(r.miter, 1, RECIPE_LIMIT)) return false;
     if (r.join > static_cast<uint32_t>(RecipeJoin::Round) || r.cap > static_cast<uint32_t>(RecipeCap::Round) ||
-        r.along > static_cast<uint32_t>(RecipeAlong::Whole))
+        r.along > static_cast<uint32_t>(RecipeAlong::Whole) || !dash_ok(r))
         return false;
     float last = 0;
     bool visible = r.stop_count == 0;

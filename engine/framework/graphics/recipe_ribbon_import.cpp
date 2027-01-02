@@ -74,17 +74,36 @@ bool profile(const std::vector<std::string>& f, RecipeRibbon& out, std::string& 
     return visible || refuse(why, "every stop of the profile has no width");
 }
 
+bool pattern(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
+    if (f.size() < 2 || f[1] != "dash")
+        return refuse(why, "pattern '" + (f.size() < 2 ? "" : f[1]) + "' is not known, use dash");
+    if (f.size() != 4 && f.size() != 5)
+        return refuse(why, "pattern dash takes a dash, a gap and maybe a shift: pattern|dash|<units>|<units>|<units>");
+    if (!number(f[2], out.dash.length) || out.dash.length < 0)
+        return refuse(why, "dash '" + f[2] + "' is not a number from 0 to 32767");
+    if (!number(f[3], out.dash.gap) || out.dash.gap <= 0)
+        return refuse(why, "gap '" + f[3] + "' is not a positive number up to 32767");
+    if (f.size() == 4 || number(f[4], out.dash.shift)) return true;
+    return refuse(why, "shift '" + f[4] + "' is not a number from -32767 to 32767");
+}
+
 } // namespace
 
 bool ribbon_option(const std::string& record) {
-    return record == "width" || record == "join" || record == "cap" || record == "profile";
+    return record == "width" || record == "join" || record == "cap" || record == "profile" ||
+           record == "pattern";
 }
 
 bool read_ribbon_option(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
     if (f[0] == "width") return width(f, out, why);
     if (f[0] == "join") return join(f, out, why);
     if (f[0] == "cap") return cap(f, out, why);
+    if (f[0] == "pattern") return pattern(f, out, why);
     return profile(f, out, why);
+}
+
+bool dots_seen(const RecipeRibbon& ribbon) {
+    return ribbon.dash.gap == 0 || ribbon.dash.length > 0 || ribbon.cap != static_cast<uint32_t>(RecipeCap::Butt);
 }
 
 } // namespace framework::graphics

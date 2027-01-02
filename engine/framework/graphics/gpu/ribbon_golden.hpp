@@ -12,7 +12,7 @@ using field_golden::Spot;
 
 inline constexpr uint32_t CELL = 64;
 inline constexpr uint32_t COLUMNS = 8;
-inline constexpr uint32_t ROWS = 4;
+inline constexpr uint32_t ROWS = 5;
 inline constexpr uint32_t W = CELL * COLUMNS;
 inline constexpr uint32_t H = CELL * ROWS;
 
@@ -26,7 +26,8 @@ struct Ribbon {
 
 enum class Rule {
     Right, NoTrim, NoMiterLimit, NoCaps, EachPiece, OtherAnchor, NoThinFade, EncodedGradient, MirroredTurn, HardEdge,
-    UnscaledWidth, OpenLoop, NoTint, NoShortFade
+    UnscaledWidth, OpenLoop, NoTint, NoShortFade, NoDash, NoDashCaps, DashFromVisible, DashBackwards, UnscaledDash,
+    UnfittedDash, DashPastEnd, NoDashFade
 };
 
 struct Edge {
@@ -41,6 +42,19 @@ struct Part {
     double radius = 0;
     Spot dir;
     double along_from = 0, along_to = 0;
+    double onward = 0;
+    Spot next;
+};
+
+struct Dash {
+    double from = 0, to = 0;
+};
+
+struct Hit {
+    double distance = 0;
+    double along = 0;
+    double walked = 0, away = 0;
+    std::size_t link = 0;
 };
 
 struct Link {
@@ -53,6 +67,9 @@ struct Outline {
     double from = 0, to = 0;
     double profile_from = 0, profile_to = 0;
     double fade = 1;
+    std::vector<Dash> dashes;
+    double dash_level = 1;
+    bool dash_tone = false;
 };
 
 struct Reference {
@@ -64,6 +81,8 @@ std::vector<Ribbon> sheet();
 double raw_half(const Ribbon& ribbon, const Outline& outline, double along, Rule rule);
 field_golden::Color tint(const Ribbon& ribbon, const Outline& outline, double along);
 std::vector<double> profile_cuts(const Ribbon& ribbon, const Outline& outline, Rule rule);
+void lay_dashes(const Ribbon& ribbon, double total, bool endless, Rule rule, Outline& outline);
+double dashed(const Ribbon& ribbon, const Outline& outline, const Hit& hit, double cover, Rule rule);
 Outline outline(const Ribbon& ribbon, Rule rule);
 Reference reference(const std::vector<Ribbon>& ribbons, Rule rule, bool srgb);
 void watch_allocations();

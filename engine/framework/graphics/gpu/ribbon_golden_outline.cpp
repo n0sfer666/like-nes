@@ -79,7 +79,7 @@ void add_strips(const Ribbon& r, const Track& t, const Outline& o, std::size_t l
     for (std::size_t i = 0; i + 1 < cuts.size(); ++i) {
         const double a = cuts[i], b = cuts[i + 1], in = (b - a) * 1e-6;
         const double ha = std::max(raw_half(r, o, a + in, rule), 0.5), hb = std::max(raw_half(r, o, b - in, rule), 0.5);
-        Part strip{ends, on(a, 0), 0, dir, a, b};
+        Part strip{ends, on(a, 0), 0, dir, a, b, 1, dir};
         strip.edges.push_back(through(on(a, ha), on(b, hb), side, true));
         strip.edges.push_back(through(on(a, -ha), on(b, -hb), times(side, -1), true));
         if (i > 0 || !open_from) strip.edges.push_back({on(a, 0), times(dir, -1), false});
@@ -88,8 +88,8 @@ void add_strips(const Ribbon& r, const Track& t, const Outline& o, std::size_t l
     }
 }
 
-void add_cap(render::RibbonCap cap, Spot at, Spot out, double along, double half, Link& link) {
-    Part part{{{at, times(out, -1), false}}, at, 0, out, along, along};
+void add_cap(render::RibbonCap cap, Spot at, Spot out, double along, double onward, double half, Link& link) {
+    Part part{{{at, times(out, -1), false}}, at, 0, out, along, along, onward, out};
     if (cap == render::RibbonCap::Round) {
         part.radius = half;
     } else {
@@ -105,7 +105,7 @@ void add_join(const render::RibbonStyle& style, Spot at, Spot dir, Spot next, do
               Link& link) {
     const double turn = angle(dir, next);
     if (std::abs(turn) < 1e-9) return;
-    Part part{{{at, times(dir, -1), false}, {at, next, false}}, at, 0, dir, along, along};
+    Part part{{{at, times(dir, -1), false}, {at, next, false}}, at, 0, dir, along, along, 0, next};
     if (style.join == render::RibbonJoin::Round) {
         part.radius = half;
         link.parts.push_back(std::move(part));
@@ -138,6 +138,7 @@ Outline outline(const Ribbon& r, Rule rule) {
     o.profile_to = whole ? total : o.to;
     const bool butt = r.style.cap == render::RibbonCap::Butt || rule == Rule::NoCaps;
     if (butt && !endless && rule != Rule::NoShortFade) o.fade = std::min(o.to - o.from, 1.0);
+    lay_dashes(r, total, endless, rule, o);
     o.links.resize(t.legs());
     const auto half = [&](double along) { return std::max(raw_half(r, o, along, rule), 0.5); };
     for (std::size_t leg = 0; leg < t.legs(); ++leg) {
@@ -152,8 +153,8 @@ Outline outline(const Ribbon& r, Rule rule) {
         if (tail && butt) ends.push_back({stop, dir});
         if (rule != Rule::NoTrim && folded(t, leg)) ends.push_back(fold(t, leg));
         add_strips(r, t, o, leg, first, last, ends, head && butt, tail && butt, rule, o.links[leg]);
-        if (head && !butt) add_cap(r.style.cap, start, back, first, half(first), o.links[leg]);
-        if (tail && !butt) add_cap(r.style.cap, stop, dir, last, half(last), o.links[leg]);
+        if (head && !butt) add_cap(r.style.cap, start, back, first, -1, half(first), o.links[leg]);
+        if (tail && !butt) add_cap(r.style.cap, stop, dir, last, 1, half(last), o.links[leg]);
         if (tail || (!t.closed && leg + 1 == t.legs())) continue;
         o.links[leg].joined = true;
         add_join(r.style, t.at[leg + 1], dir, t.dir[(leg + 1) % t.legs()], to, half(to), rule, o.links[leg]);

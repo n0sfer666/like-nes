@@ -116,7 +116,12 @@ void target(GpuContext& gpu, const std::vector<Ribbon>& ribbons, bool srgb, rend
                   {Rule::EncodedGradient, "gradient in sRGB"}, {Rule::MirroredTurn, "opposite turn"},
                   {Rule::HardEdge, "hard edge"}, {Rule::UnscaledWidth, "width ignores scale"},
                   {Rule::OpenLoop, "a ring left open"}, {Rule::NoTint, "profile without its colour"},
-                  {Rule::NoShortFade, "a short stub keeps opacity"}};
+                  {Rule::NoShortFade, "a short stub keeps opacity"},
+                  {Rule::NoDash, "no dashes"}, {Rule::NoDashCaps, "dashes without caps"},
+                  {Rule::DashFromVisible, "dashes counted from the visible part"},
+                  {Rule::DashBackwards, "the opposite shift"}, {Rule::UnscaledDash, "dashes ignore scale"},
+                  {Rule::UnfittedDash, "a torn dash on a ring"}, {Rule::DashPastEnd, "a dash from behind the end"},
+                  {Rule::NoDashFade, "a short dash keeps opacity"}};
     for (const auto& b : broken) {
         const uint32_t n = compare(px, reference(ribbons, b.rule, srgb), right.certain).pixels;
         std::printf("ribbon-golden: %s: control: %s %u\n", name, b.name, n);

@@ -114,6 +114,18 @@ void recipes(const std::vector<uint8_t>& good) {
     recipe("stops out of order open", [](RecipeRibbon& r) { r.stops[0].at = 0.75f; });
     recipe("a stop past the end opens", [](RecipeRibbon& r) { r.stops[1].at = 1.5f; });
     recipe("a stop of negative width opens", [](RecipeRibbon& r) { r.stops[1].width = -1; });
+    recipe("a dash without a gap opens", [](RecipeRibbon& r) { r.dash = {4, 0, 0}; });
+    recipe("a shift without a gap opens", [](RecipeRibbon& r) { r.dash = {0, 0, 4}; });
+    recipe("a negative dash opens", [](RecipeRibbon& r) { r.dash = {-1, 4, 0}; });
+    recipe("a negative gap opens", [](RecipeRibbon& r) { r.dash = {4, -1, 0}; });
+    recipe("a dash past the limit opens", [](RecipeRibbon& r) { r.dash = {40000, 4, 0}; });
+    recipe("a gap past the limit opens", [](RecipeRibbon& r) { r.dash = {4, 40000, 0}; });
+    recipe("a shift past the limit opens", [](RecipeRibbon& r) { r.dash = {4, 4, -40000}; });
+    recipe("a dash that is not a number opens", [](RecipeRibbon& r) { r.dash = {NOT_A_NUMBER, 4, 0}; });
+    recipe("a gap that is not a number opens", [](RecipeRibbon& r) { r.dash = {4, NOT_A_NUMBER, 0}; });
+    recipe("a shift that is not a number opens", [](RecipeRibbon& r) { r.dash = {4, 4, NOT_A_NUMBER}; });
+    recipe("a dot without a cap opens", [](RecipeRibbon& r) { r.dash = {0, 4, 0}, r.cap = 0; });
+    recipe("a dash without a width opens", [](RecipeRibbon& r) { r = {}, r.dash = {4, 4, 0}; });
     recipe("stops without any width open", [](RecipeRibbon& r) { r.stops[0].width = 0; });
 }
 

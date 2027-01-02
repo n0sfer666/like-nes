@@ -148,6 +148,27 @@ void add_paints(Sheet& s) {
     s.add("hard edge", WAVE, hard, {0.45});
 }
 
+RibbonStyle dashed(RibbonStyle s, const render::RibbonDash& dash) {
+    s.dash = dash;
+    return s;
+}
+
+void add_dashes(Sheet& s) {
+    const Path straight = {{-20, 0}, {20, 0}};
+    s.add("dashes round the corners", WAVE, dashed(line(8, 0xffc04080), {7, 5.37f, 6.75f}));
+    s.add("round dashes, tapered and scaled", WAVE,
+          dashed(line(5, 0x60ff90a0, RibbonJoin::Round, RibbonCap::Round), {5, 6, -2}), {0.2, 1.1f}, {{0, 1.4f}, {1, 0.5f}});
+    s.add("dots from end to end", straight, dashed(line(6, 0xffffffff, RibbonJoin::Miter, RibbonCap::Round), {0, 10}), {0.5});
+    RibbonStyle hard = dashed(line(5, 0x40c0ffff, RibbonJoin::Bevel, RibbonCap::Square), {0, 9, 4});
+    hard.soft = false;
+    s.add("hard square dots", CORNER, hard, {0.3});
+    s.add("dashes that fit a ring", arc(18, 0.4, 2 * PI, 24), dashed(ring(line(9, 0xff80ffa0)), {8, 7, 5}));
+    s.add("crowded dots of a visible part", straight,
+          dashed(part(line(14, 0xffe06090, RibbonJoin::Round, RibbonCap::Round), 0.2f, 0.7f), {0, 5}), {-0.2});
+    s.add("dashes shorter than a pixel", straight, dashed(line(14, 0xffffffff), {0.4f, 2.6f}), {0.15});
+    s.add("dashes closer than a pixel", straight, dashed(line(14, 0xffffffff), {0.3f, 0.2f}), {-0.4});
+}
+
 } // namespace
 
 std::vector<Ribbon> sheet() {
@@ -159,6 +180,7 @@ std::vector<Ribbon> sheet() {
     add_paints(s);
     s.add("ring with a profile", arc(18, 0, 2 * PI, 24), ring(line(12, 0xffffffff)), {0.6},
           {{0, 0.4f}, {0.5f, 1, 0x40a0ffff}, {1, 0.4f}});
+    add_dashes(s);
     s.add("widest at the screen edge", {{0, -20}, {0, 60}}, line(44, 0xe0b0ffc0), {0, 1, {38.3, 6.2}});
     return s.ribbons;
 }
