@@ -29,6 +29,8 @@ Frame shoot_plain(const Canvas& canvas, const Scene& scene) {
         depth.depthLoadOp = WGPULoadOp_Clear;
         depth.depthStoreOp = WGPUStoreOp_Discard;
         depth.depthClearValue = 1;
+        depth.stencilLoadOp = WGPULoadOp_Clear;
+        depth.stencilStoreOp = WGPUStoreOp_Discard;
         WGPURenderPassDescriptor desc = {};
         desc.colorAttachmentCount = 1;
         desc.colorAttachments = &color;
@@ -98,8 +100,9 @@ int main(int argc, char** argv) {
     int fails = check_empty(gpu, baked, UNORM, "unorm") + check_empty(gpu, baked, SRGB, "srgb");
     fails += check_empty(gpu, baked, {UNORM, DEPTH}, "unorm with depth");
     fails += check_empty(gpu, baked, {SRGB, DEPTH}, "srgb with depth");
+    fails += check_empty(gpu, baked, {UNORM, WGPUTextureFormat_Depth24PlusStencil8}, "unorm with stencil");
     fails += check_layers(gpu, baked) + check_context(gpu, baked) + check_skips(gpu, baked) +
-             check_warm(gpu, baked);
+             check_warm(gpu, baked) + check_stencil(gpu);
     gpu.shutdown();
     fails += check_timer(baked);
     if (fails != 0) return 1;

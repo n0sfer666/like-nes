@@ -63,6 +63,8 @@ struct RibbonOut {
     @location(8) @interpolate(flat) inner: vec3<f32>,
     @location(9) @interpolate(flat) id: vec2<u32>,
 };
+
+fn ribbon_phase(vi: u32) -> u32 { return (vi / 6u) << 2u; }
 )";
 
 inline constexpr const char* RIBBON_PLACE_WGSL = R"(
@@ -159,9 +161,9 @@ struct RibbonPoint { at: vec2<f32>, along: f32, ribbon: u32 };
         ribbon_inner(vec4<f32>(turn[0], turn[1], turn[2], turn[3]), vec3<f32>(long[1], long[2], long[3])),
         ribbon_inner(vec4<f32>(turn[1], turn[2], turn[3], turn[4]), vec3<f32>(long[2], long[3], long[4])),
         ribbon_inner(vec4<f32>(turn[2], turn[3], turn[4], turn[5]), vec3<f32>(long[3], long[4], long[5])));
-    out.id = vec2<u32>(id, select(0u, 1u, own == 0) | select(0u, 2u, own == count - 1));
+    out.id = vec2<u32>(id, select(0u, 1u, own == 0) | select(0u, 2u, own == count - 1) | ribbon_phase(vi));
     if (ends[3].z < 0.0) { return out; }
-    let corner = at[3] + ribbon_corner(id, quad_corner(vi), dir[3], dir[4], ends[3]);
+    let corner = at[3] + ribbon_corner(id, quad_corner(vi % 6u), dir[3], dir[4], ends[3]);
     out.screen = round((place.xy + place.zw * corner.x + ribbon_side(place.zw) * corner.y) * 16.0) / 16.0;
     out.pos = shape_position(vec4<f32>(out.screen, 1.0, 0.0), 1.0, vec2<f32>(0.0, 0.0));
     return out;

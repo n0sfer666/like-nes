@@ -19,7 +19,7 @@ fn fs_box(s: Sprite) -> vec4f { return vec4f((s.texel - s.cell.xy) / s.cell.zw, 
 fn fs_beside(s: Sprite) -> vec4f { return sprite_at(s, s.p0.xy); }
 )";
 
-bool Stage::init(const GpuContext& gpu, render::RibbonBuild build, WGPUTextureFormat format) {
+bool Stage::init(const GpuContext& gpu, render::RibbonBuild build, const render::PassFormat& format) {
     const char* const text = "material | keep | fs_keep | alpha | shapes\n\n"
                              "material | dye | fs_dye | alpha | shapes\nparam | tint | color | raw | 1, 0, 0, 1\n\n"
                              "material | glow | fs_dye | additive | shapes\nparam | tint | color | raw | 1, 0, 0, 1\n\n"
@@ -64,7 +64,8 @@ uint32_t Stage::draw(WGPURenderPassEncoder pass) const {
     return render::draw_runs(pass, {quads, fields, meshes, std::span(runs).first(built), &renderer});
 }
 
-std::vector<uint8_t> picture(GpuContext& gpu, const Stage& stage, Size size, WGPUTextureFormat format) {
+std::vector<uint8_t> picture(GpuContext& gpu, const Stage& stage, Size size,
+                             const render::PassFormat& format) {
     return golden_target::render(
         gpu, [&](WGPURenderPassEncoder pass) { stage.draw(pass); }, size.w, size.h, field_golden::CLEAR, format);
 }

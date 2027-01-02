@@ -143,6 +143,13 @@ fn ribbon_result(c: vec4<f32>, in: RibbonOut) -> vec4<f32> {
     let cover = ribbon_spot(in, ribbon_point(in)).cover;
     return shape_result(shape_bounded(c) * cover, ribbon_grain(in.id.x), in.pos.xy);
 }
+
+fn ribbon_once_result(c: vec4<f32>, in: RibbonOut) -> vec4<f32> {
+    let spot = ribbon_spot(in, ribbon_point(in));
+    let paint = shape_bounded(c) * spot.cover;
+    if (ribbon_waits(in, spot, paint.a)) { discard; }
+    return shape_result(paint, ribbon_grain(in.id.x), in.pos.xy);
+}
 )";
 
 } // namespace render

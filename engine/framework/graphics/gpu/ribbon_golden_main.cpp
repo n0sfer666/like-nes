@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
             fails += check_load(gpu, build);
             fails += check_cull(gpu, build);
             fails += check_depth(gpu, build);
+            fails += check_once(gpu, build);
             fails += check_baked(gpu, build);
         }
     }

@@ -26,9 +26,22 @@ WGPUBlendState blend_over() {
     return {over, over};
 }
 
+namespace {
+
+StencilUse stencil_of(ShapeLayer layer) {
+    switch (layer) {
+        case ShapeLayer::Once: return StencilUse::Once;
+        case ShapeLayer::Erase: return StencilUse::Erase;
+        default: return StencilUse::Leave;
+    }
+}
+
+} // namespace
+
 WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& target, const ShapeProgram& program) {
     const ShapeStages& stages = program.stages;
-    const bool effect = stages.aux != nullptr, middle = stages.layer == ShapeLayer::Middle;
+    const bool effect = stages.aux != nullptr, middle = stages.layer == ShapeLayer::Middle,
+               erase = stages.layer == ShapeLayer::Erase;
     const WGPUBindGroupLayout groups[3] = {program.texture, program.own, stages.aux};
     WGPUPipelineLayoutDescriptor pld = {};
     pld.bindGroupLayoutCount = effect ? 3 : 2;
@@ -37,8 +50,8 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& targ
 
     WGPUColorTargetState color = {};
     color.format = target.color;
-    color.blend = middle ? nullptr : &stages.blend;
-    color.writeMask = WGPUColorWriteMask_All;
+    color.blend = middle || erase ? nullptr : &stages.blend;
+    color.writeMask = erase ? WGPUColorWriteMask_None : WGPUColorWriteMask_All;
     WGPUFragmentState fragment = {};
     fragment.module = stages.module;
     fragment.entryPoint = stages.fragment;
@@ -56,7 +69,8 @@ WGPURenderPipeline make_shape_pipeline(WGPUDevice device, const PassFormat& targ
     last.attributeCount = std::size(extra);
     last.attributes = extra;
 
-    const WGPUDepthStencilState depth = depth_state(target, middle ? DepthUse::Write : DepthUse::Test);
+    const WGPUDepthStencilState depth =
+        depth_state(target, middle ? DepthUse::Write : DepthUse::Test, stencil_of(stages.layer));
     WGPURenderPipelineDescriptor rp = {};
     rp.layout = layout;
     rp.vertex.module = stages.module;

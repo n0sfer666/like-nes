@@ -53,9 +53,9 @@ public:
     bool add_materials(const MaterialSource& source, MaterialSet& out);
     bool add_materials(const asset::BundleView& own, MaterialSet& out,
                        const asset::BundleView* library = nullptr);
-    bool draws_shapes(DrawKind kind, uint32_t material, RibbonBuild build = RibbonBuild::Auto) const;
+    bool draws_shapes(DrawKind kind, uint32_t material, const RibbonWay& way = {}) const;
     bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
-                     RibbonBuild build = RibbonBuild::Auto) const;
+                     const RibbonWay& way = {}) const;
     mat::Cache* material_cache(uint32_t material);
     const mat::Cache* material_cache(uint32_t material) const;
     bool upload(std::span<const Quad> quads, uint32_t screen_w, uint32_t screen_h,

@@ -78,7 +78,9 @@ fn ribbon_distance(id: u32, g: RibbonPiece, p: vec2<f32>) -> vec2<f32> {
 )";
 
 inline constexpr const char* RIBBON_SPOT_WGSL = R"(
-struct RibbonSpot { along: f32, cover: f32 };
+const RIBBON_WHOLE: f32 = 0.996;
+
+struct RibbonSpot { along: f32, cover: f32, part: f32 };
 
 fn ribbon_point(in: RibbonOut) -> vec2<f32> {
     let place = ribbon_shapes[in.id.x].place;
@@ -90,17 +92,18 @@ fn ribbon_spot(in: RibbonOut, p: vec2<f32>) -> RibbonSpot {
     let id = in.id.x;
     let own = ribbon_distance(id, RibbonPiece(in.at_a.zw, in.dir_a.zw, in.dir_b.xy, in.own.xy, in.own.w, in.own.z,
         in.inner.y), p);
-    if (own.x >= 0.5) { return RibbonSpot(own.y, 0.0); }
+    if (own.x >= 0.5) { return RibbonSpot(own.y, 0.0, 0.0); }
     let prev = ribbon_distance(id, RibbonPiece(in.at_a.xy, in.dir_a.xy, in.dir_a.zw, in.prev.xy, in.prev.w, in.prev.z,
         in.inner.x), p);
     let next = ribbon_distance(id, RibbonPiece(in.at_b.xy, in.dir_b.xy, in.at_b.zw, in.next.xy, in.next.w, in.next.z,
         in.inner.z), p);
     let before = select(prev.x <= own.x, prev.x < own.x, (in.id.y & 1u) != 0u);
     let behind = select(next.x < own.x, next.x <= own.x, (in.id.y & 2u) != 0u);
-    if (before || behind) { return RibbonSpot(own.y, 0.0); }
+    if (before || behind) { return RibbonSpot(own.y, 0.0, 0.0); }
     let soft = shape_soft(ribbon_shapes[id].paint.x);
-    let cover = ribbon_dashed(in, p, shape_coverage(own.x, soft));
-    return RibbonSpot(own.y, cover * ribbon_edge(id, own.y).fade * ribbon_shapes[id].fade);
+    let part = ribbon_dashed(in, p, shape_coverage(own.x, soft));
+    let fade = ribbon_dash_level(id) * ribbon_edge(id, own.y).fade * ribbon_shapes[id].fade;
+    return RibbonSpot(own.y, part * fade, part);
 }
 
 fn ribbon_fill(id: u32) -> ShapePaint {
@@ -114,17 +117,35 @@ fn ribbon_grain(id: u32) -> u32 {
     let flags = ribbon_shapes[id].paint.x;
     return select(flags, 2u, (flags & 16u) != 0u);
 }
+
+fn ribbon_waits(in: RibbonOut, spot: RibbonSpot, alpha: f32) -> bool {
+    return min(spot.cover, alpha) <= 0.0 || ((in.id.y >> 2u) == 1u && spot.part < RIBBON_WHOLE);
+}
 )";
 
 inline constexpr const char* RIBBON_FRAGMENT_WGSL = R"(
-@fragment fn ribbon_fragment(in: RibbonOut) -> @location(0) vec4<f32> {
+fn ribbon_paint(in: RibbonOut, p: vec2<f32>, spot: RibbonSpot) -> vec4<f32> {
     let id = in.id.x;
+    return shape_fill(ribbon_fill(id), ribbon_local(in, p)) * ribbon_tint(id, spot.along) * spot.cover;
+}
+
+@fragment fn ribbon_fragment(in: RibbonOut) -> @location(0) vec4<f32> {
     let p = ribbon_point(in);
     let spot = ribbon_spot(in, p);
     if (spot.cover <= 0.0) { return vec4<f32>(0.0); }
-    let paint = shape_fill(ribbon_fill(id), ribbon_local(in, p)) * ribbon_tint(id, spot.along);
-    return shape_result(paint * spot.cover, ribbon_grain(id), in.pos.xy);
+    return shape_result(ribbon_paint(in, p, spot), ribbon_grain(in.id.x), in.pos.xy);
 }
+
+@fragment fn ribbon_once_fragment(in: RibbonOut) -> @location(0) vec4<f32> {
+    let p = ribbon_point(in);
+    let spot = ribbon_spot(in, p);
+    if (ribbon_waits(in, spot, 1.0)) { discard; }
+    let paint = ribbon_paint(in, p, spot);
+    if (ribbon_waits(in, spot, paint.a)) { discard; }
+    return shape_result(paint, ribbon_grain(in.id.x), in.pos.xy);
+}
+
+@fragment fn ribbon_erase_fragment(in: RibbonOut) -> @location(0) vec4<f32> { return vec4<f32>(0.0); }
 )";
 
 } // namespace render

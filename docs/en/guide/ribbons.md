@@ -79,6 +79,7 @@ down, `dir` turns the ribbon and `scale` enlarges it together with its width.
 | `texture` | lays the texture of `fill` along the path, see below |
 | `closed` | joins the last point to the first |
 | `soft` | smooth edges, on by default |
+| `once` | paints every pixel once, even where the ribbon crosses itself; off by default, see below |
 
 A ribbon thinner than a pixel does not break up: it becomes more transparent.
 
@@ -133,6 +134,8 @@ its top is on the left.
   `draws.dropped()` counts the ribbon instead.
 - `push` returns `true`, but there is nothing to draw: the width is zero, `from` equals `to`, all the
   points coincide, or the dashes have no length and no cap. This is not an error.
+- `push` returns `true` and `unstenciled()` of the renderer grows after `upload`: the ribbon has `once`, but the
+  target has no stencil. The next section tells how to add it.
 
 Neighboring points closer than 1/256 of a pixel become one; `coincident()` counts the removed ones.
 
@@ -140,6 +143,19 @@ Neighboring points closer than 1/256 of a pixel become one; `coincident()` count
 
 Corners of a semi-transparent ribbon do not darken. Places where the ribbon crosses itself do. If a path
 turns in a knot tighter than half the width, small gaps are possible there.
+
+To keep the crossings as light as the rest, set `once = true`. The part that comes earlier along the path stays
+on top, and the later part shows only where the earlier one left the pixel empty: between dashes, for example.
+
+This needs a stencil in the target. Follow [Depth](shapes.md#depth), but use the format
+`WGPUTextureFormat_Depth24PlusStencil8` instead of `WGPUTextureFormat_Depth24Plus`. `draw_frame` clears the
+stencil itself. With `draw_runs`, clear it to 0 at the start of the pass.
+
+- Each ribbon is on its own: two ribbons that overlap still darken. So do two contours of one baked line.
+- Where two smooth edges of one ribbon meet, the pixel takes one of them, so single pixels can be lighter.
+- Such a ribbon costs two draw calls, and one more for every group of them in a row. An ordinary ribbon shares
+  its call with its neighbors, so turn `once` on only where you see the difference.
+- Small gaps in tight knots remain.
 
 ## Curves
 
@@ -278,6 +294,7 @@ lines are optional:
 | `cap\|butt`, `cap\|square`, `cap\|round` | ends |
 | `pattern\|dash\|8\|4`, `pattern\|dash\|8\|4\|2` | dashes: the length, the gap and the shift |
 | `pattern\|texture`, `pattern\|texture\|16` | the texture of the recipe along the path; the number is the length of the repeat |
+| `overlap\|once` | paints every pixel of the line once, the field `once` |
 | `profile\|visible\|0,0.25\|1,1,ff0000` | the profile: `visible` or `whole`, then up to four stops `place,width` or `place,width,color` |
 
 Put `scale|<min>|<max>` above the first ribbon or shape. The other lines of a recipe are described in

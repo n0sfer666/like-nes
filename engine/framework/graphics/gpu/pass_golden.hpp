@@ -65,6 +65,7 @@ int check_context(GpuContext& gpu, const mesh_golden::Baked& baked);
 int check_skips(GpuContext& gpu, const mesh_golden::Baked& baked);
 int check_warm(GpuContext& gpu, const mesh_golden::Baked& baked);
 int check_quiet(GpuContext& gpu, const mesh_golden::Baked& baked);
+int check_stencil(GpuContext& gpu);
 int check_timer(const mesh_golden::Baked& baked);
 
 } // namespace pass_golden

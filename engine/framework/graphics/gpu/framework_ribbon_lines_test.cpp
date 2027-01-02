@@ -95,7 +95,7 @@ void test_looks() {
     std::string error;
     if (!bake("recipe|a|solid|11223344\nwidth|8\njoin|miter|3\ncap|square\nprofile|whole|0,0.5|0.25,2,ff000080\n"
               "recipe|b|solid|ffffff\nedge|hard\nwidth|2.5\njoin|bevel\ncap|round\nprofile|visible|0,1\n"
-              "recipe|c|gradient|0,0|000000|1,1|ffffff\nwidth|1.5\njoin|round\npattern|dash|6|4|-1\n", b))
+              "recipe|c|gradient|0,0|000000|1,1|ffffff\nwidth|1.5\njoin|round\npattern|dash|6|4|-1\noverlap|once\n", b))
         return;
     check(book.load(b.recipes, {}, error) && book.count() == 3, "three recipes load: " + error);
     const RibbonLook a = book.ribbon_look(0, {}), h = book.ribbon_look(1, {}), c = book.ribbon_look(2, {-2, -4, 6, 8});
@@ -112,6 +112,7 @@ void test_looks() {
               c.style.fill.axis[0] == -2 && c.style.fill.axis[3] == 8, "a gradient lies over the given box");
     check(c.style.dash.length == 6 && c.style.dash.gap == 4 && c.style.dash.shift == -1 && a.style.dash.gap == 0,
           "the dashes of the third recipe");
+    check(c.style.once && !a.style.once && !h.style.once, "only the third recipe covers itself once");
     check(!a.style.closed && a.style.from == 0 && a.style.to == 1, "a recipe leaves the line and its range to the caller");
     const RibbonLook none = book.ribbon_look(NO_RECIPE, {});
     check(none.style.width == 1 && none.style.fill.rgba == 0xffffffff && none.style.profile.empty(),

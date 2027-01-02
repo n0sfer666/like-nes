@@ -19,11 +19,12 @@ bool accepts(const mat::Table& table, uint32_t row, const mat::TextureRow& wante
     return false;
 }
 
-WGPURenderPipeline pipeline_of(const mat::ShapePipelines& pipes, DrawKind kind, RibbonBuild build) {
+WGPURenderPipeline pipeline_of(const mat::ShapePipelines& pipes, DrawKind kind, const RibbonWay& way) {
+    const mat::RibbonPipelines& ribbons = way.build == RibbonBuild::Cpu ? pipes.segment : pipes.ribbon;
     switch (kind) {
         case DrawKind::Meshes: return pipes.mesh;
         case DrawKind::Fields: return pipes.field;
-        case DrawKind::Ribbons: return build == RibbonBuild::Cpu ? pipes.segment : pipes.ribbon;
+        case DrawKind::Ribbons: return way.once ? ribbons.once : ribbons.over;
         default: return nullptr;
     }
 }
@@ -173,15 +174,15 @@ bool QuadMaterials::bind(WGPURenderPassEncoder pass, const QuadRun& run) const {
     return true;
 }
 
-WGPURenderPipeline QuadMaterials::shape_pipeline(DrawKind kind, uint32_t material, RibbonBuild build) const {
+WGPURenderPipeline QuadMaterials::shape_pipeline(DrawKind kind, uint32_t material, const RibbonWay& way) const {
     const Set* set = set_of(material);
     const mat::ShapePipelines* pipes = set ? set->cache.ready_shapes(material - set->rows->first) : nullptr;
-    return pipes ? pipeline_of(*pipes, kind, build) : nullptr;
+    return pipes ? pipeline_of(*pipes, kind, way) : nullptr;
 }
 
 bool QuadMaterials::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
-                                RibbonBuild build) const {
-    WGPURenderPipeline pipeline = shape_pipeline(kind, material, build);
+                                const RibbonWay& way) const {
+    WGPURenderPipeline pipeline = shape_pipeline(kind, material, way);
     if (pipeline == nullptr) return false;
     const Set* set = set_of(material);
     const uint32_t row = material - set->rows->first;

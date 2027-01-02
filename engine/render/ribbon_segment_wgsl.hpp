@@ -18,7 +18,7 @@ struct RibbonSegment {
 };
 
 @vertex fn ribbon_segment_vertex(@builtin(vertex_index) vi: u32, segment: RibbonSegment) -> RibbonOut {
-    let corner = quad_corner(vi);
+    let corner = quad_corner(vi % 6u);
     let row = select(segment.top, segment.bottom, corner.y > 0.5);
     var out: RibbonOut;
     out.screen = select(row.xy, row.zw, corner.x > 0.5);
@@ -31,7 +31,7 @@ struct RibbonSegment {
     out.own = segment.own;
     out.next = segment.next;
     out.inner = segment.inner;
-    out.id = segment.id;
+    out.id = vec2<u32>(segment.id.x, segment.id.y | ribbon_phase(vi));
     return out;
 }
 )";

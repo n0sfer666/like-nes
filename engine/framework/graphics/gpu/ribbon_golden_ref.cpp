@@ -69,11 +69,20 @@ std::vector<Hit> layers(const Outline& o, Spot p, bool each) {
     return found;
 }
 
-Color shade(const Ribbon& r, const Outline& o, const Hit& hit, Spot p, Rule rule) {
+double cover_of(const Ribbon& r, const Outline& o, const Hit& hit, Rule rule) {
     const bool soft = r.style.soft && rule != Rule::HardEdge;
     double cover = soft ? std::clamp(0.5 - hit.distance, 0.0, 1.0) : (hit.distance < 0 ? 1.0 : 0.0);
     cover = dashed(r, o, hit, cover, rule);
     if (rule != Rule::NoThinFade) cover *= std::min(raw_half(r, o, hit.along, rule) * 2, 1.0);
+    return cover * o.fade;
+}
+
+double level_of(const Ribbon& r, const Outline& o, const Hit& hit) {
+    const double dash = r.style.dash.gap > 0 ? o.dash_level : 1;
+    return dash * std::min(raw_half(r, o, hit.along, Rule::Right) * 2, 1.0) * o.fade;
+}
+
+Color shade(const Ribbon& r, const Outline& o, const Hit& hit, Spot p, Rule rule) {
     const auto paint = rule == Rule::EncodedGradient ? field_golden::Rule::EncodedGradient : field_golden::Rule::Right;
     const bool rolled = r.style.texture.along_path && rule != Rule::FlatTexture;
     Color c = rolled ? textured(r, o, hit, rule)
@@ -82,7 +91,16 @@ Color shade(const Ribbon& r, const Outline& o, const Hit& hit, Spot p, Rule rule
         const Color by = tint(r, o, hit.along);
         c = {{c.c[0] * by.c[0], c.c[1] * by.c[1], c.c[2] * by.c[2]}, c.a * by.a};
     }
-    return field_golden::scaled(c, cover * o.fade);
+    return field_golden::scaled(c, cover_of(r, o, hit, rule));
+}
+
+std::vector<Hit> seen_once(const Ribbon& r, const Outline& o, std::vector<Hit> hits, Spot p, Rule rule) {
+    if (!r.style.once || rule == Rule::LayeredOnce) return hits;
+    std::erase_if(hits, [&](const Hit& hit) { return shade(r, o, hit, p, rule).a <= 0; });
+    if (hits.empty()) return hits;
+    if (rule == Rule::LastOnce) std::ranges::reverse(hits);
+    const auto full = std::ranges::find_if(hits, [&](const Hit& hit) { return cover_of(r, o, hit, rule) >= 0.996 * level_of(r, o, hit); });
+    return {full == hits.end() || rule == Rule::TouchedOnce ? hits.front() : *full};
 }
 
 struct Pixel {
@@ -95,7 +113,7 @@ Pixel pixel(const Ribbon& r, const Outline& o, double x, double y, Rule rule, bo
     const Spot arm{x - double{r.place.at.x}, y - double{r.place.at.y}};
     const Spot dir{double{r.place.dir.x}, double{r.place.dir.y} * (rule == Rule::MirroredTurn ? -1 : 1)};
     const Spot p{dot(arm, dir), dot(arm, normal(dir))};
-    for (const Hit& hit : layers(o, p, rule == Rule::EachPiece))
+    for (const Hit& hit : seen_once(r, o, layers(o, p, rule == Rule::EachPiece), p, rule))
         field_golden::blend(out.c, shade(r, o, hit, p, rule), srgb);
     return out;
 }

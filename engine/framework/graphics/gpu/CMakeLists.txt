@@ -73,7 +73,8 @@ add_executable(framework_ribbon_golden
   ribbon_golden_main.cpp ribbon_golden_scene.cpp ribbon_golden_profile.cpp ribbon_golden_dash.cpp ribbon_golden_outline.cpp
   ribbon_golden_texture.cpp ribbon_golden_texture_scene.cpp
   ribbon_golden_ref.cpp ribbon_golden_load.cpp ribbon_golden_limits.cpp ribbon_golden_cull.cpp ribbon_golden_cull_scene.cpp
-  ribbon_golden_depth.cpp ribbon_golden_baked.cpp ribbon_golden_baked_scene.cpp
+  ribbon_golden_depth.cpp ribbon_golden_once.cpp ribbon_golden_once_scene.cpp
+  ribbon_golden_baked.cpp ribbon_golden_baked_scene.cpp
   field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp golden_device.cpp)
 target_link_libraries(framework_ribbon_golden PRIVATE
   framework_graphics_gpu framework_graphics_import framework_alloc_probe_control webgpu)
@@ -100,6 +101,7 @@ add_executable(framework_ribbon_effect_golden
   ribbon_effect_golden_main.cpp ribbon_effect_golden_stage.cpp ribbon_effect_golden_sheet.cpp
   ribbon_effect_golden_path.cpp ribbon_effect_golden_rolled.cpp ribbon_effect_golden_way.cpp ribbon_effect_golden_refuse.cpp
   ribbon_effect_golden_load.cpp ribbon_effect_golden_limits.cpp ribbon_effect_golden_live.cpp
+  ribbon_effect_golden_once.cpp
   ribbon_golden_scene.cpp ribbon_golden_texture_scene.cpp
   shape_effect_golden_library.cpp mesh_golden_bake.cpp mesh_golden_scene.cpp field_golden_scene.cpp
   field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp golden_device.cpp)
@@ -124,7 +126,7 @@ reproducible_rpath(framework_middle_golden)
 
 add_executable(framework_pass_golden
   pass_golden_main.cpp pass_golden_canvas.cpp pass_golden_order.cpp pass_golden_context.cpp pass_golden_warm.cpp
-  pass_golden_film.cpp pass_golden_timer.cpp pass_golden_quiet.cpp
+  pass_golden_film.cpp pass_golden_timer.cpp pass_golden_quiet.cpp pass_golden_stencil.cpp
   middle_golden_scene.cpp shape_effect_golden_library.cpp mesh_golden_bake.cpp mesh_golden_scene.cpp
   field_golden_scene.cpp field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp)
 target_link_libraries(framework_pass_golden PRIVATE

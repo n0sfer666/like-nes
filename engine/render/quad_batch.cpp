@@ -102,13 +102,13 @@ bool QuadRenderer::add_materials(const asset::BundleView& own, MaterialSet& out,
     return add_materials(MaterialSource{&read.table, read.wgsl, read.textures}, out);
 }
 
-bool QuadRenderer::draws_shapes(DrawKind kind, uint32_t material, RibbonBuild build) const {
-    return materials_ && materials_->shape_pipeline(kind, material, build) != nullptr;
+bool QuadRenderer::draws_shapes(DrawKind kind, uint32_t material, const RibbonWay& way) const {
+    return materials_ && materials_->shape_pipeline(kind, material, way) != nullptr;
 }
 
 bool QuadRenderer::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
-                               RibbonBuild build) const {
-    return materials_ && materials_->bind_shapes(pass, kind, material, build);
+                               const RibbonWay& way) const {
+    return materials_ && materials_->bind_shapes(pass, kind, material, way);
 }
 
 mat::Cache* QuadRenderer::material_cache(uint32_t material) {

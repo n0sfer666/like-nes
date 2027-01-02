@@ -80,6 +80,7 @@ RecipeBook::Line RecipeBook::line_of(const RecipeRibbon& r) {
     line.style.along = static_cast<render::RibbonProfile>(r.along);
     line.style.dash = {r.dash.length, r.dash.gap, r.dash.shift};
     line.style.texture = {r.texture.along_path != 0, r.texture.repeat};
+    line.style.once = r.once != 0;
     line.stop_count = r.stop_count;
     std::ranges::transform(r.stops, line.stops.begin(),
                            [](const RecipeStop& s) { return render::RibbonStop{s.at, s.width, s.rgba}; });

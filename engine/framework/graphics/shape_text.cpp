@@ -154,7 +154,7 @@ struct Parser {
         if (f[0] == "recipe") return recipe(f);
         if (f[0] == "material" || f[0] == "edge" || ribbon_option(f[0])) return option(f);
         return fail(line, "unknown record '" + f[0] + "'; the known ones are scale, shape, ribbon, path, stroke, recipe, "
-                          "material, edge, width, join, cap, profile, pattern");
+                          "material, edge, width, join, cap, profile, pattern, overlap");
     }
 };
 

@@ -37,7 +37,8 @@ struct Stage {
     render::MaterialSet set;
     uint32_t built = 0;
 
-    bool init(const GpuContext& gpu, render::RibbonBuild build, WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);
+    bool init(const GpuContext& gpu, render::RibbonBuild build,
+              const render::PassFormat& format = WGPUTextureFormat_RGBA8Unorm);
     render::ShapeMaterial use(const char* name) const;
     bool push(const Ribbon& ribbon, int16_t layer, const render::ShapeMaterial& material);
     void clear();
@@ -48,13 +49,14 @@ struct Stage {
 bool expect(bool ok, const char* what);
 const char* name_of(render::RibbonBuild build);
 std::vector<uint8_t> picture(GpuContext& gpu, const Stage& stage, Size size,
-                             WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm);
+                             const render::PassFormat& format = WGPUTextureFormat_RGBA8Unorm);
 
 int check_sheet(GpuContext& gpu, render::RibbonBuild build, bool srgb);
 int check_builds(GpuContext& gpu);
 int check_path(GpuContext& gpu, render::RibbonBuild build);
 int check_box(GpuContext& gpu, render::RibbonBuild build);
 int check_rolled(GpuContext& gpu, render::RibbonBuild build);
+int check_once(GpuContext& gpu, render::RibbonBuild build);
 int check_live(GpuContext& gpu, render::RibbonBuild build);
 int check_refusals(GpuContext& gpu, render::RibbonBuild build);
 int check_untold(GpuContext& gpu, render::RibbonBuild build);

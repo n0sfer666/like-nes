@@ -28,9 +28,9 @@ public:
     bool add(const MaterialSource& source, MaterialSet& out);
     bool upload(std::span<const QuadParams> params);
     bool bind(WGPURenderPassEncoder pass, const QuadRun& run) const;
-    WGPURenderPipeline shape_pipeline(DrawKind kind, uint32_t material, RibbonBuild build) const;
+    WGPURenderPipeline shape_pipeline(DrawKind kind, uint32_t material, const RibbonWay& way) const;
     bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
-                     RibbonBuild build = RibbonBuild::Auto) const;
+                     const RibbonWay& way = {}) const;
     mat::Cache* cache(uint32_t material);
     const mat::Cache* cache(uint32_t material) const;
 

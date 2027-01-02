@@ -5,7 +5,7 @@
 namespace framework::graphics {
 
 inline constexpr uint8_t RECIPE_MAGIC[4] = {'L', 'N', 'R', 'C'};
-inline constexpr uint32_t RECIPE_VERSION = 4;
+inline constexpr uint32_t RECIPE_VERSION = 5;
 inline constexpr uint32_t NO_RECIPE = 0xffffffffu;
 inline constexpr uint32_t MAX_RECIPE_STOPS = 4;
 
@@ -41,9 +41,10 @@ struct RecipeRibbon {
     RecipeStop stops[MAX_RECIPE_STOPS];
     RecipeDash dash;
     RecipeTexture texture;
+    uint32_t once;
 };
-static_assert(sizeof(RecipeRibbon) == 92 && offsetof(RecipeRibbon, stops) == 24 && offsetof(RecipeRibbon, dash) == 72 &&
-                  offsetof(RecipeRibbon, texture) == 84,
+static_assert(sizeof(RecipeRibbon) == 96 && offsetof(RecipeRibbon, stops) == 24 && offsetof(RecipeRibbon, dash) == 72 &&
+                  offsetof(RecipeRibbon, texture) == 84 && offsetof(RecipeRibbon, once) == 92,
               "RecipeRibbon layout pinned (zero-parse ABI)");
 
 struct RecipeRow {
@@ -58,7 +59,7 @@ struct RecipeRow {
     float texels[4];
     RecipeRibbon ribbon;
 };
-static_assert(sizeof(RecipeRow) == 152 && offsetof(RecipeRow, axis) == 28 && offsetof(RecipeRow, ribbon) == 60,
+static_assert(sizeof(RecipeRow) == 156 && offsetof(RecipeRow, axis) == 28 && offsetof(RecipeRow, ribbon) == 60,
               "RecipeRow layout pinned (zero-parse ABI)");
 
 } // namespace framework::graphics

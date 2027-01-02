@@ -129,6 +129,8 @@ void recipes(const std::vector<uint8_t>& good) {
     recipe("a dash without a width opens", [](RecipeRibbon& r) { r = {}, r.dash = {4, 4, 0}; });
     recipe("stops without any width open", [](RecipeRibbon& r) { r.stops[0].width = 0; });
     recipe("a solid colour along the path opens", [](RecipeRibbon& r) { r.texture = {1, 0}; });
+    recipe("an unknown overlap opens", [](RecipeRibbon& r) { r.once = 2; });
+    recipe("an overlap without a width opens", [](RecipeRibbon& r) { r = {}, r.once = 1; });
     const auto cloth = [&](const std::string& what, auto change) {
         broken<RecipeRow, RecipeTable>(good, HEADER + sizeof(RecipeRow), what, [&](RecipeRow& r) { change(r.ribbon); });
     };

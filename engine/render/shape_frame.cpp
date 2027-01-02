@@ -51,7 +51,7 @@ uint32_t ShapeFrame::unshaded(const DrawList& draws, DrawKind kind, const QuadRe
     for (uint32_t i = 0; i < draws.count(); ++i) {
         const DrawItem& item = draws.drawn(i);
         if (item.kind != kind || item.range.material == NO_MATERIAL) continue;
-        if (!materials.draws_shapes(kind, item.range.material, build)) count += item.range.count;
+        if (!materials.draws_shapes(kind, item.range.material, {build})) count += item.range.count;
     }
     return count;
 }

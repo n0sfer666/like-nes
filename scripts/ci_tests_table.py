@@ -76,9 +76,9 @@ CASES = {
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
     "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 58951 bytes, hash = 0x042fad84d2a668d1")),),
-    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 508 bytes, hash = 0xb79b5ac07e9666b4")),),
+    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 520 bytes, hash = 0xe225611584977b70")),),
     "framework_graphics_ribbon_import_test": (
-        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0xbf3ea89052e389d3")),
+        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0x8d3be80bfe779573")),
     ),
     "framework_graphics_trim_section_test": (Case(want=("PASS", "trims section: 265 bytes, hash = 0x69412c9b98b307d4")),),
     "framework_graphics_path_test": (Case(want=(
@@ -95,6 +95,7 @@ CASES = {
         "srgb: 0 mismatched; by parts: 0, in a corner: 0")),),
     "framework_pass_golden": (Case(want=(
         "pass-golden: PASS", "unorm: 0 mismatched; around empty passes: 0", "srgb: 0 mismatched; around empty passes: 0",
+        "unorm with stencil: 0 mismatched; around empty passes: 0", "a used stencil: 0 mismatched",
         "unorm with depth: 0 mismatched; around empty passes: 0",
         "srgb with depth: 0 mismatched; around empty passes: 0")),),
     "framework_shape_effect_golden": (Case(want=(
@@ -110,6 +111,7 @@ CASES = {
         "live: dashes: 0 moved", "live: texture: 0 moved", "live: texture in an effect: 0 moved", "live: way: 0 moved",
         "live on cpu: dashes: 0 moved", "live on cpu: texture: 0 moved",
         "live on cpu: texture in an effect: 0 moved", "live on cpu: way: 0 moved",
+        "once: 0 mismatched, 0 dyed, 6 pipelines more", "once on cpu: 0 mismatched, 0 dyed, 6 pipelines more",
         "one storage buffer: 0 uncaptured errors")),),
     "framework_ribbon_golden": (Case(want=(
         "ribbon-golden: PASS", "ribbon-golden: unorm: 0 mismatched", "ribbon-golden: srgb: 0 mismatched",
@@ -118,6 +120,9 @@ CASES = {
         "cull on cpu: crowd: 0 mismatched", "depth: 0 mismatched", "depth on cpu: 0 mismatched",
         "baked: unorm: 0 mismatched", "baked: srgb: 0 mismatched",
         "baked on cpu: unorm: 0 mismatched", "baked on cpu: srgb: 0 mismatched",
+        "once unorm: 0 mismatched", "once srgb: 0 mismatched",
+        "once unorm on cpu: 0 mismatched", "once srgb on cpu: 0 mismatched",
+        "once crowd: 0 mismatched, 0 drawn twice, 0 mixed", "once crowd on cpu: 0 mismatched, 0 drawn twice, 0 mixed",
         "storage buffers a stage: 2 gpu, 1 cpu, 0 refused")),),
     "framework_rotation_golden": (Case(want=("rotation-golden: PASS",)),),
     "framework_trim_golden": (Case(want=(

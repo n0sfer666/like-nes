@@ -15,7 +15,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0xbf3ea89052e389d3;
+constexpr uint64_t GOLDEN = 0x8d3be80bfe779573;
 
 int failures = 0;
 int cases = 0;
@@ -32,7 +32,7 @@ const char* const BOOK = "scale|0.5|4\n"
                          "path|M0 0C40 0 40 80 80 80\n"
                          "path|M10 10H30 M0 100H20V120Z\n"
                          "recipe|cord|gradient|0,0|806040|1,0|c0a080\n"
-                         "cap|round\nprofile|whole|0,0.25|0.5,1.5,ffcc0080 | 1 , 0\nwidth|8\njoin|round\npattern|dash|6|4\n"
+                         "cap|round\nprofile|whole|0,0.25|0.5,1.5,ffcc0080 | 1 , 0\nwidth|8\njoin|round\npattern|dash|6|4\noverlap|once\n"
                          "recipe|ink|solid|000000\nwidth|2.5\n"
                          "recipe|cut|solid|ffffff\njoin|miter|2\nwidth|1\nprofile|visible|0,1\npattern|dash|0| 2.5 |-4\ncap|square\n"
                          "recipe|flat|texture|planks|0,0,8,4|0,0,1,1|ffffff\njoin|bevel\nwidth|32767\npattern|texture\n"
@@ -142,6 +142,7 @@ void looks(const Baked& b) {
               bark.texture.repeat == 12.5f && bark.dash.gap == 3 && cord.texture.along_path == 0,
           "a texture along the path, by its proportions and told, with dashes too");
     check(flat.join == static_cast<uint32_t>(RecipeJoin::Bevel) && flat.width == 32767, "a bevel and the widest line");
+    check(cord.once == 1 && ink.once == 0 && bark.once == 0, "a line that covers itself once");
     check(t.row(4)->ribbon.width == 0 && t.row(4)->ribbon.miter == 0, "a recipe after a line stays a fill");
 }
 

@@ -12,6 +12,7 @@ WGPURenderPipeline make_ribbon_pipeline(WGPUDevice device, const PassFormat& tar
 WGPURenderPipeline make_segment_pipeline(WGPUDevice device, const PassFormat& target, const ShapeStages& stages,
                                          WGPUBindGroupLayout texture, WGPUBindGroupLayout ribbon);
 WGPURenderPipeline make_plain_ribbon_pipeline(WGPUDevice device, const PassFormat& target, RibbonBuild build,
-                                             WGPUBindGroupLayout texture, WGPUBindGroupLayout ribbon);
+                                             WGPUBindGroupLayout texture, WGPUBindGroupLayout ribbon,
+                                             ShapeLayer layer = ShapeLayer::Blended);
 
 } // namespace render

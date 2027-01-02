@@ -31,18 +31,29 @@ public:
     uint32_t pipelines_created() const { return pipelines_; }
     uint32_t untextured() const { return untextured_; }
     uint32_t unshaded() const { return unshaded_; }
+    uint32_t unstenciled() const { return unstenciled_; }
     void shutdown();
 
 private:
+    struct Slots {
+        uint32_t from = 0, to = 0;
+    };
+
     bool make_group_layout(WGPUDevice device, RibbonBuild build);
     void build_segments();
     bool keep_visible(const RibbonList& ribbons, uint32_t taken, float screen_w, float screen_h);
+    bool empty(uint32_t slot) const { return starts_[slot] == starts_[slot + 1]; }
+    bool once(uint32_t slot) const { return (ordered_[path_[starts_[slot]].ribbon].flags & RIBBON_ONCE) != 0; }
+    uint32_t draw_over(WGPURenderPassEncoder pass, const Slots& slots) const;
+    uint32_t draw_once(WGPURenderPassEncoder pass, const Slots& slots) const;
 
     WGPUQueue queue_ = nullptr;
     ShapeFrame frame_;
     WGPUBindGroupLayout layout_ = nullptr;
     WGPUBindGroup group_ = nullptr;
     WGPURenderPipeline pipeline_ = nullptr;
+    WGPURenderPipeline once_ = nullptr;
+    WGPURenderPipeline erase_ = nullptr;
     WGPUBuffer points_ = nullptr;
     WGPUBuffer shapes_ = nullptr;
     std::vector<RibbonShape> ordered_;
@@ -56,6 +67,7 @@ private:
     uint32_t culled_ = 0;
     uint32_t untextured_ = 0;
     uint32_t unshaded_ = 0;
+    uint32_t unstenciled_ = 0;
     uint32_t pipelines_ = 0;
 };
 

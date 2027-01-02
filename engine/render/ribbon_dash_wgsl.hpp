@@ -60,7 +60,12 @@ fn ribbon_dashed(in: RibbonOut, p: vec2<f32>, cover: f32) -> f32 {
     let next = ribbon_dash(id, turn + 1.0, at, way.y);
     let rounded = ribbon_cap_kind(ribbon_shapes[id].paint.x) == 2u;
     let drawn = select(min(near + next, 1.0), max(near, next), rounded);
-    return min(cover, drawn / max(dash.w, 1e-6)) * dash.w;
+    return min(cover, drawn / max(dash.w, 1e-6));
+}
+
+fn ribbon_dash_level(id: u32) -> f32 {
+    let dash = ribbon_shapes[id].dash;
+    return select(1.0, dash.w, dash.y > 0.0);
 }
 )";
 

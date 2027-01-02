@@ -53,6 +53,8 @@ std::vector<uint8_t> render(GpuContext& gpu, const Paint& paint, uint32_t w, uin
         depth.depthLoadOp = WGPULoadOp_Clear;
         depth.depthStoreOp = WGPUStoreOp_Discard;
         depth.depthClearValue = 1;
+        depth.stencilLoadOp = WGPULoadOp_Clear;
+        depth.stencilStoreOp = WGPUStoreOp_Discard;
         pd.depthStencilAttachment = &depth;
     }
     WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(enc, &pd);

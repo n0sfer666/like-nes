@@ -26,11 +26,16 @@ struct PipelineKey {
 
 PipelineKey pipeline_key(const char* entry, uint8_t blend);
 
+struct RibbonPipelines {
+    WGPURenderPipeline over = nullptr;
+    WGPURenderPipeline once = nullptr;
+};
+
 struct ShapePipelines {
     WGPURenderPipeline mesh = nullptr;
     WGPURenderPipeline field = nullptr;
-    WGPURenderPipeline ribbon = nullptr;
-    WGPURenderPipeline segment = nullptr;
+    RibbonPipelines ribbon;
+    RibbonPipelines segment;
 };
 
 inline constexpr uint32_t SHAPE_KINDS = 3;

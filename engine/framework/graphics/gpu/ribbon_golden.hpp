@@ -28,7 +28,7 @@ enum class Rule {
     Right, NoTrim, NoMiterLimit, NoCaps, EachPiece, OtherAnchor, NoThinFade, EncodedGradient, MirroredTurn, HardEdge,
     UnscaledWidth, OpenLoop, NoTint, NoShortFade, NoDash, NoDashCaps, DashFromVisible, DashBackwards, UnscaledDash,
     UnfittedDash, DashPastEnd, NoDashFade, FlatTexture, UnfittedTexture, UnscaledTexture, UnsqueezedTexture,
-    MirroredTexture, TextureFromVisible, TextureCutAtCap
+    MirroredTexture, TextureFromVisible, TextureCutAtCap, LayeredOnce, TouchedOnce, LastOnce
 };
 
 struct Edge {
@@ -95,6 +95,7 @@ long watched_allocations();
 int check_load(GpuContext& gpu, render::RibbonBuild build);
 int check_cull(GpuContext& gpu, render::RibbonBuild build);
 int check_depth(GpuContext& gpu, render::RibbonBuild build);
+int check_once(GpuContext& gpu, render::RibbonBuild build);
 int check_baked(GpuContext& gpu, render::RibbonBuild build);
 int check_limits(GpuContext& gpu);
 

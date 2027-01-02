@@ -238,7 +238,8 @@ depth_ = wgpuDeviceCreateTexture(gpu.device, &desc);
 
 `draw_frame` clears depth itself. With `draw_runs`, clear it to 1 at the start of the pass, and draw
 only one list with meshes per clear: every list has its own depth scale, and a second list would be
-hidden behind the first.
+hidden behind the first. If the format has a stencil, clear it to 0 too:
+[ribbons](ribbons.md#transparent-ribbons) use it.
 
 ## Your own pass
 

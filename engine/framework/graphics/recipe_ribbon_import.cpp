@@ -98,11 +98,17 @@ bool pattern(const std::vector<std::string>& f, RecipeRibbon& out, std::string& 
     return refuse(why, "pattern '" + (f.size() < 2 ? "" : f[1]) + "' is not known, use dash or texture");
 }
 
+bool overlap(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
+    if (f.size() != 2) return refuse(why, "overlap takes 1 field: once");
+    out.once = f[1] == "once" ? 1 : 0;
+    return out.once != 0 || refuse(why, "overlap '" + f[1] + "' is not known, use once");
+}
+
 } // namespace
 
 bool ribbon_option(const std::string& record) {
     return record == "width" || record == "join" || record == "cap" || record == "profile" ||
-           record == "pattern";
+           record == "pattern" || record == "overlap";
 }
 
 bool read_ribbon_option(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
@@ -110,6 +116,7 @@ bool read_ribbon_option(const std::vector<std::string>& f, RecipeRibbon& out, st
     if (f[0] == "join") return join(f, out, why);
     if (f[0] == "cap") return cap(f, out, why);
     if (f[0] == "pattern") return pattern(f, out, why);
+    if (f[0] == "overlap") return overlap(f, out, why);
     return profile(f, out, why);
 }
 

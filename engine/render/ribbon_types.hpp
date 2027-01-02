@@ -13,6 +13,11 @@ enum class RibbonCap : uint32_t { Butt, Square, Round };
 enum class RibbonBuild : uint32_t { Auto, Cpu };
 enum class RibbonProfile : uint32_t { Visible, Whole };
 
+struct RibbonWay {
+    RibbonBuild build = RibbonBuild::Auto;
+    bool once = false;
+};
+
 struct RibbonStop {
     float at = 0;
     float width = 1;
@@ -41,6 +46,7 @@ struct RibbonStyle {
     RibbonTexture texture{};
     bool closed = false;
     bool soft = true;
+    bool once = false;
 };
 
 struct RibbonPoint {
@@ -70,6 +76,7 @@ static_assert(sizeof(RibbonShape) == 224);
 inline constexpr uint32_t RIBBON_CLOSED = 8;
 inline constexpr uint32_t RIBBON_GRAIN = 16;
 inline constexpr uint32_t RIBBON_ALONG_PATH = 32;
+inline constexpr uint32_t RIBBON_ONCE = 64;
 inline constexpr uint32_t RIBBON_JOIN_SHIFT = 8;
 inline constexpr uint32_t RIBBON_CAP_SHIFT = 12;
 

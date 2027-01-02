@@ -8,7 +8,7 @@
 
 namespace render {
 
-enum class ShapeLayer { Blended, Middle };
+enum class ShapeLayer { Blended, Middle, Once, Erase };
 
 struct ShapeStages {
     WGPUShaderModule module = nullptr;

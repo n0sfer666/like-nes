@@ -76,6 +76,11 @@ void options() {
     refused(cloth + "width|1\npattern|texture\npattern|texture|4\n", "4: pattern texture of recipe 'r' is already set");
     refused(cloth + "pattern|texture\n", "2: pattern of recipe 'r' needs a width: width|<units>");
     option("width|1\npattern|texture\n", "3: pattern texture of recipe 'r' needs the paint texture");
+    option("width|1\noverlap\n", "3: overlap takes 1 field: once");
+    option("width|1\noverlap|once|twice\n", "3: overlap takes 1 field: once");
+    option("width|1\noverlap|twice\n", "3: overlap 'twice' is not known, use once");
+    option("width|1\noverlap|once\noverlap|once\n", "4: overlap of recipe 'r' is already set");
+    option("overlap|once\n", "2: overlap of recipe 'r' needs a width: width|<units>");
     const std::string dots = "1: a dash of recipe 'r' has no length and no cap, set cap round or square";
     option("width|1\npattern|dash|0|4\n", dots);
     option("width|1\npattern|dash|0|4\ncap|butt\nrecipe|s|solid|ffffff\n", dots);

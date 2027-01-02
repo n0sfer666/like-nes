@@ -135,6 +135,7 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
     fill_stops(r, style.profile);
     r.flags = static_cast<uint32_t>(style.fill.kind) | (style.soft ? SHAPE_SOFT : 0u) |
               (style.closed ? RIBBON_CLOSED : 0u) | (tinted(style.profile) ? RIBBON_GRAIN : 0u) |
+              (style.once ? RIBBON_ONCE : 0u) |
               static_cast<uint32_t>(style.join) << RIBBON_JOIN_SHIFT |
               static_cast<uint32_t>(style.cap) << RIBBON_CAP_SHIFT;
     r.rgba = style.fill.rgba;

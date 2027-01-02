@@ -19,6 +19,8 @@ void draw_part(WGPUCommandEncoder encoder, const FrameTarget& target, WGPULoadOp
     depth.depthLoadOp = WGPULoadOp_Clear;
     depth.depthStoreOp = WGPUStoreOp_Discard;
     depth.depthClearValue = 1;
+    depth.stencilLoadOp = WGPULoadOp_Clear;
+    depth.stencilStoreOp = WGPUStoreOp_Discard;
     WGPURenderPassDescriptor desc = {};
     desc.colorAttachmentCount = 1;
     desc.colorAttachments = &color;
