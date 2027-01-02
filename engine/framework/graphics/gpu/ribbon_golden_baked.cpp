@@ -121,7 +121,8 @@ bool target(GpuContext& gpu, const baked_ribbons::Book& baked, const gr::RecipeB
     bool ok = expect(wrong == 0, "a baked ribbon is the ribbon written by hand");
     ok = expect(allocs == 0, "drawing baked ribbons allocates nothing") && ok;
     for (const Rule rule : {Rule::OpenLoop, Rule::NoTint, Rule::NoMiterLimit, Rule::NoCaps, Rule::OtherAnchor,
-                            Rule::NoDash, Rule::DashBackwards})
+                            Rule::NoDash, Rule::DashBackwards, Rule::FlatTexture, Rule::MirroredTexture,
+                            Rule::TextureFromVisible})
         ok = expect(apart(px, sheet_of(want, rule, srgb), right.certain, want.size()) > 10, "a broken reference diverges") && ok;
     return ok;
 }

@@ -8,6 +8,7 @@
 #include "ribbon_dash_wgsl.hpp"
 #include "ribbon_segment_wgsl.hpp"
 #include "ribbon_segments.hpp"
+#include "ribbon_texture_wgsl.hpp"
 #include "ribbon_wgsl.hpp"
 #include "shape_gpu.hpp"
 
@@ -73,7 +74,7 @@ WGPURenderPipeline make_plain_ribbon_pipeline(WGPUDevice device, const PassForma
     return make_plain_shapes(
         device, target,
         {std::string(RIBBON_SHAPE_WGSL) + RIBBON_OUT_WGSL + vertex + RIBBON_COVER_WGSL + RIBBON_WAY_WGSL +
-             RIBBON_DASH_WGSL + RIBBON_SPOT_WGSL + RIBBON_FRAGMENT_WGSL,
+             RIBBON_DASH_WGSL + RIBBON_TEXTURE_WGSL + RIBBON_SPOT_WGSL + RIBBON_FRAGMENT_WGSL,
          cpu ? "ribbon_segment_vertex" : "ribbon_vertex", "ribbon_fragment", texture, ribbon,
          cpu ? make_segment_pipeline : make_ribbon_pipeline});
 }

@@ -23,7 +23,8 @@ void check(bool ok, const std::string& what) {
 }
 
 const char* const BOOK = "scale|1|2\nribbon|rope|cord\npath|M0 0H8V8H4 M0 0H8V8Z M0 0H8\nribbon|bar|cord\npath|M1 1H9\n"
-                         "recipe|cord|solid|806040\nwidth|2\nprofile|whole|0,1|0.5,0\n";
+                         "recipe|cord|solid|806040\nwidth|2\nprofile|whole|0,1|0.5,0\n"
+                         "recipe|cloth|texture|weave|0,0,8,4|0,0,1,1|ffffff\nwidth|2\npattern|texture|6\n";
 
 struct Bytes {
     std::vector<uint8_t> ribbons, recipes;
@@ -127,6 +128,16 @@ void recipes(const std::vector<uint8_t>& good) {
     recipe("a dot without a cap opens", [](RecipeRibbon& r) { r.dash = {0, 4, 0}, r.cap = 0; });
     recipe("a dash without a width opens", [](RecipeRibbon& r) { r = {}, r.dash = {4, 4, 0}; });
     recipe("stops without any width open", [](RecipeRibbon& r) { r.stops[0].width = 0; });
+    recipe("a solid colour along the path opens", [](RecipeRibbon& r) { r.texture = {1, 0}; });
+    const auto cloth = [&](const std::string& what, auto change) {
+        broken<RecipeRow, RecipeTable>(good, HEADER + sizeof(RecipeRow), what, [&](RecipeRow& r) { change(r.ribbon); });
+    };
+    cloth("an unknown way of a texture opens", [](RecipeRibbon& r) { r.texture.along_path = 2; });
+    cloth("a repeat of a texture that does not follow the path opens", [](RecipeRibbon& r) { r.texture.along_path = 0; });
+    cloth("a negative repeat opens", [](RecipeRibbon& r) { r.texture.repeat = -1; });
+    cloth("a repeat past the limit opens", [](RecipeRibbon& r) { r.texture.repeat = 40000; });
+    cloth("a repeat that is not a number opens", [](RecipeRibbon& r) { r.texture.repeat = NOT_A_NUMBER; });
+    cloth("a texture along a path without a width opens", [](RecipeRibbon& r) { r = {}, r.texture.along_path = 1; });
 }
 
 } // namespace

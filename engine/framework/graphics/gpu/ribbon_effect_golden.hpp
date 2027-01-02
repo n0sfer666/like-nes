@@ -54,6 +54,7 @@ int check_sheet(GpuContext& gpu, render::RibbonBuild build, bool srgb);
 int check_builds(GpuContext& gpu);
 int check_path(GpuContext& gpu, render::RibbonBuild build);
 int check_box(GpuContext& gpu, render::RibbonBuild build);
+int check_rolled(GpuContext& gpu, render::RibbonBuild build);
 int check_refusals(GpuContext& gpu, render::RibbonBuild build);
 int check_untold(GpuContext& gpu, render::RibbonBuild build);
 int check_reload(GpuContext& gpu, render::RibbonBuild build);

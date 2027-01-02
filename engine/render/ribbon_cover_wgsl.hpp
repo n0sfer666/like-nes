@@ -120,7 +120,7 @@ inline constexpr const char* RIBBON_FRAGMENT_WGSL = R"(
     let p = ribbon_point(in);
     let spot = ribbon_spot(in, p);
     if (spot.cover <= 0.0) { return vec4<f32>(0.0); }
-    let paint = shape_fill(ribbon_fill(id), p / ribbon_shapes[id].size.x) * ribbon_tint(id, spot.along);
+    let paint = shape_fill(ribbon_fill(id), ribbon_local(in, p)) * ribbon_tint(id, spot.along);
     return shape_result(paint * spot.cover, ribbon_grain(id), in.pos.xy);
 }
 )";

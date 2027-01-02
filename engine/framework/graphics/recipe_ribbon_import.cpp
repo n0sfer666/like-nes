@@ -74,9 +74,7 @@ bool profile(const std::vector<std::string>& f, RecipeRibbon& out, std::string& 
     return visible || refuse(why, "every stop of the profile has no width");
 }
 
-bool pattern(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
-    if (f.size() < 2 || f[1] != "dash")
-        return refuse(why, "pattern '" + (f.size() < 2 ? "" : f[1]) + "' is not known, use dash");
+bool dash(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
     if (f.size() != 4 && f.size() != 5)
         return refuse(why, "pattern dash takes a dash, a gap and maybe a shift: pattern|dash|<units>|<units>|<units>");
     if (!number(f[2], out.dash.length) || out.dash.length < 0)
@@ -85,6 +83,19 @@ bool pattern(const std::vector<std::string>& f, RecipeRibbon& out, std::string& 
         return refuse(why, "gap '" + f[3] + "' is not a positive number up to 32767");
     if (f.size() == 4 || number(f[4], out.dash.shift)) return true;
     return refuse(why, "shift '" + f[4] + "' is not a number from -32767 to 32767");
+}
+
+bool texture(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
+    if (f.size() > 3) return refuse(why, "pattern texture takes maybe a repeat: pattern|texture|<units>");
+    out.texture.along_path = 1;
+    if (f.size() == 2 || (number(f[2], out.texture.repeat) && out.texture.repeat > 0)) return true;
+    return refuse(why, "repeat '" + f[2] + "' is not a positive number up to 32767");
+}
+
+bool pattern(const std::vector<std::string>& f, RecipeRibbon& out, std::string& why) {
+    if (f.size() > 1 && f[1] == "dash") return dash(f, out, why);
+    if (f.size() > 1 && f[1] == "texture") return texture(f, out, why);
+    return refuse(why, "pattern '" + (f.size() < 2 ? "" : f[1]) + "' is not known, use dash or texture");
 }
 
 } // namespace

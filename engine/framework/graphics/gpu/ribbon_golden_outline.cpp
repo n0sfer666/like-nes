@@ -138,6 +138,7 @@ Outline outline(const Ribbon& r, Rule rule) {
     o.profile_to = whole ? total : o.to;
     const bool butt = r.style.cap == render::RibbonCap::Butt || rule == Rule::NoCaps;
     if (butt && !endless && rule != Rule::NoShortFade) o.fade = std::min(o.to - o.from, 1.0);
+    if (r.style.texture.along_path) o.repeat = repeat_of(r, total, rule);
     lay_dashes(r, total, endless, rule, o);
     o.links.resize(t.legs());
     const auto half = [&](double along) { return std::max(raw_half(r, o, along, rule), 0.5); };

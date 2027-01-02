@@ -16,10 +16,13 @@ const char* const TEXT = "scale|1|4\n"
                          "recipe|cloth|texture|swatch|0,0,4,4|0,0,1,1|ffffffe0\nwidth|10\n"
                          "recipe|ink|solid|3050ff90\nwidth|4\njoin|round\n"
                          "recipe|rim|gradient|0,0|ff2020|1,0|20ff20\nwidth|1.5\npattern|dash|3|0.15|1\n"
+                         "recipe|bark|texture|swatch|0,0,4,4|0,0,1,1|ffffff\nwidth|9\njoin|round\ncap|round\n"
+                         "pattern|texture|13.3\npattern|dash|15|12\n"
                          "ribbon|rope|cord\npath|M-22 9L-8 -11L8 10L21 -9\n"
                          "ribbon|hook|wire\npath|M-18 12L2 -12L8 13\n"
                          "ribbon|pair|band\npath|M-22 -16H14 M-12 0H12V16H-12Z\n"
                          "ribbon|loop|cloth\npath|M-15 -13H15V13H-15Z\n"
+                         "ribbon|vine|bark\npath|M-22 8L-9 -10L6 9L20 -8\n"
                          "shape|cross|nonzero\nstroke|ink\npath|M-20 -7H20V7H-20Z M-7 -20H7V20H-7Z\n"
                          "shape|plate|evenodd\nstroke|rim\npath|M-11 -9H11V9H-11Z M-5 -4H5V4H-5Z\n";
 
@@ -52,6 +55,10 @@ std::vector<BakedWant> baked_sheet() {
     render::RibbonStyle rim = styled(paint_gradient({-11.75f, 0}, 0xff2020ff, {11.75f, 0}, 0x20ff20ff), 1.5f);
     rim.dash = {3, 0.15f, 1};
     const render::ShapePaint cloth = render::paint_texture(0, -20, -18, 40, 36, 0, 0, 4, 4, 0xffffffe0);
+    render::RibbonStyle bark = styled(render::paint_texture(0, -30, -30, 60, 60, 0, 0, 4, 4), 9, RibbonJoin::Round, 4,
+                                      RibbonCap::Round);
+    bark.texture = {true, 13.3f};
+    bark.dash = {15, 12};
     return {
         {"rope", 0.2, 1, 0.15f, 0.8f, cord, {{0, 0.25f}, {0.5f, 1, 0xffcc0080}, {1, 0.5f}},
          {{{{-22, 9}, {-8, -11}, {8, 10}, {21, -9}}}}},
@@ -65,6 +72,7 @@ std::vector<BakedWant> baked_sheet() {
            true}}},
         {"plate", 0.5, 2, 0, 1, rim, {},
          {{{{-11, -9}, {11, -9}, {11, 9}, {-11, 9}}, true}, {{{-5, -4}, {-5, 4}, {5, 4}, {5, -4}}, true}}},
+        {"vine", -0.3, 1.1f, 0.05f, 0.95f, bark, {}, {{{{-22, 8}, {-9, -10}, {6, 9}, {20, -8}}}}},
     };
 }
 

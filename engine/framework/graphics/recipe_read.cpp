@@ -35,10 +35,15 @@ bool dash_ok(const RecipeRibbon& r) {
            (r.dash.length > 0 || r.cap != static_cast<uint32_t>(RecipeCap::Butt));
 }
 
+bool texture_ok(const RecipeTexture& t) {
+    return t.along_path == 0 ? t.repeat == 0 : t.along_path == 1 && within(t.repeat, 0, RECIPE_LIMIT);
+}
+
 } // namespace
 
 bool recipe_paint_ok(const RecipeRow& r) {
     if (r.soft > 1) return false;
+    if (r.ribbon.texture.along_path != 0 && static_cast<RecipePaint>(r.paint) != RecipePaint::Texture) return false;
     switch (static_cast<RecipePaint>(r.paint)) {
         case RecipePaint::Solid: return r.rgba_end == r.rgba && zero(r.axis) && zero(r.texels);
         case RecipePaint::Gradient:
@@ -50,10 +55,11 @@ bool recipe_paint_ok(const RecipeRow& r) {
 }
 
 bool recipe_ribbon_ok(const RecipeRibbon& r) {
+    if (!texture_ok(r.texture)) return false;
     const std::span<const RecipeStop> stops(r.stops);
     if (r.stop_count > stops.size() || !std::ranges::all_of(stops.subspan(r.stop_count), stop_empty)) return false;
     if (r.width == 0) return r.join == 0 && r.miter == 0 && r.cap == 0 && r.along == 0 && r.stop_count == 0 &&
-                             r.dash.gap == 0 && dash_ok(r);
+                             r.dash.gap == 0 && r.texture.along_path == 0 && dash_ok(r);
     if (!within(r.width, 0, RECIPE_LIMIT) || !within(r.miter, 1, RECIPE_LIMIT)) return false;
     if (r.join > static_cast<uint32_t>(RecipeJoin::Round) || r.cap > static_cast<uint32_t>(RecipeCap::Round) ||
         r.along > static_cast<uint32_t>(RecipeAlong::Whole) || !dash_ok(r))

@@ -79,6 +79,7 @@ RecipeBook::Line RecipeBook::line_of(const RecipeRibbon& r) {
     line.style.cap = static_cast<render::RibbonCap>(r.cap);
     line.style.along = static_cast<render::RibbonProfile>(r.along);
     line.style.dash = {r.dash.length, r.dash.gap, r.dash.shift};
+    line.style.texture = {r.texture.along_path != 0, r.texture.repeat};
     line.stop_count = r.stop_count;
     std::ranges::transform(r.stops, line.stops.begin(),
                            [](const RecipeStop& s) { return render::RibbonStop{s.at, s.width, s.rgba}; });
@@ -150,6 +151,7 @@ RibbonLook RecipeBook::ribbon_look(uint32_t recipe, const render::FieldBounds& b
         out.style.profile = std::span(line.stops).first(line.stop_count);
     }
     out.style.fill = paint.fill;
+    if (out.style.texture.along_path) std::ranges::copy(looks_[recipe].fill.axis, out.style.fill.axis);
     out.style.soft = paint.soft;
     return out;
 }

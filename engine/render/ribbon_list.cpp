@@ -7,6 +7,7 @@
 
 #include "ribbon_bounds.hpp"
 #include "ribbon_dash.hpp"
+#include "ribbon_texture.hpp"
 #include "shape_check.hpp"
 
 namespace render {
@@ -35,7 +36,7 @@ bool profile_valid(std::span<const RibbonStop> stops) {
 bool style_valid(const RibbonStyle& s) {
     return std::isfinite(s.width) && s.width >= 0 && std::isfinite(s.miter) && s.miter >= 1 && s.from >= 0 &&
            s.from <= s.to && s.to <= 1 && s.fill.kind != PaintKind::None && paint_valid(s.fill) &&
-           profile_valid(s.profile) && dash_valid(s.dash);
+           profile_valid(s.profile) && dash_valid(s.dash) && ribbon_texture_valid(s);
 }
 
 float widest(std::span<const RibbonStop> stops) {
@@ -140,6 +141,7 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
     r.reach = r.half * widest(style.profile);
     r.fade = style.cap == RibbonCap::Butt && !endless ? std::min(shown, 1.0f) : 1;
     fill_ribbon_dash(r, style);
+    fill_ribbon_texture(r, style);
     return r;
 }
 

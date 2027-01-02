@@ -21,6 +21,7 @@ constexpr std::string_view TEXT = "scale|0.5|4\n"
                                   "material|frost\n"
                                   "recipe|bark|texture|wood|0,0,16,8|0.25,0,0.5,1|ffffff80\n"
                                   "edge|hard\n"
+                                  "width|3\npattern|texture|6.5\n"
                                   "recipe|plain|solid|ff8000\n"
                                   "shape|star|nonzero|steel\n"
                                   "stroke|cord\n"
@@ -95,6 +96,7 @@ bool read_recipes(const uint8_t* data, std::size_t size) {
         consume(t.index_of(t.name(i)) == i && t.row(i)->soft != 0);
         const gr::RecipeRibbon& line = t.row(i)->ribbon;
         consume(line.dash.length + line.dash.shift > line.dash.gap);
+        consume(line.texture.along_path != 0 && line.texture.repeat > line.width);
         for (uint32_t s = 0; s < line.stop_count; ++s) consume(line.stops[s].width > line.width);
     }
     return true;

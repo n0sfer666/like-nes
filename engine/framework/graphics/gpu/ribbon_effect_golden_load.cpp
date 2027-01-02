@@ -10,7 +10,7 @@
 namespace ribbon_effect_golden {
 namespace {
 
-constexpr uint32_t COUNT = 5000, COLUMNS = 100, STEP = 5, LOST = 7, FRAMES = 4, PIPELINES = 21;
+constexpr uint32_t COUNT = 5000, COLUMNS = 100, STEP = 5, LOST = 7, FRAMES = 4, PIPELINES = 25;
 constexpr Size FRAME{COLUMNS * STEP, COUNT / COLUMNS * STEP};
 constexpr render::Point PATH[] = {{-2, -1}, {0, 0}, {2, 1}};
 

@@ -54,8 +54,8 @@ void options() {
     option("width|1\nprofile|whole|0.5,1|0.4,1\n", "3: stop '0.4,1' lies before the one it follows");
     option("width|1\nprofile|whole|0,0|1,0\n", "3: every stop of the profile has no width");
     const std::string units = " is not a number from ";
-    option("width|1\npattern\n", "3: pattern '' is not known, use dash");
-    option("width|1\npattern|dots|1\n", "3: pattern 'dots' is not known, use dash");
+    option("width|1\npattern\n", "3: pattern '' is not known, use dash or texture");
+    option("width|1\npattern|dots|1\n", "3: pattern 'dots' is not known, use dash or texture");
     for (const char* few : {"pattern|dash|4", "pattern|dash|4|4|0|0"})
         option(std::string("width|1\n") + few + "\n",
                "3: pattern dash takes a dash, a gap and maybe a shift: pattern|dash|<units>|<units>|<units>");
@@ -65,8 +65,17 @@ void options() {
         option(std::string("width|1\npattern|dash|4|") + bad + "\n",
                std::string("3: gap '") + bad + "' is not a positive number up to 32767");
     option("width|1\npattern|dash|4|4|far\n", "3: shift 'far'" + units + "-32767 to 32767");
-    option("width|1\npattern|dash|4|4\npattern|dash|4|4\n", "4: pattern of recipe 'r' is already set");
+    option("width|1\npattern|dash|4|4\npattern|dash|4|4\n", "4: pattern dash of recipe 'r' is already set");
     option("pattern|dash|4|4\n", "2: pattern of recipe 'r' needs a width: width|<units>");
+    const std::string cloth = "recipe|r|texture|t|0,0,4,4|0,0,1,1|ffffff\n";
+    for (const char* bad : {"0", "-1", "32768", "far", ""})
+        refused(cloth + "width|1\npattern|texture|" + bad + "\n",
+                std::string("3: repeat '") + bad + "' is not a positive number up to 32767");
+    refused(cloth + "width|1\npattern|texture|4|4\n",
+            "3: pattern texture takes maybe a repeat: pattern|texture|<units>");
+    refused(cloth + "width|1\npattern|texture\npattern|texture|4\n", "4: pattern texture of recipe 'r' is already set");
+    refused(cloth + "pattern|texture\n", "2: pattern of recipe 'r' needs a width: width|<units>");
+    option("width|1\npattern|texture\n", "3: pattern texture of recipe 'r' needs the paint texture");
     const std::string dots = "1: a dash of recipe 'r' has no length and no cap, set cap round or square";
     option("width|1\npattern|dash|0|4\n", dots);
     option("width|1\npattern|dash|0|4\ncap|butt\nrecipe|s|solid|ffffff\n", dots);

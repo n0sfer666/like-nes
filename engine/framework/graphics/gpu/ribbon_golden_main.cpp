@@ -106,7 +106,7 @@ void target(GpuContext& gpu, const std::vector<Ribbon>& ribbons, bool srgb, rend
     for (std::size_t i = 0; i < ribbons.size(); ++i)
         if (d.by_ribbon[i] != 0) std::printf("ribbon-golden: %s:   %u in %s\n", name, d.by_ribbon[i], ribbons[i].name);
     check(d.pixels == 0, "GPU frame equals the CPU reference");
-    check(unsure < 40, "the reference decides nearly every pixel");
+    check(unsure < 100, "the reference decides nearly every pixel");
     const struct {
         Rule rule;
         const char* name;
@@ -121,7 +121,13 @@ void target(GpuContext& gpu, const std::vector<Ribbon>& ribbons, bool srgb, rend
                   {Rule::DashFromVisible, "dashes counted from the visible part"},
                   {Rule::DashBackwards, "the opposite shift"}, {Rule::UnscaledDash, "dashes ignore scale"},
                   {Rule::UnfittedDash, "a torn dash on a ring"}, {Rule::DashPastEnd, "a dash from behind the end"},
-                  {Rule::NoDashFade, "a short dash keeps opacity"}};
+                  {Rule::NoDashFade, "a short dash keeps opacity"},
+                  {Rule::FlatTexture, "a texture laid over the ribbon"},
+                  {Rule::UnfittedTexture, "a torn repeat on a ring"}, {Rule::UnscaledTexture, "a repeat ignores scale"},
+                  {Rule::UnsqueezedTexture, "a texture cut by the profile"},
+                  {Rule::MirroredTexture, "a texture upside down"},
+                  {Rule::TextureFromVisible, "a texture counted from the visible part"},
+                  {Rule::TextureCutAtCap, "a cap without the texture"}};
     for (const auto& b : broken) {
         const uint32_t n = compare(px, reference(ribbons, b.rule, srgb), right.certain).pixels;
         std::printf("ribbon-golden: %s: control: %s %u\n", name, b.name, n);

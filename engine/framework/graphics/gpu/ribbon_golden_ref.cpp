@@ -31,13 +31,18 @@ double away_from(const Part& part, Spot p) {
     return std::max(std::abs(cross(part.dir, arm)), std::abs(cross(part.next, arm)));
 }
 
+double side_of(const Part& part, Spot p) {
+    if (part.onward == 0) return cross(part.dir, part.next) > 0 ? -1 : 1;
+    return cross(part.dir, minus(p, part.origin)) * part.onward < 0 ? -1 : 1;
+}
+
 Hit nearest(const Outline& o, std::size_t link, Spot p) {
-    Hit best{NOWHERE, 0, 0, 0, link};
+    Hit best{NOWHERE, 0, 0, 0, 1, link};
     for (const Part& part : o.links[link].parts) {
         const double d = distance_to(part, p);
         if (d >= best.distance) continue;
         const double walked = part.along_from + part.onward * dot(minus(p, part.origin), part.dir);
-        best = {d, std::clamp(walked, part.along_from, part.along_to), walked, away_from(part, p), link};
+        best = {d, std::clamp(walked, part.along_from, part.along_to), walked, away_from(part, p), side_of(part, p), link};
     }
     return best;
 }
@@ -70,7 +75,9 @@ Color shade(const Ribbon& r, const Outline& o, const Hit& hit, Spot p, Rule rule
     cover = dashed(r, o, hit, cover, rule);
     if (rule != Rule::NoThinFade) cover *= std::min(raw_half(r, o, hit.along, rule) * 2, 1.0);
     const auto paint = rule == Rule::EncodedGradient ? field_golden::Rule::EncodedGradient : field_golden::Rule::Right;
-    Color c = field_golden::painted(r.style.fill, times(p, 1 / double{r.place.scale}), paint);
+    const bool rolled = r.style.texture.along_path && rule != Rule::FlatTexture;
+    Color c = rolled ? textured(r, o, hit, rule)
+                     : field_golden::painted(r.style.fill, times(p, 1 / double{r.place.scale}), paint);
     if (rule != Rule::NoTint) {
         const Color by = tint(r, o, hit.along);
         c = {{c.c[0] * by.c[0], c.c[1] * by.c[1], c.c[2] * by.c[2]}, c.a * by.a};

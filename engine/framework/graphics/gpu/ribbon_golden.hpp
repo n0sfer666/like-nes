@@ -12,7 +12,7 @@ using field_golden::Spot;
 
 inline constexpr uint32_t CELL = 64;
 inline constexpr uint32_t COLUMNS = 8;
-inline constexpr uint32_t ROWS = 5;
+inline constexpr uint32_t ROWS = 6;
 inline constexpr uint32_t W = CELL * COLUMNS;
 inline constexpr uint32_t H = CELL * ROWS;
 
@@ -27,7 +27,8 @@ struct Ribbon {
 enum class Rule {
     Right, NoTrim, NoMiterLimit, NoCaps, EachPiece, OtherAnchor, NoThinFade, EncodedGradient, MirroredTurn, HardEdge,
     UnscaledWidth, OpenLoop, NoTint, NoShortFade, NoDash, NoDashCaps, DashFromVisible, DashBackwards, UnscaledDash,
-    UnfittedDash, DashPastEnd, NoDashFade
+    UnfittedDash, DashPastEnd, NoDashFade, FlatTexture, UnfittedTexture, UnscaledTexture, UnsqueezedTexture,
+    MirroredTexture, TextureFromVisible, TextureCutAtCap
 };
 
 struct Edge {
@@ -54,6 +55,7 @@ struct Hit {
     double distance = 0;
     double along = 0;
     double walked = 0, away = 0;
+    double side = 1;
     std::size_t link = 0;
 };
 
@@ -70,6 +72,7 @@ struct Outline {
     std::vector<Dash> dashes;
     double dash_level = 1;
     bool dash_tone = false;
+    double repeat = 0;
 };
 
 struct Reference {
@@ -83,6 +86,8 @@ field_golden::Color tint(const Ribbon& ribbon, const Outline& outline, double al
 std::vector<double> profile_cuts(const Ribbon& ribbon, const Outline& outline, Rule rule);
 void lay_dashes(const Ribbon& ribbon, double total, bool endless, Rule rule, Outline& outline);
 double dashed(const Ribbon& ribbon, const Outline& outline, const Hit& hit, double cover, Rule rule);
+double repeat_of(const Ribbon& ribbon, double total, Rule rule);
+field_golden::Color textured(const Ribbon& ribbon, const Outline& outline, const Hit& hit, Rule rule);
 Outline outline(const Ribbon& ribbon, Rule rule);
 Reference reference(const std::vector<Ribbon>& ribbons, Rule rule, bool srgb);
 void watch_allocations();

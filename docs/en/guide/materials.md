@@ -181,6 +181,9 @@ texture grows together with the shape. With a texture `s.texel` is not rounded, 
 where the rectangle of the texture is smaller than the shape: a pattern that needs whole texels takes
 `floor(s.texel)`.
 
+On a ribbon with its [texture along the path](ribbons.md#texture-along-the-path) `sprite_at` goes along the path
+and passes from one repeat to the next. Across the ribbon it is transparent outside the texture.
+
 The effect does not see the contour, so `outline` draws no outline on a shape. On a field the effect
 paints the fill, and the engine draws the stroke over it with the blending of the material: with
 `additive`, the stroke is added to the background too.

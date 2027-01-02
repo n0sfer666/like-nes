@@ -63,7 +63,10 @@ bool read_recipe(const std::vector<std::string>& f, RecipeSrc& out, std::string&
 
 bool read_recipe_option(const std::vector<std::string>& f, RecipeSrc& recipe, std::set<std::string>& taken,
                         std::string& why) {
-    if (!taken.insert(f[0]).second) return refuse(why, f[0] + " of recipe '" + recipe.name + "' is already set");
+    const std::string kind = f[0] == "pattern" && f.size() > 1 ? f[0] + " " + f[1] : f[0];
+    if (!taken.insert(kind).second) return refuse(why, kind + " of recipe '" + recipe.name + "' is already set");
+    if (kind == "pattern texture" && recipe.paint != RecipePaint::Texture)
+        return refuse(why, "pattern texture of recipe '" + recipe.name + "' needs the paint texture");
     if (f[0] != "material" && f[0] != "edge") return read_ribbon_option(f, recipe.ribbon, why);
     if (f.size() != 2) return refuse(why, f[0] == "edge" ? "edge takes 1 field: soft or hard" : "material takes 1 field: <name>");
     if (f[0] == "material") {

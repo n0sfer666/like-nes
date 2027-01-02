@@ -76,13 +76,15 @@ down, `dir` turns the ribbon and `scale` enlarges it together with its width.
 | `profile` | width and color along the ribbon, see below |
 | `along` | what the profile is stretched over: `Visible` part (the default) or the `Whole` path |
 | `dash` | dashes: the length, the gap and the shift, see below |
+| `texture` | lays the texture of `fill` along the path, see below |
 | `closed` | joins the last point to the first |
 | `soft` | smooth edges, on by default |
 
 A ribbon thinner than a pixel does not break up: it becomes more transparent.
 
 Gradients and textures are laid over the ribbon as over any other shape: in its coordinates, not along
-the path. To change the color along the path, use the profile.
+the path. To change the color along the path, use the profile. To lay a texture along the path, set the field
+`texture`.
 
 ### Profile
 
@@ -107,10 +109,26 @@ the pattern: change it every frame and the dashes run along the path. A growing 
   and there is no torn dash at the joint.
 - Dashes that come closer than a pixel become one even tone.
 
+### Texture along the path
+
+`texture = {.along_path = true}` repeats the texture of `fill` along the path and bends it with the ribbon:
+a rope, a chain, a road. The picture is as tall as the ribbon is wide. Its right side looks forward along the path,
+its top is on the left.
+
+- By default the picture keeps its proportions. To set the length of one repeat, in units of the ribbon, write
+  `.repeat = 16`. A repeat shorter than a pixel is drawn one pixel long.
+- Of `paint_texture`, only the texture, its rectangle in texels and the tint are used. The place and the size
+  do not change the picture, but the size must be above zero.
+- The pattern starts at the start of the whole path, even if `from` hides it. `Square` and `Round` ends continue it.
+- On a closed ribbon the repeat is stretched or shrunk a little, so that a whole number of them fits and the
+  joint does not show.
+- Where the profile makes the ribbon narrower, the picture is squeezed across. The length of the repeat stays.
+- Dashes cut the texture and do not move it.
+
 ### When a ribbon is not drawn
 
 - `push` returns `false` and `rejected()` grows: a wrong value, such as a negative width or dash, more than
-  four stops or `from` greater than `to`.
+  four stops, `from` greater than `to` or `along_path` without a texture in `fill`.
 - `push` returns `false` and `dropped()` grows: no room in the arrays. If the draw list is full,
   `draws.dropped()` counts the ribbon instead.
 - `push` returns `true`, but there is nothing to draw: the width is zero, `from` equals `to`, all the
@@ -200,6 +218,7 @@ lines are optional:
 | `join\|miter\|4`, `join\|bevel`, `join\|round` | corners; the number is the longest sharp corner |
 | `cap\|butt`, `cap\|square`, `cap\|round` | ends |
 | `pattern\|dash\|8\|4`, `pattern\|dash\|8\|4\|2` | dashes: the length, the gap and the shift |
+| `pattern\|texture`, `pattern\|texture\|16` | the texture of the recipe along the path; the number is the length of the repeat |
 | `profile\|visible\|0,0.25\|1,1,ff0000` | the profile: `visible` or `whole`, then up to four stops `place,width` or `place,width,color` |
 
 Put `scale|<min>|<max>` above the first ribbon or shape. The other lines of a recipe are described in

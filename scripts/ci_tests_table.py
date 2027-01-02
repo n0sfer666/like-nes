@@ -76,9 +76,9 @@ CASES = {
     "framework_golden_test": (Case(want=("PASS", "preset-input-hash = 0x416969081dcf230d")),),
     "framework_graphics_anim_test": (Case(want=("PASS", "anim-state hash = 0x8db6e6730e0c446f")),),
     "framework_graphics_shape_import_test": (Case(want=("PASS", "shapes section: 58951 bytes, hash = 0x042fad84d2a668d1")),),
-    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 484 bytes, hash = 0xd697253c20791273")),),
+    "framework_graphics_recipe_test": (Case(want=("PASS", "recipes section: 508 bytes, hash = 0xb79b5ac07e9666b4")),),
     "framework_graphics_ribbon_import_test": (
-        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0x135e2d373105fcde")),
+        Case(want=("PASS", "ribbons section: 978 bytes, hash with recipes = 0xbf3ea89052e389d3")),
     ),
     "framework_graphics_trim_section_test": (Case(want=("PASS", "trims section: 265 bytes, hash = 0x69412c9b98b307d4")),),
     "framework_graphics_path_test": (Case(want=(
@@ -106,6 +106,7 @@ CASES = {
         "unorm on cpu: keep: 0 mismatched", "srgb on cpu: keep: 0 mismatched",
         "unorm on cpu: dye: 0 mismatched", "srgb on cpu: dye: 0 mismatched",
         "path: a ring: 0 wrong", "path on cpu: a ring: 0 wrong", "box: 0 wrong", "box on cpu: 0 wrong",
+        "rolled: 1,0: 0 wrong", "rolled on cpu: 1,0: 0 wrong",
         "one storage buffer: 0 uncaptured errors")),),
     "framework_ribbon_golden": (Case(want=(
         "ribbon-golden: PASS", "ribbon-golden: unorm: 0 mismatched", "ribbon-golden: srgb: 0 mismatched",

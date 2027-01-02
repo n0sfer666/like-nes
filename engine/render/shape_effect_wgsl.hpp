@@ -33,10 +33,12 @@ fn shape_sprite(paint: ShapePaint, box: vec4<f32>, local: vec2<f32>, p0: vec4<f3
 }
 
 fn sprite_at(s: Sprite, offset: vec2<f32>) -> vec4<f32> {
-    let t = s.texel + offset;
+    var t = s.texel + offset;
     var local = t;
     var slack = (abs(shape_box.xy) + shape_box.zw) * 2e-6;
     if (shape_textured()) {
+        let turn = (t.x - shape_drawn.texels.x) / shape_drawn.texels.z;
+        if ((shape_drawn.flags & 32u) != 0u) { t.x -= floor(turn) * shape_drawn.texels.z; }
         let unit = shape_drawn.axis.zw / shape_drawn.texels.zw;
         local = shape_drawn.axis.xy + (t - shape_drawn.texels.xy) * unit;
         slack += unit * 2e-3;
@@ -129,7 +131,9 @@ fn ribbon_sprite(in: RibbonOut) -> Sprite {
     let p = ribbon_point(in);
     let way = ribbon_way(in, p);
     let tint = ribbon_tint(id, way.x);
-    var s = shape_sprite(ribbon_fill(id), ribbon_shapes[id].box, p / scale, ribbon_shapes[id].p0, ribbon_shapes[id].p1);
+    let paint = ribbon_fill(id);
+    let box = select(ribbon_shapes[id].box, paint.axis, ribbon_rolled(id));
+    var s = shape_sprite(paint, box, ribbon_local(in, p), ribbon_shapes[id].p0, ribbon_shapes[id].p1);
     s.tint = vec4<f32>(to_srgb(to_linear(s.tint.rgb) * tint.rgb / max(tint.a, 1e-6)), s.tint.a * tint.a);
     s.path = way / scale;
     return s;

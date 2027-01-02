@@ -23,6 +23,11 @@ struct RibbonDash {
     float length = 0, gap = 0, shift = 0;
 };
 
+struct RibbonTexture {
+    bool along_path = false;
+    float repeat = 0;
+};
+
 struct RibbonStyle {
     ShapePaint fill{};
     float width = 1;
@@ -33,6 +38,7 @@ struct RibbonStyle {
     std::span<const RibbonStop> profile{};
     RibbonProfile along = RibbonProfile::Visible;
     RibbonDash dash{};
+    RibbonTexture texture{};
     bool closed = false;
     bool soft = true;
 };
@@ -63,6 +69,7 @@ static_assert(sizeof(RibbonShape) == 224);
 
 inline constexpr uint32_t RIBBON_CLOSED = 8;
 inline constexpr uint32_t RIBBON_GRAIN = 16;
+inline constexpr uint32_t RIBBON_ALONG_PATH = 32;
 inline constexpr uint32_t RIBBON_JOIN_SHIFT = 8;
 inline constexpr uint32_t RIBBON_CAP_SHIFT = 12;
 

@@ -1,9 +1,6 @@
-#include <cmath>
-#include <numbers>
 #include <utility>
 
-#include "field_make.hpp"
-#include "ribbon_golden.hpp"
+#include "ribbon_golden_sheet.hpp"
 
 namespace ribbon_golden {
 namespace {
@@ -17,75 +14,14 @@ using render::RibbonJoin;
 using render::RibbonProfile;
 using render::RibbonStop;
 using render::RibbonStyle;
-using Path = std::vector<Point>;
 
-constexpr double PI = std::numbers::pi;
-const Path CORNER = {{-18, 13}, {0, -12}, {16, 12}};
 const Path NARROW = {{-22, 6}, {10, 0}, {-22, -6}};
-const Path WAVE = {{-24, 8}, {-10, -9}, {4, 9}, {16, -7}, {24, 6}};
-
-struct Placed {
-    double turn = 0;
-    float scale = 1;
-    Spot nudge = {0.3, -0.2};
-};
-
-struct Sheet {
-    std::vector<Ribbon> ribbons;
-
-    void add(const char* name, Path path, const RibbonStyle& style, const Placed& put = {},
-             std::vector<RibbonStop> stops = {}) {
-        const std::size_t at = ribbons.size();
-        const double x = static_cast<double>(at % COLUMNS * CELL) + CELL / 2.0 + put.nudge.x;
-        const double y = static_cast<double>(at / COLUMNS * CELL) + CELL / 2.0 + put.nudge.y;
-        const render::ShapePlace place{{static_cast<float>(x), static_cast<float>(y)},
-                                       {static_cast<float>(std::cos(put.turn)), static_cast<float>(std::sin(put.turn))},
-                                       put.scale};
-        ribbons.push_back({name, std::move(path), place, style, std::move(stops)});
-    }
-};
-
-Path arc(double radius, double from, double sweep, int legs, double squash = 1) {
-    Path path;
-    const int points = std::abs(sweep) >= 2 * PI ? legs : legs + 1;
-    for (int i = 0; i < points; ++i) {
-        const double a = from + sweep * i / legs;
-        path.push_back({static_cast<float>(radius * std::cos(a)), static_cast<float>(radius * squash * std::sin(a))});
-    }
-    return path;
-}
 
 Path hairpin() {
     Path path = {{-20, -7}};
     for (const Point& p : arc(7, -PI / 2, PI, 8)) path.push_back({p.x + 8, p.y});
     path.push_back({-20, 7});
     return path;
-}
-
-RibbonStyle line(float width, uint32_t rgba, RibbonJoin join = RibbonJoin::Miter, RibbonCap cap = RibbonCap::Butt) {
-    RibbonStyle s;
-    s.fill = paint_solid(rgba);
-    s.width = width;
-    s.join = join;
-    s.cap = cap;
-    return s;
-}
-
-RibbonStyle ring(RibbonStyle s) {
-    s.closed = true;
-    return s;
-}
-
-RibbonStyle part(RibbonStyle s, float from, float to, RibbonProfile along = RibbonProfile::Visible) {
-    s.from = from;
-    s.to = to;
-    s.along = along;
-    return s;
-}
-
-RibbonStyle painted(RibbonStyle s, const render::ShapePaint& fill) {
-    s.fill = fill;
-    return s;
 }
 
 void add_joins(Sheet& s) {
@@ -148,11 +84,6 @@ void add_paints(Sheet& s) {
     s.add("hard edge", WAVE, hard, {0.45});
 }
 
-RibbonStyle dashed(RibbonStyle s, const render::RibbonDash& dash) {
-    s.dash = dash;
-    return s;
-}
-
 void add_dashes(Sheet& s) {
     const Path straight = {{-20, 0}, {20, 0}};
     s.add("dashes round the corners", WAVE, dashed(line(8, 0xffc04080), {7, 5.37f, 6.75f}));
@@ -181,6 +112,7 @@ std::vector<Ribbon> sheet() {
     s.add("ring with a profile", arc(18, 0, 2 * PI, 24), ring(line(12, 0xffffffff)), {0.6},
           {{0, 0.4f}, {0.5f, 1, 0x40a0ffff}, {1, 0.4f}});
     add_dashes(s);
+    add_textures(s);
     s.add("widest at the screen edge", {{0, -20}, {0, 60}}, line(44, 0xe0b0ffc0), {0, 1, {38.3, 6.2}});
     return s.ribbons;
 }

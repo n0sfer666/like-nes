@@ -15,7 +15,7 @@ using namespace framework::graphics;
 
 namespace {
 
-constexpr uint64_t GOLDEN = 0x135e2d373105fcde;
+constexpr uint64_t GOLDEN = 0xbf3ea89052e389d3;
 
 int failures = 0;
 int cases = 0;
@@ -35,14 +35,15 @@ const char* const BOOK = "scale|0.5|4\n"
                          "cap|round\nprofile|whole|0,0.25|0.5,1.5,ffcc0080 | 1 , 0\nwidth|8\njoin|round\npattern|dash|6|4\n"
                          "recipe|ink|solid|000000\nwidth|2.5\n"
                          "recipe|cut|solid|ffffff\njoin|miter|2\nwidth|1\nprofile|visible|0,1\npattern|dash|0| 2.5 |-4\ncap|square\n"
-                         "recipe|flat|solid|ffffff\njoin|bevel\nwidth|32767\n"
+                         "recipe|flat|texture|planks|0,0,8,4|0,0,1,1|ffffff\njoin|bevel\nwidth|32767\npattern|texture\n"
                          "recipe|paint|solid|112233\n"
                          "shape|cross|nonzero\nstroke|ink\n"
                          "path|M0 10H30V20H0Z M10 0H20V30H10Z\n"
                          "shape|plate|evenodd\n"
                          "path|M0 0H40V40H0Z M10 10H30V30H10Z\n"
                          "stroke|cut\n"
-                         "shape|plain|evenodd\npath|M0 0H8V8Z\n";
+                         "shape|plain|evenodd\npath|M0 0H8V8Z\n"
+                         "recipe|bark|texture|planks|0,0,8,4|0,0,1,1|ffffff\npattern|texture| 12.5\npattern|dash|9|3\nwidth|6\n";
 
 struct Baked {
     std::vector<ShapeSrc> shapes;
@@ -117,11 +118,12 @@ void strokes(const RibbonTable& t) {
 
 void looks(const Baked& b) {
     RecipeTable t;
-    if (!t.open(b.recipe_bytes.data(), b.recipe_bytes.size()) || t.count() != 5) return check(false, "five recipes open");
+    if (!t.open(b.recipe_bytes.data(), b.recipe_bytes.size()) || t.count() != 6) return check(false, "six recipes open");
     const RecipeRibbon& cord = t.row(0)->ribbon;
     const RecipeRibbon& ink = t.row(1)->ribbon;
     const RecipeRibbon& cut = t.row(2)->ribbon;
     const RecipeRibbon& flat = t.row(3)->ribbon;
+    const RecipeRibbon& bark = t.row(5)->ribbon;
     check(cord.width == 8 && cord.join == static_cast<uint32_t>(RecipeJoin::Round) &&
               cord.cap == static_cast<uint32_t>(RecipeCap::Round) &&
               cord.along == static_cast<uint32_t>(RecipeAlong::Whole) && cord.stop_count == 3,
@@ -136,6 +138,9 @@ void looks(const Baked& b) {
     check(cord.dash.length == 6 && cord.dash.gap == 4 && cord.dash.shift == 0 && cut.dash.length == 0 &&
               cut.dash.gap == 2.5f && cut.dash.shift == -4 && ink.dash.gap == 0,
           "dashes, dots with a cap below them, and a whole line");
+    check(flat.texture.along_path == 1 && flat.texture.repeat == 0 && bark.texture.along_path == 1 &&
+              bark.texture.repeat == 12.5f && bark.dash.gap == 3 && cord.texture.along_path == 0,
+          "a texture along the path, by its proportions and told, with dashes too");
     check(flat.join == static_cast<uint32_t>(RecipeJoin::Bevel) && flat.width == 32767, "a bevel and the widest line");
     check(t.row(4)->ribbon.width == 0 && t.row(4)->ribbon.miter == 0, "a recipe after a line stays a fill");
 }

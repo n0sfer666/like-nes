@@ -124,6 +124,27 @@ void test_looks() {
           "a refused book keeps no line of the book before it");
 }
 
+void test_textures() {
+    Book b;
+    RecipeBook book;
+    std::string error;
+    if (!bake("recipe|a|texture|weave|2,3,8,4|0.25,0,0.5,1|ffffff\nwidth|8\npattern|texture\n"
+              "recipe|b|texture|weave|0,0,8,4|0,0,1,1|ffffff\nwidth|8\npattern|texture|5\npattern|dash|6|4\n"
+              "recipe|c|texture|weave|0,0,8,4|0,0,1,1|ffffff\nwidth|8\n", b))
+        return;
+    const NamedTexture weave{"weave", 7};
+    check(book.load(b.recipes, {{&weave, 1}, {}, nullptr, nullptr}, error), "the recipes load: " + error);
+    const RibbonLook a = book.ribbon_look(0, {}), told = book.ribbon_look(1, {}), flat = book.ribbon_look(2, {0, 0, 20, 10});
+    check(a.style.texture.along_path && a.style.texture.repeat == 0 && a.style.fill.texture == 7, "a texture along the path");
+    check(told.style.texture.along_path && told.style.texture.repeat == 5 && told.style.dash.gap == 4, "a told repeat");
+    check(!flat.style.texture.along_path && flat.style.fill.axis[2] == 20 && flat.style.fill.axis[3] == 10,
+          "a texture over the box unless told");
+    Frame f;
+    const render::Point path[] = {{0, 0}, {40, 0}};
+    check(f.list.push(f.draws, 0, path, {}, a.style) && f.list.push(f.draws, 0, path, {}, told.style),
+          "a texture along the path needs no box");
+}
+
 void refused(const Book& recipes, const RecipeSources& sources, const std::string& want) {
     RecipeBook book;
     std::string error;
@@ -150,6 +171,7 @@ int main() {
     std::printf("ribbon lines: baked ribbons and their recipes in the list of a frame\n");
     test_lines();
     test_looks();
+    test_textures();
     test_refusals();
     std::printf("framework-ribbon-lines: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;

@@ -16,6 +16,7 @@ fn fs_dye(s: Sprite) -> vec4f {
 fn fs_plain(s: Sprite) -> vec4f { return sprite_color(s); }
 fn fs_way(s: Sprite) -> vec4f { return vec4f(s.path.x / s.p0.x, 0.5 + s.path.y / s.p0.y, 0.0, 1.0); }
 fn fs_box(s: Sprite) -> vec4f { return vec4f((s.texel - s.cell.xy) / s.cell.zw, 0.0, 1.0); }
+fn fs_beside(s: Sprite) -> vec4f { return sprite_at(s, s.p0.xy); }
 )";
 
 bool Stage::init(const GpuContext& gpu, render::RibbonBuild build, WGPUTextureFormat format) {
@@ -25,6 +26,8 @@ bool Stage::init(const GpuContext& gpu, render::RibbonBuild build, WGPUTextureFo
                              "material | way | fs_way | alpha | shapes\nparam | length | scalar | pixels | 1\n"
                              "param | width | scalar | pixels | 1\n\n"
                              "material | box | fs_box | alpha | shapes\n\n"
+                             "material | beside | fs_beside | alpha | shapes\nparam | along | scalar | pixels | 1\n"
+                             "param | across | scalar | pixels | 1\n\n"
                              "material | gone | fs_gone | alpha | shapes\n\n"
                              "material | plain | fs_plain | alpha\n";
     shape_effect_golden::Library library;
