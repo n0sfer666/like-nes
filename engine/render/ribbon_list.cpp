@@ -55,6 +55,8 @@ bool path_finite(const RibbonPath& path) {
     return true;
 }
 
+bool start_valid(double start) { return std::abs(start) <= double{std::numeric_limits<float>::max()}; }
+
 float step(const RibbonPoint& a, Point b) { return std::hypot(b.x - a.x, b.y - a.y); }
 
 bool lengthless(const RibbonPath& path, float scale) {
@@ -114,7 +116,8 @@ void fill_stops(RibbonShape& r, std::span<const RibbonStop> stops) {
     }
 }
 
-RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const Laid& laid, uint32_t first) {
+RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const Laid& laid, uint32_t first,
+                     double start) {
     const float unit = std::hypot(place.dir.x, place.dir.y);
     RibbonShape r{{place.at.x, place.at.y, place.dir.x / unit, place.dir.y / unit}};
     const bool endless = style.closed && style.from == 0 && style.to == 1;
@@ -140,8 +143,9 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
     r.count = laid.count;
     r.reach = r.half * widest(style.profile);
     r.fade = style.cap == RibbonCap::Butt && !endless ? std::min(shown, 1.0f) : 1;
-    fill_ribbon_dash(r, style);
-    fill_ribbon_texture(r, style);
+    r.start = static_cast<float>(start);
+    fill_ribbon_dash(r, style, start);
+    fill_ribbon_texture(r, style, start);
     return r;
 }
 
@@ -149,7 +153,8 @@ RibbonShape shape_of(const RibbonStyle& style, const ShapePlace& place, const La
 
 bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, const ShapePlace& place,
                       const RibbonStyle& style, const ShapeMaterial& material) {
-    if (!path_finite(path) || !place_valid(place) || !style_valid(style) || !material_valid(material)) {
+    if (!path_finite(path) || !start_valid(path.start()) || !place_valid(place) || !style_valid(style) ||
+        !material_valid(material)) {
         ++rejected_;
         return false;
     }
@@ -180,7 +185,7 @@ bool RibbonList::push(DrawList& draws, int16_t layer, const RibbonPath& path, co
     const uint32_t texture = style.fill.kind == PaintKind::Texture ? style.fill.texture : ANY_TEXTURE;
     if (!draws.push(DrawKind::Ribbons, layer, {count_, 1, texture, material.material, count_})) return false;
     RibbonShape& shape = shapes_[count_++];
-    shape = shape_of(style, place, laid, placed_);
+    shape = shape_of(style, place, laid, placed_, path.start());
     if (material.material != NO_MATERIAL) {
         fill_ribbon_box(shape, points_.subspan(placed_, laid.count));
         std::ranges::copy(material.params.value, shape.params);

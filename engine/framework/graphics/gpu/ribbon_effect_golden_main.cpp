@@ -29,6 +29,7 @@ int main(int argc, char** argv) {
     for (const render::RibbonBuild build : {render::RibbonBuild::Auto, render::RibbonBuild::Cpu}) {
         fails += check_sheet(gpu, build, false) + check_sheet(gpu, build, true);
         fails += check_path(gpu, build) + check_box(gpu, build) + check_rolled(gpu, build);
+        fails += check_live(gpu, build);
         fails += check_refusals(gpu, build) + check_untold(gpu, build) + check_reload(gpu, build) + check_load(gpu, build);
     }
     fails += check_limits(gpu);

@@ -5,7 +5,7 @@
 #include "ribbon_batch.hpp"
 
 // docs:begin(room)
-inline constexpr uint32_t MAX_RIBBONS = 4;
+inline constexpr uint32_t MAX_RIBBONS = 8;
 inline constexpr uint32_t MAX_RIBBON_POINTS = 256;
 
 struct Ribbons {

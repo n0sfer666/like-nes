@@ -34,10 +34,14 @@ constexpr Patch ROPE[] = {{329, 5, 335, 11, GOLD}, {345, 5, 351, 11, GOLD}, {361
                           {337, 5, 343, 11, EMPTY}, {353, 5, 359, 11, EMPTY}};
 constexpr Patch PLATE[] = {{339, 27, 365, 29, ROSE}, {339, 51, 365, 53, ROSE}, {339, 27, 341, 53, ROSE},
                            {363, 27, 365, 53, ROSE}, {343, 31, 361, 49, EMPTY}};
+constexpr Patch WAKE[] = {{418, 13, 422, 19, SKY}, {427, 13, 431, 19, SKY}, {408, 13, 416, 19, EMPTY},
+                          {424, 13, 425, 19, EMPTY}, {433, 13, 440, 19, EMPTY}};
+constexpr Patch CORD[] = {{414, 49, 418, 51, ROSE}, {392, 36, 393, 38, ROSE}, {411, 36, 421, 44, EMPTY},
+                          {392, 48, 398, 60, EMPTY}};
 constexpr Check CHECKS[] = {
     {"circle", CIRCLE}, {"merged drops", DROPS}, {"badge", BADGE}, {"wave", WAVES}, {"line above the wave", LINE},
     {"ribbon along a curve", TRAIL}, {"closed ribbon", RING}, {"dashes along a ribbon", ROPE},
-    {"stroke of a shape", PLATE}};
+    {"stroke of a shape", PLATE}, {"wake behind a ship", WAKE}, {"hanging cord", CORD}};
 
 bool matches(const uint8_t* pixel, uint32_t color) {
     for (uint32_t i = 0; i < 4; ++i)

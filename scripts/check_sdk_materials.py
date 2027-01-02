@@ -16,7 +16,7 @@ from sdk_consumer_lib import EXE, ROOT, SYSTEM, attempt, capture, check_inventor
 EXAMPLE = ROOT / "docs/examples/sdk"
 CHECKS = ("plain sprite", "scanlines", "melt", "half of the sprite is left", "library dissolve")
 SHAPES = ("circle", "merged drops", "badge", "wave", "line above the wave", "ribbon along a curve",
-          "closed ribbon", "dashes along a ribbon", "stroke of a shape")
+          "closed ribbon", "dashes along a ribbon", "stroke of a shape", "wake behind a ship", "hanging cord")
 BUILD_TIMEOUT = 300
 
 

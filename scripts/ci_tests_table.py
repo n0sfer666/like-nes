@@ -107,6 +107,9 @@ CASES = {
         "unorm on cpu: dye: 0 mismatched", "srgb on cpu: dye: 0 mismatched",
         "path: a ring: 0 wrong", "path on cpu: a ring: 0 wrong", "box: 0 wrong", "box on cpu: 0 wrong",
         "rolled: 1,0: 0 wrong", "rolled on cpu: 1,0: 0 wrong",
+        "live: dashes: 0 moved", "live: texture: 0 moved", "live: texture in an effect: 0 moved", "live: way: 0 moved",
+        "live on cpu: dashes: 0 moved", "live on cpu: texture: 0 moved",
+        "live on cpu: texture in an effect: 0 moved", "live on cpu: way: 0 moved",
         "one storage buffer: 0 uncaptured errors")),),
     "framework_ribbon_golden": (Case(want=(
         "ribbon-golden: PASS", "ribbon-golden: unorm: 0 mismatched", "ribbon-golden: srgb: 0 mismatched",

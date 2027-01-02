@@ -14,7 +14,7 @@ of all ribbons in the frame:
 
 <!-- snippet: docs/examples/sdk/shapes/ribbons.hpp#room -->
 ```cpp
-inline constexpr uint32_t MAX_RIBBONS = 4;
+inline constexpr uint32_t MAX_RIBBONS = 8;
 inline constexpr uint32_t MAX_RIBBON_POINTS = 256;
 
 struct Ribbons {
@@ -177,6 +177,65 @@ Both functions return `false` in two cases:
 
 The buffer must not overlap the input points.
 
+## Live ribbons
+
+A trail behind a ship or a swinging rope changes every frame. `render::LiveRibbon` keeps the points of such a line
+between frames. Name the largest number of points when you create it: memory is taken once, and the ribbon never grows
+beyond it.
+
+<!-- snippet: docs/examples/sdk/shapes/live.hpp#room -->
+```cpp
+render::LiveRibbon wake_{4};
+render::LiveRibbon cord_{9};
+```
+<!-- /snippet -->
+
+For a trail, add one point at a time. When there is no room left, the oldest point goes away:
+
+<!-- snippet: docs/examples/sdk/shapes/live.cpp#wake -->
+```cpp
+if (!wake_.add_point(ship)) return false;
+const render::RibbonStyle style = {.fill = render::paint_solid(SKY), .width = 8, .dash = {6, 3}};
+return list.push(draws, BACK, wake_.path(), {.at = {390, 16}}, style);
+```
+<!-- /snippet -->
+
+The ribbon remembers the length of the part that is gone. Dashes, the texture along the path and `s.path.x` of an
+effect are counted from the very first point, so the pattern of an open ribbon stays where it was drawn and does not crawl after
+the ship. With `closed` it does move: the dashes and the texture are fitted to the length of the ring anew.
+
+For a rope, give all the points anew every frame. The pattern is then counted from the first of them:
+
+<!-- snippet: docs/examples/sdk/shapes/live.cpp#cord -->
+```cpp
+std::array<render::Point, 9> points;
+for (uint32_t i = 0; i < points.size(); ++i) {
+    const float t = static_cast<float>(i) / 8;
+    points[i] = {48 * t, sag * 4 * t * (1 - t)};
+}
+if (!cord_.set_points(points)) return false;
+const render::RibbonStyle style = {.fill = render::paint_solid(ROSE), .width = 6, .join = render::RibbonJoin::Round};
+return list.push(draws, BACK, cord_.path(), {.at = {392, 36}}, style);
+```
+<!-- /snippet -->
+
+- `add_point` returns `false` if a coordinate is infinite or NaN. `set_points` returns `false` in the same case, and also
+  if there are more points than room. The ribbon keeps its old points.
+- A point is taken every time you add it, even if the ship stands still: the trail catches up with the ship and
+  disappears. To keep the trail, do not add a point until the ship moves.
+- The length of a trail depends on the distance between its points. Add them at every simulation step, not at every
+  frame, and the trail is the same at any frame rate.
+- `clear()` forgets the points and the length. Call it when the ship jumps to another place, otherwise a line is
+  drawn across the screen.
+- Take `path()` again after every change: it points at the memory of the ribbon and does not copy it. Passing
+  `points()` to `push` draws the same line but loses the length, and the pattern crawls.
+- `s.path.x` grows with the whole way, so it does not tell how close a place is to the end of the trail. To fade the
+  end out, use the profile.
+- On a very long way `s.path.x` loses precision: after a million units it is rounded to 1/16. Dashes and the
+  texture are not affected.
+
+To thin the trail out towards its end, use a [profile](#profile): the point `at = 0` is the oldest one.
+
 ## Ribbons from a file
 
 A line that does not change can be drawn in a vector editor and baked, like a shape. Its look is stored next
@@ -298,7 +357,8 @@ fn fs_dash(s: Sprite) -> vec4f {
 
 The distance is counted from the start of the whole path, even if `from` hides its beginning: the dashes stay
 in place while the ribbon draws itself. To move them, change the parameter `shift` every frame. `s.path.y` is
-positive on the right, if you look along the path.
+positive on the right, if you look along the path. On a [live ribbon](#live-ribbons) the distance also includes the
+part that is gone.
 
 Ribbons whose material has no mark are not drawn, `unshaded()` of the renderer counts them.
 

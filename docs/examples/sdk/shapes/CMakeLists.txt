@@ -1,4 +1,5 @@
-add_executable(sdk_shapes main.cpp lines.cpp ribbons.cpp scene.cpp screen.cpp target.cpp wave.cpp frame_check.cpp)
+add_executable(sdk_shapes main.cpp lines.cpp live.cpp ribbons.cpp scene.cpp screen.cpp target.cpp wave.cpp
+  frame_check.cpp)
 target_link_libraries(sdk_shapes PRIVATE like-nes::engine)
 like_nes_add_game(sdk_shapes)
 # docs:begin(bake)

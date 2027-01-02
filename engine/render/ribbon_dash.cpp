@@ -13,7 +13,7 @@ bool dash_invisible(const RibbonStyle& style) {
     return style.dash.gap > 0 && style.dash.length == 0 && style.cap == RibbonCap::Butt;
 }
 
-void fill_ribbon_dash(RibbonShape& shape, const RibbonStyle& style) {
+void fill_ribbon_dash(RibbonShape& shape, const RibbonStyle& style, double start) {
     if (style.dash.gap == 0) return;
     const float told = style.dash.length + style.dash.gap;
     const float fit = style.closed ? shape.length / std::max(std::round(shape.length / told), 1.0f) / told : 1;
@@ -23,7 +23,7 @@ void fill_ribbon_dash(RibbonShape& shape, const RibbonStyle& style) {
         shape.fade *= butt ? style.dash.length / told : 1;
         return;
     }
-    const float shift = std::fmod(style.dash.shift, told) * fit;
+    const float shift = static_cast<float>(std::fmod(start + double{style.dash.shift}, double{told})) * fit;
     shape.dash[0] = length;
     shape.dash[1] = period;
     shape.dash[2] = shift < 0 ? shift + period : shift;

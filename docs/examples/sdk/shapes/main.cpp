@@ -2,6 +2,7 @@
 
 #include "frame_check.hpp"
 #include "lines.hpp"
+#include "live.hpp"
 #include "platform_args.hpp"
 #include "ribbons.hpp"
 #include "scene.hpp"
@@ -21,6 +22,7 @@ bool draw(const GpuContext& gpu) {
     Lists lists;
     Ribbons ribbons;
     Lines lines;
+    Live live;
     if (!screen.start(gpu, format) || !screen.load() || !ribbons.start(gpu, format) || !lines.load(screen.quads))
         return false;
     const Target target(gpu, format, WIDTH, HEIGHT);
@@ -40,7 +42,9 @@ bool draw(const GpuContext& gpu) {
 
     render::FrameCount count;
     for (uint32_t frame = 0; frame < FRAMES; ++frame) {
-        if (!fill(lists, screen, 0) || !ribbons.fill(lists.draws) || !lines.fill(ribbons.list, lists.draws)) return false;
+        if (!fill(lists, screen, 0) || !ribbons.fill(lists.draws) || !lines.fill(ribbons.list, lists.draws) ||
+            !live.fill(ribbons.list, lists.draws, frame))
+            return false;
         const std::span<const render::DrawRun> runs = close(lists, screen);
         if (runs.empty() || !ribbons.upload(lists.draws, screen.quads)) return false;
         // docs:begin(frame)

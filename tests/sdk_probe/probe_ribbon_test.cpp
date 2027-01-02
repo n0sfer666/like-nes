@@ -7,6 +7,7 @@
 #include "draw_runs.hpp"
 #include "field_make.hpp"
 #include "gpu.hpp"
+#include "live_ribbon.hpp"
 #include "probe_offscreen.hpp"
 #include "ribbon_curves.hpp"
 #include "shape_place.hpp"
@@ -20,6 +21,8 @@ constexpr int ZOOM = 2;
 constexpr float TOLERANCE = 0.25f / ZOOM;
 constexpr render::Point ARCH[] = {{-12, 8}, {-12, -8}, {12, -8}, {12, 8}};
 constexpr render::Point RING[] = {{0, -4}, {4, 0}, {0, 4}, {-4, 0}};
+
+constexpr uint32_t MAX_RIBBONS = 3, MAX_POINTS = 192;
 
 int fails = 0;
 
@@ -51,7 +54,7 @@ struct Renderers {
 
     bool init(const GpuContext& gpu) {
         const WGPUTextureFormat format = WGPUTextureFormat_RGBA8Unorm;
-        return quads.init(gpu.device, gpu.queue, format, 1) && ribbons.init(gpu.device, gpu.queue, format, 3, 192);
+        return quads.init(gpu.device, gpu.queue, format, 1) && ribbons.init(gpu.device, gpu.queue, format, MAX_RIBBONS, MAX_POINTS);
     }
     ~Renderers() {
         ribbons.shutdown();
@@ -66,11 +69,11 @@ void draw_ribbons(const GpuContext& gpu) {
         return;
     Renderers r;
     if (!check(r.init(gpu), "the renderers start")) return;
-    render::DrawItem items[3];
-    uint64_t keys[3];
-    render::DrawRun runs[3];
-    render::RibbonPoint points[192];
-    render::RibbonShape shapes[3];
+    render::DrawItem items[MAX_RIBBONS];
+    uint64_t keys[MAX_RIBBONS];
+    render::DrawRun runs[MAX_RIBBONS];
+    render::RibbonPoint points[MAX_POINTS];
+    render::RibbonShape shapes[MAX_RIBBONS];
     render::DrawList draws(items, keys);
     render::RibbonList ribbons(points, shapes);
     const render::RibbonStyle wide{.fill = render::paint_solid(0x20c060ff), .width = 4, .cap = render::RibbonCap::Round};
@@ -99,6 +102,32 @@ void draw_ribbons(const GpuContext& gpu) {
     check(is(px, 32, 44, 0, 0, 0), "nothing inside the ring");
 }
 
+void draw_trail(const GpuContext& gpu) {
+    render::LiveRibbon live(3);
+    for (int i = 0; i < 6; ++i) check(live.add_point({static_cast<float>(i * 5 - 12), 0}), "a live ribbon takes a point");
+    check(live.points().size() == 3 && live.path().start() == 15, "the oldest points are dropped");
+    Renderers r;
+    if (!check(r.init(gpu), "the renderers start")) return;
+    render::DrawItem items[1];
+    uint64_t keys[1];
+    render::DrawRun runs[1];
+    render::RibbonPoint points[3];
+    render::RibbonShape shapes[1];
+    render::DrawList draws(items, keys);
+    render::RibbonList ribbons(points, shapes);
+    const render::RibbonStyle dashed{.fill = render::paint_solid(0x20c060ff), .width = 6, .dash = {4, 3}};
+    check(ribbons.push(draws, 0, live.path(), place(0, 0), dashed), "a live ribbon is taken");
+    const uint32_t count = draws.build(runs);
+    check(count == 1 && r.ribbons.upload(ribbons, draws, r.quads, SIDE, SIDE), "its run is uploaded");
+    const std::vector<uint8_t> px = probe::offscreen(gpu, [&](WGPURenderPassEncoder pass) {
+        render::draw_runs(pass, {r.quads, r.fields, r.meshes, std::span(runs).first(count), &r.ribbons});
+    });
+    check(is(px, 40, 32, 0x20, 0xc0, 0x60) && is(px, 41, 32, 0x20, 0xc0, 0x60), "a dash goes on from the dropped points");
+    check(is(px, 45, 32, 0, 0, 0) && is(px, 49, 32, 0, 0, 0), "and its gap stays in place");
+    check(is(px, 52, 32, 0x20, 0xc0, 0x60) && is(px, 56, 32, 0x20, 0xc0, 0x60), "as does the next dash");
+    check(is(px, 30, 32, 0, 0, 0), "nothing is left of the dropped part");
+}
+
 } // namespace
 
 int main() {
@@ -108,6 +137,7 @@ int main() {
         return 1;
     }
     draw_ribbons(gpu);
+    draw_trail(gpu);
     gpu.shutdown();
     std::printf("probe-ribbon: %s\n", fails == 0 ? "PASS" : "FAIL");
     return fails == 0 ? 0 : 1;

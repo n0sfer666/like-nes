@@ -99,7 +99,8 @@ target_compile_definitions(framework_shape_effect_golden PRIVATE FRAMEWORK_ALLOC
 add_executable(framework_ribbon_effect_golden
   ribbon_effect_golden_main.cpp ribbon_effect_golden_stage.cpp ribbon_effect_golden_sheet.cpp
   ribbon_effect_golden_path.cpp ribbon_effect_golden_rolled.cpp ribbon_effect_golden_way.cpp ribbon_effect_golden_refuse.cpp
-  ribbon_effect_golden_load.cpp ribbon_effect_golden_limits.cpp ribbon_golden_scene.cpp ribbon_golden_texture_scene.cpp
+  ribbon_effect_golden_load.cpp ribbon_effect_golden_limits.cpp ribbon_effect_golden_live.cpp
+  ribbon_golden_scene.cpp ribbon_golden_texture_scene.cpp
   shape_effect_golden_library.cpp mesh_golden_bake.cpp mesh_golden_scene.cpp field_golden_scene.cpp
   field_golden_outline.cpp field_golden_ref.cpp golden_target.cpp golden_device.cpp)
 target_link_libraries(framework_ribbon_effect_golden PRIVATE

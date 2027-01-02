@@ -16,7 +16,7 @@ struct RibbonShape {
     count: u32,
     reach: f32,
     fade: f32,
-    pad: f32,
+    start: f32,
     box: vec4<f32>,
     p0: vec4<f32>,
     p1: vec4<f32>,

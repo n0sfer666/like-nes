@@ -15,7 +15,7 @@ fn ribbon_local(in: RibbonOut, p: vec2<f32>) -> vec2<f32> {
     let cut = ribbon_cap_kind(ribbon_shapes[id].paint.x) == 0u;
     let at = select(way.x + ribbon_overrun(in, p), inside, cut) + RIBBON_SEAM * 0.5;
     let period = ribbon_shapes[id].axis.z;
-    let turn = at / scale / period;
+    let turn = (at / scale + ribbon_shapes[id].axis.x) / period;
     return vec2<f32>((turn - floor(turn)) * period, way.y * 0.5 / ribbon_edge(id, way.x).half);
 }
 )";

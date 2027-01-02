@@ -174,7 +174,7 @@ functions give on a shape:
 | `s.tint` | white for a color and a gradient, the tint for a texture; on a ribbon, multiplied by the color of its profile |
 | `s.cell` | the bounding box of the shape; for a texture, its rectangle in texels |
 | `aux_at(s)` | the second texture, repeated from the corner of `s.cell` |
-| `s.path` | on a ribbon, the distance along the path and from its middle line, in units of the ribbon; zeros on everything else |
+| `s.path` | on a ribbon, the distance along the path and from its middle line, in units of the ribbon; on a [live ribbon](ribbons.md#live-ribbons), with the part that is gone; zeros on everything else |
 
 Without a texture, `off` and `s.texel` are in units of the shape, before its scale, so the second
 texture grows together with the shape. With a texture `s.texel` is not rounded, and it leaves `s.cell`

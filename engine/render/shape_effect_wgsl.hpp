@@ -135,7 +135,7 @@ fn ribbon_sprite(in: RibbonOut) -> Sprite {
     let box = select(ribbon_shapes[id].box, paint.axis, ribbon_rolled(id));
     var s = shape_sprite(paint, box, ribbon_local(in, p), ribbon_shapes[id].p0, ribbon_shapes[id].p1);
     s.tint = vec4<f32>(to_srgb(to_linear(s.tint.rgb) * tint.rgb / max(tint.a, 1e-6)), s.tint.a * tint.a);
-    s.path = way / scale;
+    s.path = way / scale + vec2<f32>(ribbon_shapes[id].start, 0.0);
     return s;
 }
 

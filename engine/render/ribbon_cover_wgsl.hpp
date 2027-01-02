@@ -105,7 +105,9 @@ fn ribbon_spot(in: RibbonOut, p: vec2<f32>) -> RibbonSpot {
 
 fn ribbon_fill(id: u32) -> ShapePaint {
     let paint = ribbon_shapes[id].paint;
-    return ShapePaint(paint.x, paint.yz, ribbon_shapes[id].axis, ribbon_shapes[id].texels);
+    var axis = ribbon_shapes[id].axis;
+    if (ribbon_rolled(id)) { axis.x = 0.0; }
+    return ShapePaint(paint.x, paint.yz, axis, ribbon_shapes[id].texels);
 }
 
 fn ribbon_grain(id: u32) -> u32 {
