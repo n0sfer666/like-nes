@@ -19,6 +19,7 @@ bool Cache::init(const CacheDesc& d) {
     if (!d.device || !d.table) return false;
     device_ = d.device;
     target_ = d.target;
+    ribbons_ = d.ribbons;
     table_ = d.table;
     wgsl_ = d.wgsl ? d.wgsl : "";
 

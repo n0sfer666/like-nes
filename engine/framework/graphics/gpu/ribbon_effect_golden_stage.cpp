@@ -29,7 +29,7 @@ bool Stage::init(const GpuContext& gpu, render::RibbonBuild build, WGPUTextureFo
                              "material | plain | fs_plain | alpha\n";
     shape_effect_golden::Library library;
     const std::vector<uint8_t> image = field_golden::texels();
-    return shape_effect_golden::bake_text(text, library) && quads.init(gpu.device, gpu.queue, format, 1) &&
+    return shape_effect_golden::bake_text(text, library) && quads.init(gpu.device, gpu.queue, format, 1, build) &&
            quads.add_texture(image.data(), field_golden::TEX, field_golden::TEX) &&
            renderer.init(gpu.device, gpu.queue, format, static_cast<uint32_t>(shapes.size()),
                          static_cast<uint32_t>(points.size()), build) &&

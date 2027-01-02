@@ -10,6 +10,7 @@
 #include "diag.hpp"
 #include "material_table.hpp"
 #include "pass_format.hpp"
+#include "ribbon_types.hpp"
 
 namespace mat {
 
@@ -49,7 +50,7 @@ public:
     ~ShapeSet() { clear(); }
 
     bool build(WGPUDevice device, const render::PassFormat& target, std::span<const ShapeRequest> requests,
-               const char* wgsl, const std::string& file);
+               const char* wgsl, const std::string& file, std::span<const render::RibbonBuild> ribbons);
     void clear();
     void swap(ShapeSet& other);
 

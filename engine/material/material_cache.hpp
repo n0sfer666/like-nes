@@ -20,6 +20,7 @@ struct CacheDesc {
     WGPUQueue queue = nullptr;
     render::PassFormat target;
     const Table* table = nullptr;
+    render::RibbonBuild ribbons = render::RibbonBuild::Auto;
     const char* wgsl = nullptr;   // функции эффектов: вершинную ступень и обёртки добавляет движок
 };
 
@@ -67,6 +68,7 @@ private:
 
     WGPUDevice device_ = nullptr;
     render::PassFormat target_;
+    render::RibbonBuild ribbons_ = render::RibbonBuild::Auto;
     const Table* table_ = nullptr;
     std::string wgsl_;   // текст в собственности: кэш переживает его источник
     WGPUShaderModule module_ = nullptr;

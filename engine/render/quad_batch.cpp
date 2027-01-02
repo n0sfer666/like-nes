@@ -31,13 +31,14 @@ QuadRenderer::QuadRenderer() = default;
 QuadRenderer::~QuadRenderer() { shutdown(); }
 
 bool QuadRenderer::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target,
-                        uint32_t capacity) {
+                        uint32_t capacity, RibbonBuild ribbons) {
     shutdown();
     if (device == nullptr || queue == nullptr || capacity == 0) return false;
     device_ = device;
     queue_ = queue;
     capacity_ = capacity;
     target_ = target;
+    ribbons_ = ribbons;
     texel_ = quad_texel_format(target.color);
     layout_ = make_quad_layout(device);
     pipeline_ = make_quad_pipeline(device, target, layout_);
@@ -83,7 +84,7 @@ bool QuadRenderer::add_materials(const MaterialSource& source, MaterialSet& out)
     if (device_ == nullptr) return false;
     if (!materials_) {
         auto materials = std::make_unique<QuadMaterials>();
-        if (!materials->init(device_, queue_, target_, capacity_)) return false;
+        if (!materials->init(device_, queue_, target_, capacity_, ribbons_)) return false;
         materials_ = std::move(materials);
     }
     return materials_->add(source, out);
@@ -101,8 +102,8 @@ bool QuadRenderer::add_materials(const asset::BundleView& own, MaterialSet& out,
     return add_materials(MaterialSource{&read.table, read.wgsl, read.textures}, out);
 }
 
-bool QuadRenderer::draws_shapes(uint32_t material) const {
-    return materials_ && materials_->shapes(material) != nullptr;
+bool QuadRenderer::draws_shapes(DrawKind kind, uint32_t material, RibbonBuild build) const {
+    return materials_ && materials_->shape_pipeline(kind, material, build) != nullptr;
 }
 
 bool QuadRenderer::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,

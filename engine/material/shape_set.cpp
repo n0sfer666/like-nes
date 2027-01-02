@@ -52,18 +52,22 @@ const detail::EntryWrapper WRAPPERS[] = {
     }};
 
 struct Layouts {
-    explicit Layouts(WGPUDevice device)
+    Layouts(WGPUDevice device, std::span<const render::RibbonBuild> ribbons)
         : texture(render::make_quad_layout(device)), mesh(render::make_mesh_layout(device)),
-          field(render::make_field_layout(device)),
-          ribbon(render::accepted_ribbon_layout(device, render::RibbonBuild::Auto)),
-          segment(render::accepted_ribbon_layout(device, render::RibbonBuild::Cpu)), aux(detail::make_aux_layout(device)) {}
+          field(render::make_field_layout(device)), aux(detail::make_aux_layout(device)) {
+        for (const render::RibbonBuild build : ribbons) {
+            if (build == render::RibbonBuild::Auto) ribbon = render::accepted_ribbon_layout(device, build);
+            if (!segment && (!ribbon || build == render::RibbonBuild::Cpu))
+                segment = render::accepted_ribbon_layout(device, render::RibbonBuild::Cpu);
+        }
+    }
     Layouts(const Layouts&) = delete;
     Layouts& operator=(const Layouts&) = delete;
     ~Layouts() {
         for (WGPUBindGroupLayout l : {texture, mesh, field, ribbon, segment, aux})
             if (l) wgpuBindGroupLayoutRelease(l);
     }
-    WGPUBindGroupLayout texture, mesh, field, ribbon, segment, aux;
+    WGPUBindGroupLayout texture, mesh, field, aux, ribbon = nullptr, segment = nullptr;
 };
 
 std::array<WGPURenderPipeline, 4> all(const ShapePipelines& p) { return {p.mesh, p.field, p.ribbon, p.segment}; }
@@ -113,7 +117,7 @@ std::vector<ShapeRequest> shape_requests(const Table& table) {
 }
 
 bool ShapeSet::build(WGPUDevice device, const render::PassFormat& target, std::span<const ShapeRequest> requests,
-                     const char* wgsl, const std::string& file) {
+                     const char* wgsl, const std::string& file, std::span<const render::RibbonBuild> ribbons) {
     clear();
     if (requests.empty()) return true;
     std::vector<const char*> names;
@@ -129,7 +133,7 @@ bool ShapeSet::build(WGPUDevice device, const render::PassFormat& target, std::s
         if (module) wgpuShaderModuleRelease(module);
         return false;
     }
-    const Layouts layouts(device);
+    const Layouts layouts(device, ribbons);
     for (const ShapeRequest& r : requests) {
         if (!detail::has_entry(wgsl, r.entry)) {
             diags_.push_back({file, 0, 0, std::string("no entry point `") + r.entry + "` in the library module"});

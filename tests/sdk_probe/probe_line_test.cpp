@@ -46,7 +46,7 @@ struct Screen {
         if (!check(art.table("shapes", shapes) && art.table("recipes", recipes) && art.table("ribbons", ribbons),
                    "the tables open"))
             return false;
-        if (!check(quads.init(gpu.device, gpu.queue, format, 1) &&
+        if (!check(quads.init(gpu.device, gpu.queue, format, 1, build) &&
                        renderer.init(gpu.device, gpu.queue, format, 2, 16, build) &&
                        quads.add_materials(effects.view, materials),
                    "the renderers start"))

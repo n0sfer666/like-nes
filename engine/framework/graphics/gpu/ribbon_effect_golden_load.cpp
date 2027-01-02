@@ -10,7 +10,7 @@
 namespace ribbon_effect_golden {
 namespace {
 
-constexpr uint32_t COUNT = 5000, COLUMNS = 100, STEP = 5, LOST = 7, FRAMES = 4;
+constexpr uint32_t COUNT = 5000, COLUMNS = 100, STEP = 5, LOST = 7, FRAMES = 4, PIPELINES = 21;
 constexpr Size FRAME{COLUMNS * STEP, COUNT / COLUMNS * STEP};
 constexpr render::Point PATH[] = {{-2, -1}, {0, 0}, {2, 1}};
 
@@ -84,7 +84,8 @@ int check_load(GpuContext& gpu, render::RibbonBuild build) {
     ok = expect(s.renderer.culled() == (COUNT + LOST - 1) / LOST, "ribbons with effects are culled as the others") && ok;
     ok = expect(drawn == FRAMES * 2, "ribbons of one layer and one material are one draw") && ok;
     ok = expect(allocs == 0, "feeding, sorting and recording a warm frame allocate nothing") && ok;
-    ok = expect(cache->pipelines_created() == pipelines, "a warm frame creates no pipeline") && ok;
+    ok = expect(pipelines == PIPELINES && cache->pipelines_created() == pipelines,
+                "loading builds one ribbon pipeline per effect and a frame builds none") && ok;
     return expect(wrong == 0, "the parameters stay with their ribbons through the sort and the culling") && ok ? 0 : 1;
 }
 

@@ -23,11 +23,12 @@ public:
     QuadMaterials& operator=(const QuadMaterials&) = delete;
     ~QuadMaterials();
 
-    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity);
+    bool init(WGPUDevice device, WGPUQueue queue, const PassFormat& target, uint32_t capacity,
+              RibbonBuild ribbons);
     bool add(const MaterialSource& source, MaterialSet& out);
     bool upload(std::span<const QuadParams> params);
     bool bind(WGPURenderPassEncoder pass, const QuadRun& run) const;
-    const mat::ShapePipelines* shapes(uint32_t material) const;
+    WGPURenderPipeline shape_pipeline(DrawKind kind, uint32_t material, RibbonBuild build) const;
     bool bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
                      RibbonBuild build = RibbonBuild::Auto) const;
     mat::Cache* cache(uint32_t material);
@@ -56,6 +57,7 @@ private:
     WGPUDevice device_ = nullptr;
     WGPUQueue queue_ = nullptr;
     PassFormat target_;
+    RibbonBuild ribbons_ = RibbonBuild::Auto;
     WGPUBuffer params_ = nullptr;
     uint32_t capacity_ = 0;
     uint32_t uploaded_ = 0;

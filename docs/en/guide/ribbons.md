@@ -310,5 +310,7 @@ devices, mostly phones with OpenGL ES, do not have them. There the CPU does this
 chooses by itself, and the picture is the same. `built_on_cpu()` tells which way was chosen.
 
 To test the second way on your computer, pass `render::RibbonBuild::Cpu` as the last argument of `init`.
+If your ribbons use effects, pass it to `QuadRenderer::init` too: an effect is prepared for one way only.
+Ribbons whose effect was prepared for the other way are not drawn, and `unshaded()` counts them.
 
 If the device has no storage buffers in the fragment shader either, `init` returns `false`.

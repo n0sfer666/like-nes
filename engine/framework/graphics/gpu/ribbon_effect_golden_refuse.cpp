@@ -47,6 +47,17 @@ int check_refusals(GpuContext& gpu, render::RibbonBuild build) {
     return ok ? 0 : 1;
 }
 
+int check_untold(GpuContext& gpu, render::RibbonBuild build) {
+    Stage s(2, 8);
+    const auto other = build == render::RibbonBuild::Cpu ? render::RibbonBuild::Auto : render::RibbonBuild::Cpu;
+    if (!expect(s.init(gpu, build) && s.renderer.init(gpu.device, gpu.queue, WGPUTextureFormat_RGBA8Unorm, 2, 8, other),
+                "the ribbons are built another way than the effects"))
+        return 1;
+    bool ok = expect(line(s, s.use("dye")) && s.renderer.unshaded() == 1, "an effect built for the other way is counted");
+    ok = expect(is(picture(gpu, s, FRAME), CLEAR), "and draws nothing") && ok;
+    return expect(line(s, {}) && is(picture(gpu, s, FRAME), WHITE), "a ribbon without an effect is drawn") && ok ? 0 : 1;
+}
+
 int check_reload(GpuContext& gpu, render::RibbonBuild build) {
     Stage s(2, 8);
     if (!expect(s.init(gpu, build), "the stage of the reload is ready")) return 1;

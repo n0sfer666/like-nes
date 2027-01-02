@@ -31,7 +31,7 @@ bool ShapeEffects::collect(const DrawList& draws, DrawKind kind, std::span<const
         for (uint32_t k = 0; k < r.count; ++k)
             std::copy(std::begin(params[r.params + k].value), std::end(params[r.params + k].value),
                       ordered_[to + k].params);
-        if (!materials.draws_shapes(r.material)) unshaded_ += r.count;
+        if (!materials.draws_shapes(kind, r.material)) unshaded_ += r.count;
         taken_ = placed;
     }
     return true;

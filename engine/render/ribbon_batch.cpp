@@ -89,7 +89,7 @@ bool RibbonRenderer::upload(const RibbonList& ribbons, const DrawList& draws, co
     if (!in_draw_order(draws, DrawKind::Ribbons, ribbons.shapes(), std::span(ordered_), taken)) return false;
     if (!keep_visible(ribbons, taken, static_cast<float>(screen_w), static_cast<float>(screen_h))) return false;
     untextured_ = frame_.untextured(draws, DrawKind::Ribbons, textures);
-    unshaded_ = frame_.unshaded(draws, DrawKind::Ribbons, textures);
+    unshaded_ = frame_.unshaded(draws, DrawKind::Ribbons, textures, build_);
     if (uploaded_ == 0) return true;
     const std::size_t placed = starts_[slots_];
     frame_.resize(screen_w, screen_h);

@@ -21,6 +21,8 @@ namespace {
 const WGPUBackendType TARGETS[] = {WGPUBackendType_Metal, WGPUBackendType_Vulkan,
                                    WGPUBackendType_D3D12};
 
+constexpr render::RibbonBuild BOTH_WAYS[] = {render::RibbonBuild::Auto, render::RibbonBuild::Cpu};
+
 ShaderDiag missing_entry(const std::string& file, const char* entry) {
     ShaderDiag d;
     d.file = file;
@@ -68,7 +70,7 @@ void validate_target(WGPUDevice dev, const std::string& file, const char* wgsl, 
     }
     ShapeSet shapes;
     if (r.diags.empty()) {
-        shapes.build(dev, target, shape_requests(table), wgsl, file);
+        shapes.build(dev, target, shape_requests(table), wgsl, file, BOTH_WAYS);
         r.pipelines += shapes.created();
         r.diags.insert(r.diags.end(), shapes.diags().begin(), shapes.diags().end());
     }

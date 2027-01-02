@@ -45,10 +45,11 @@ QuadMaterials::~QuadMaterials() {
 }
 
 bool QuadMaterials::init(WGPUDevice device, WGPUQueue queue, const PassFormat& target,
-                         uint32_t capacity) {
+                         uint32_t capacity, RibbonBuild ribbons) {
     device_ = device;
     queue_ = queue;
     target_ = target;
+    ribbons_ = ribbons;
     capacity_ = capacity;
     WGPUBufferDescriptor bd = {};
     bd.usage = WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst;
@@ -121,6 +122,7 @@ bool QuadMaterials::add(const MaterialSource& source, MaterialSet& out) {
     desc.device = device_;
     desc.queue = queue_;
     desc.target = target_;
+    desc.ribbons = ribbons_;
     desc.table = &set->rows->table;
     desc.wgsl = source.wgsl;
     if (!set->cache.init(desc)) return false;
@@ -171,15 +173,15 @@ bool QuadMaterials::bind(WGPURenderPassEncoder pass, const QuadRun& run) const {
     return true;
 }
 
-const mat::ShapePipelines* QuadMaterials::shapes(uint32_t material) const {
+WGPURenderPipeline QuadMaterials::shape_pipeline(DrawKind kind, uint32_t material, RibbonBuild build) const {
     const Set* set = set_of(material);
-    return set ? set->cache.ready_shapes(material - set->rows->first) : nullptr;
+    const mat::ShapePipelines* pipes = set ? set->cache.ready_shapes(material - set->rows->first) : nullptr;
+    return pipes ? pipeline_of(*pipes, kind, build) : nullptr;
 }
 
 bool QuadMaterials::bind_shapes(WGPURenderPassEncoder pass, DrawKind kind, uint32_t material,
                                 RibbonBuild build) const {
-    const mat::ShapePipelines* pipes = shapes(material);
-    WGPURenderPipeline pipeline = pipes ? pipeline_of(*pipes, kind, build) : nullptr;
+    WGPURenderPipeline pipeline = shape_pipeline(kind, material, build);
     if (pipeline == nullptr) return false;
     const Set* set = set_of(material);
     const uint32_t row = material - set->rows->first;

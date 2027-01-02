@@ -55,6 +55,7 @@ int check_builds(GpuContext& gpu);
 int check_path(GpuContext& gpu, render::RibbonBuild build);
 int check_box(GpuContext& gpu, render::RibbonBuild build);
 int check_refusals(GpuContext& gpu, render::RibbonBuild build);
+int check_untold(GpuContext& gpu, render::RibbonBuild build);
 int check_reload(GpuContext& gpu, render::RibbonBuild build);
 int check_load(GpuContext& gpu, render::RibbonBuild build);
 int check_limits(GpuContext& gpu);
