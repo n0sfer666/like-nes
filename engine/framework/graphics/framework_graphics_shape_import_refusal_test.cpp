@@ -71,7 +71,7 @@ void records() {
     refused("scale|1|1\nshape|a|evenodd\npath|M0 0H1V1Z\nshape|a|evenodd\n",
             "art/a.shape:4: shape 'a' is already declared on line 2");
     refused("scale|1|1\nfill|red\n", "art/a.shape:2: unknown record 'fill'; the known ones are scale, shape, ribbon, "
-            "path, stroke, recipe, material, edge, width, join, cap, profile");
+            "path, stroke, recipe, material, edge, width, join, cap, profile, pattern");
     refused("scale|1|64\nshape|a|evenodd\npath|M0 0H65V1H0Z\n",
             "art/a.shape:2: shape 'a': the shape is over 4096 pixels a side at its largest scale at (65.000, 1.000)");
     refused("scale|1|1\nshape|a|evenodd\npath|M0 0H9V9H0Z M0 0H9V9H0Z\n",
