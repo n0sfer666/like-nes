@@ -4539,7 +4539,7 @@ The [procedure and the code](https://github.com/n0sfer666/like-nes/tree/b8780b8/
 `render_load` draws a 1920×1080 load scene (10 layers, 1,500 sprites, five lights, two blurs). It
 prints the video card, the GPU time of every pass, the overdraw and the price list. The laptop has
 two cards, so name the Intel one. A report that names the MX150 is not accepted. Plug the laptop in
-and close other programs that draw.
+and close other programs that draw. Step by step in Russian: [`gate9-uhd620.md`](gate9-uhd620.md).
 
 Build on Linux, then run three commands:
 
